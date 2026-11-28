@@ -30,7 +30,7 @@ import * as T from './three.module.js';
 import {createTractor} from './tractor-art.js?v=0.47';
 import {ANIMALS,animalStatus} from './animal-care.js?v=0.52.0';
 import {createTransportDisplay} from './transport-art.js?v=0.52.0';
-import {createRegionManager,isIndoorArea} from './region-manager.js?v=0.55.2';
+import {createRegionManager,isIndoorArea} from './region-manager.js?v=0.55.3';
 import {terrainTexture} from './terrain-materials.js?v=0.47';
 import {loadMiniatureMaterials,miniatureTexture,miniatureLens,contactTexture,soilEdgeTexture} from './miniature-materials.js?v=0.55.2';
 import {artisanMaterial,cottage,canopyGeometry,meadowGeometry,treeCrown} from './art-direction.js?v=0.55.2';
