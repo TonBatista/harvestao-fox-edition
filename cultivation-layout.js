@@ -1,4 +1,5 @@
-import {farmFootprints,farmPaths} from './farm-customization.js?v=0.52.0';
+import {lotFootprints} from './lot-layout.js?v=0.56.0';
+import {farmFootprints,farmPaths} from './farm-customization.js?v=0.56.0';
 import {colliderContains} from './scene-collisions.js?v=0.47';
 export const TILE=1.25;
 export const LEGACY_FIELD=Object.freeze({x:-6,z:-3,cols:12,rows:12});
@@ -27,14 +28,14 @@ export function migrateCultivation(state){
 const defaultFarm={};
 export function isPlantablePlot(plot,field=MAIN_FIELD,state=defaultFarm){
  if(!plot||!Number.isInteger(plot.x)||!Number.isInteger(plot.z)||plot.x<0||plot.z<0||plot.x>=field.cols||plot.z>=field.rows)return false;
- if(field.cols===LEGACY_FIELD.cols&&field.rows===LEGACY_FIELD.rows)return true;
+ if(field.cols===LEGACY_FIELD.cols&&field.rows===LEGACY_FIELD.rows){const lot=state.homesteads?.lots?.[state.homesteads?.selected];return !lotFootprints(lot).some(b=>colliderContains(b,field.x+plot.x*TILE,field.z+plot.z*TILE,.3))}
  const x=field.x+plot.x*TILE,z=field.z+plot.z*TILE;
  return !farmFootprints(state).some(r=>colliderContains(r,x,z,.32))&&!farmPaths(state).some(r=>colliderContains(r,x,z,.12));
 }
 export function canCultivate(state,plot){
  const life=state.gathered?.['valley-life'];if(life?.snowballs?.some(b=>b.area===(state.region==='homestead'?'homestead:'+state.homesteads?.selected:'farm')&&Math.hypot(b.x-(fieldForState(state).x+plot.x*TILE),b.z-(fieldForState(state).z+plot.z*TILE))<b.radius+.25))return false;if(state.region!=='homestead'&&life){const x=MAIN_FIELD.x+plot.x*TILE,z=MAIN_FIELD.z+plot.z*TILE;if(life.treePlaced&&life.treePosition&&Math.hypot(life.treePosition.x-x,life.treePosition.z-z)<1.5)return false;if(state.season===3&&life.snowman&&life.snowPosition&&Math.hypot(life.snowPosition.x-x,life.snowPosition.z-z)<.85)return false}
 
- if(state.region!=='homestead'&&state.gathered?.['rural-economy']?.stable){const x=MAIN_FIELD.x+plot.x*TILE,z=MAIN_FIELD.z+plot.z*TILE;if(Math.abs(x-23.5)<2.05&&Math.abs(z-22.5)<2.05)return false}const field=fieldForState(state);if(!isPlantablePlot(plot,field,state))return false;
+ const field=fieldForState(state);if(!isPlantablePlot(plot,field,state))return false;
  if(field===MAIN_FIELD){const x=field.x+plot.x*TILE,z=field.z+plot.z*TILE;for(const p of Object.values(state.farmStumps||{}))if(Number.isFinite(p?.x)&&Number.isFinite(p?.z)&&Math.hypot(p.x-x,p.z-z)<.65)return false}
  return true;
 }

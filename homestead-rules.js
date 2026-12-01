@@ -1,4 +1,4 @@
-import {FIELD,TILE} from './simulation.js?v=0.53.0';
+import {FIELD,TILE} from './simulation.js?v=0.56.0';
 export const LOTS=Object.freeze([
  {id:'willow',name:'Recanto dos Salgueiros',price:300,x:-33,z:1},
  {id:'sunrise',name:'Margem do Amanhecer',price:1800,x:33,z:1},
@@ -16,7 +16,7 @@ const record=v=>v&&typeof v==='object'&&!Array.isArray(v);
 function newPlots(){const plots=[];for(let z=0;z<FIELD.rows;z++)for(let x=0;x<FIELD.cols;x++){const n=(x*11+z*19)%13;plots.push({x,z,tilled:false,wet:false,crop:null,age:0,obstacle:n<3?'weed':n===4?'branch':n===7?'stone':null})}return plots}
 export function migrateHomesteads(s){
  const prior=record(s.homesteads)?s.homesteads:{},lots=record(prior.lots)?prior.lots:{},owned=Array.isArray(prior.owned)?prior.owned.filter(id=>LOTS.some(l=>l.id===id)):[];
- for(const id of owned){const p=record(lots[id])?lots[id]:{};lots[id]={cleared:Array.isArray(p.cleared)?[...new Set(p.cleared.filter(i=>Number.isInteger(i)&&i>=0&&i<DEBRIS.length))]:[],house:p.house===true,barn:p.barn===true,plots:Array.isArray(p.plots)&&p.plots.length===144?p.plots:newPlots()}}
+ for(const id of owned){const p=record(lots[id])?lots[id]:{};lots[id]={layout:record(p.layout)?p.layout:{},cleared:Array.isArray(p.cleared)?[...new Set(p.cleared.filter(i=>Number.isInteger(i)&&i>=0&&i<DEBRIS.length))]:[],house:p.house===true,barn:p.barn===true,plots:Array.isArray(p.plots)&&p.plots.length===144?p.plots:newPlots()}}
  s.homesteads={owned:[...new Set(owned)],selected:owned.includes(prior.selected)?prior.selected:owned[0]||LOTS[0].id,lots};return s.homesteads;
 }
 function registry(s){return record(s.homesteads)&&Array.isArray(s.homesteads.owned)&&record(s.homesteads.lots)?s.homesteads:migrateHomesteads(s)}

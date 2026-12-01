@@ -1,7 +1,7 @@
-import {ANIMALS,animalStatus} from './animal-care.js?v=0.52.0';
-import {snowCovered} from './snow-rules.js?v=0.52.0';
-import {farmPoint,farmObject} from './farm-customization.js?v=0.52.0';
-import {MAIN_FIELD,LEGACY_FIELD,MAIN_PLOT_COUNT,LEGACY_PLOT_COUNT,fieldForState,migrateCultivation,canCultivate} from './cultivation-layout.js?v=0.52.0';
+import {LIVESTOCK as ANIMALS,animalStatus} from './animal-care.js?v=0.56.0';
+import {snowCovered} from './snow-rules.js?v=0.56.0';
+import {farmPoint,farmObject} from './farm-customization.js?v=0.56.0';
+import {MAIN_FIELD,LEGACY_FIELD,MAIN_PLOT_COUNT,LEGACY_PLOT_COUNT,fieldForState,migrateCultivation,canCultivate} from './cultivation-layout.js?v=0.56.0';
 export const CROPS={
  turnip:{name:'Nabo',days:4,price:60,bag:120,season:0,regrow:0},
  potato:{name:'Batata',days:7,price:80,bag:150,season:0,regrow:0},
@@ -27,8 +27,8 @@ export const SEASONS=['Primavera','Verão','Outono','Inverno'];
 const isCrop=id=>typeof id==='string'&&Object.hasOwn(CROPS,id);
 export function cropsForSeason(season){return Object.entries(CROPS).filter(([,crop])=>crop.season===season)}
 export {TOOLS} from './tool-loadout.js?v=0.52.0';
-export {TILE} from './cultivation-layout.js?v=0.52.0';
-import {TILE} from './cultivation-layout.js?v=0.52.0';
+export {TILE} from './cultivation-layout.js?v=0.56.0';
+import {TILE} from './cultivation-layout.js?v=0.56.0';
 export const FIELD=LEGACY_FIELD;
 export function freshState(demo=true){const plots=[];for(let z=0;z<FIELD.rows;z++)for(let x=0;x<FIELD.cols;x++){let p={x,z,tilled:false,wet:false,crop:null,age:0,obstacle:null};if(demo&&x<3&&z<3){p.tilled=true;p.crop='turnip';p.age=4}if(demo&&x>=4&&x<7&&z<3){p.tilled=true;p.crop='strawberry';p.age=8}if(demo&&x<3&&z>=4&&z<7){p.tilled=true;p.crop='potato';p.age=3}if(x>7||z>8){const r=(x*13+z*7)%9;p.obstacle=r<2?'weed':r===3?'stone':r===5?'branch':null}plots.push(p)}const state={version:2,day:1,season:0,year:1,minutes:360,money:300,stamina:100,fatigue:0,water:100,seed:'turnip',seedStorageVersion:1,seedChest:{turnip:2,potato:1,strawberry:1},bags:{},tool:'hand',player:{x:-.8,z:1.6,angle:Math.PI},held:null,inventory:[],shipping:0,earned:0,lumber:0,weather:'sun',plots,demo};migrateCultivation(state);return state;}
 export function tileAt(s,x,z){migrateCultivation(s);const f=fieldForState(s),ix=Math.round((x-f.x)/TILE),iz=Math.round((z-f.z)/TILE);if(ix<0||iz<0||ix>=f.cols||iz>=f.rows)return undefined;const p=s.plots[iz*f.cols+ix];return canCultivate(s,p)?p:undefined}
@@ -73,6 +73,20 @@ export function collectEgg(s,key='barn',henId=null){
  s.held='egg';return {changed:true,rebuildArea:true,message:'Ovo de '+hen.name+' nas mãos. X guarda na mochila.'};
 }
 /** A charged pour waters a row of three in front of the avatar, using only the water available. */
+export function hoeThree(s){
+ if(s.tool!=='hoe'||s.held||s.carryingHay||s.fatigue>=80)return {changed:false,message:'Equipe a enxada e descanse se estiver exausto.'};
+ const center=frontTile(s);
+ if(!center)return {changed:false,message:'Vire-se para a área de cultivo.'};
+ const acrossZ=Math.abs(Math.sin(s.player.angle))>Math.abs(Math.cos(s.player.angle));
+ const tiles=[];
+ for(const offset of [0,-1,1]){
+  const x=center.x+(acrossZ?0:offset),z=center.z+(acrossZ?offset:0),p=s.plots.find(q=>q.x===x&&q.z===z);
+  if(!p||p.tilled||p.crop||p.obstacle||!canCultivate(s,p)||snowCovered(s,p))continue;
+  p.tilled=true;tiles.push({x,z});
+ }
+ if(!tiles.length)return {changed:false,message:'Limpe a terra à sua frente antes de cavar.'};
+ spend(s,tiles.length+1);return {changed:true,effect:'dust',tiles,message:tiles.length+' quadrado(s) de terra preparados.'};
+}
 export function waterThree(s){
  if(s.held||s.carryingHay)return {changed:false,message:'Deixe as mãos livres para usar o regador.'};
  if(s.tool!=='water')return {changed:false,message:'Equipe o regador.'};

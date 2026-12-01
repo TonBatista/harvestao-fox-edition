@@ -1,9 +1,9 @@
 import * as T from './three.module.js';
 import {createInteriorRoom,group,C} from './rural-room.js?v=0.55.2';
-import {chicken,barnCareDisplay} from './region-interiors.js?v=0.55.2';
-import {ANIMALS,animalStatus,migrateAnimalCare} from './animal-care.js?v=0.52.0';
-import {migrateTransport,indoorStall,transportRoster} from './transport-rules.js?v=0.52.0';
-import {availableEggs} from './simulation.js?v=0.53.0';
+import {chicken,barnCareDisplay} from './region-interiors.js?v=0.56.0';
+import {LIVESTOCK as ANIMALS,animalStatus,migrateAnimalCare} from './animal-care.js?v=0.56.0';
+import {migrateTransport,indoorStall,transportRoster} from './transport-rules.js?v=0.56.0';
+import {availableEggs} from './simulation.js?v=0.56.0';
 export function buildCoop(state){
  migrateAnimalCare(state);migrateTransport(state);
  const k=createInteriorRoom({id:'coop',label:'Galinheiro',w:10,d:9,wall:'#ac8257',floor:'#ac936c',floorKind:'earth',wallKind:'wood',returnTo:'farm',returnSpawn:[-12.85,24.3]}),F=k.fixed;
@@ -13,8 +13,8 @@ export function buildCoop(state){
   for(const dx of[-.73,0,.73])k.box(F,C.trim,x+dx,1.88,-4.13,.06,1.30,.055,'wood');k.box(F,C.trim,x,1.88,-4.13,1.5,.06,.055,'wood');
  }
  const haySlots=[],residents=[],eggMeshes=[],assigned=new Set(transportRoster(state,'coop').map(a=>a.id));
- for(const [i,hen]of ANIMALS.filter(a=>a.species==='chicken').entries()){
-  const x=-2.7+i*2.7,nest=group(F,x,0,-3.45);
+ for(const [i,hen]of ANIMALS.filter(a=>a.species==='chicken'&&(!a.forSale||animalStatus(state,a.id).alive)).entries()){
+  const x=[-3.3,-1.1,1.1,3.3][i],nest=group(F,x,0,-3.45);
   k.box(nest,C.dark,0,.45,-.48,2.05,.88,.10,'wood');
   for(const sx of[-1,1])k.box(nest,C.oak,sx*.98,.30,0,.10,.60,1.05,'wood');
   k.box(nest,C.oak,0,.12,.49,2.05,.24,.10,'wood');k.box(nest,'#c7ae74',0,.08,0,1.88,.09,.93,'earth');

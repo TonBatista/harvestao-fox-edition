@@ -1,3 +1,4 @@
+import {pastureModel} from './pasture-models.js?v=0.56.0';
 import * as T from './three.module.js';
 import {part,mergeParts} from './wildlife-art.js?v=0.47';
 const boxGeometry=new T.BoxGeometry(1,1,1),dummyMaterial=new T.MeshBasicMaterial();
@@ -19,6 +20,11 @@ export function createTractor(){
  const trailer=new T.Group();root.add(trailer);trailer.position.z=-2.75;const frame=new T.Group();trailer.add(frame);
  box(frame,'#a39168',0,.47,0,1.36,.12,1.75);for(const side of [-1,1]){box(frame,'#a79770',side*.67,.73,0,.07,.44,1.84);box(frame,'#c0ac7c',side*.67,.98,0,.09,.08,1.84)}for(const z of[-.86,.86])box(frame,'#9c8b63',0,.73,z,1.40,.44,.08);box(frame,'#767d62',0,.31,1.24,.10,.12,.75);mergeParts(frame);
  const trailerWheels=[wheel(trailer,-.74,-.05,.29,.19),wheel(trailer,.74,-.05,.29,.19)];const cargo=new T.Group();trailer.add(cargo);cargo.position.set(0,.52,0);let cargoKey;
- function setCargo(value){const key=value?.species||value?.speciesId||(value?'cow':'');if(key===cargoKey)return;cargoKey=key;for(const child of cargo.children)child.geometry?.dispose();cargo.clear();if(!key)return;const g=new T.Group();cargo.add(g);const sheep=key==='sheep',chicken=key==='chicken';if(chicken){part(g,'oval','#efe3be',0,.24,0,.22,.23,.27);part(g,'oval','#eee7d1',0,.46,.18,.13,.14,.13);part(g,'cone','#c8a15d',0,.44,.31,.055,.15,.055).rotation.x=Math.PI/2;part(g,'oval','#b7785d',0,.59,.17,.055,.07,.04)}else{part(g,'oval',sheep?'#dfdbc3':'#e6dfc9',0,.37,0,.39,.32,.57);part(g,'oval',sheep?'#a99f7b':'#e6ddc4',0,.59,.48,.26,.25,.25);part(g,'oval',sheep?'#b5aa88':'#c3a28a',0,.52,.67,.22,.14,.14);for(const side of[-1,1]){part(g,'oval','#9a8b6f',side*.28,.65,.48,.11,.05,.09);part(g,'oval','#3e4538',side*.15,.65,.65,.022,.028,.015);for(const z of[-.33,.31])part(g,'cylinder','#9c9378',side*.23,.12,z,.065,.25,.065)}if(!sheep){for(const [x,y,z]of[[-.27,.52,-.17],[.23,.53,.11],[-.08,.63,-.32]])part(g,'oval','#646b59',x,y,z,.16,.10,.17)}}mergeParts(g)}
+ function setCargo(value){
+  const key=value?.id||value?.species||'',species=value?.species||value?.speciesId;
+  if(key===cargoKey)return;cargoKey=key;cargo.clear();
+  if(!['cow','sheep','chicken'].includes(species))return;
+  const art=pastureModel(species,key==='pacoca'?'russet':'');art.root.scale.setScalar(.9);cargo.add(art.root);
+ }
  return {root,cutter,trailer,setCargo,animate(distance,cutterOn,trailerDistance=distance){wheels.forEach((w,i)=>w.rotation.x+=distance/(i<2?.48:.30));trailerWheels.forEach(w=>w.rotation.x+=trailerDistance/.29);cutter.visible=cutterOn;}};
 }
