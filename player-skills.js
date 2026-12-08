@@ -53,8 +53,9 @@ export function recipeAttempts(s,id){return integer(s.progression?.recipes?.[id]
 const foodQuality=(a,practice,difficulty)=>a===0?0:Math.min(100,Math.max(24,42+(a-1)*15+Math.min(16,Math.floor(practice/2))-difficulty));
 export const qualityRank=quality=>quality===0?0:quality<55?1:quality<74?2:quality<100?3:4;
 export function canCook(s,id){const r=Object.hasOwn(RECIPES,id)?RECIPES[id]:null;return !!r&&!s.held&&!s.carryingHay&&r.ingredients.every(x=>s.inventory?.includes(x))}
+export const FRIED_EGG_WINDOW=Object.freeze({readyAt:5000,expiresAt:6500});
 export function friedEggTiming(elapsed){
- return !Number.isFinite(elapsed)||elapsed<5000||elapsed>6500?'burnt':'ready';
+ return !Number.isFinite(elapsed)||elapsed<FRIED_EGG_WINDOW.readyAt||elapsed>FRIED_EGG_WINDOW.expiresAt?'burnt':'ready';
 }
 export function cookRecipe(s,id,timing){
  const r=Object.hasOwn(RECIPES,id)?RECIPES[id]:null;
