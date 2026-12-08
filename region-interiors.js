@@ -1,4 +1,4 @@
-import {buildCoopHen} from './coop-hen-study.js?v=0.58.1';
+import {buildCoopHen} from './coop-hen-study.js?v=0.58.3';
 import {HOUSE_BED_NAME,houseBedPoints} from './bed-interaction.js?v=0.58.0';
 import {pastureModel} from './pasture-models.js?v=0.56.0';
 import {availableEggs} from './simulation.js?v=0.57.0';

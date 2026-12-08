@@ -1,4 +1,4 @@
-import {buildCoopHen} from './coop-hen-study.js?v=0.58.1';
+import {buildCoopHen} from './coop-hen-study.js?v=0.58.3';
 import * as T from './three.module.js';
 import {pastureModel} from './pasture-models.js?v=0.56.0';
 import {LIVESTOCK as ANIMALS} from './animal-care.js?v=0.56.0';

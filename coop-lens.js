@@ -13,10 +13,21 @@ export function miniatureLens(renderer){
  void main(){
   float z=depthAt(vUv);vec2 slope=vec2(dFdx(z),dFdy(z));float ao=0.;
   for(int i=0;i<4;i++){float a=float(i)*2.399963;vec2 offset=vec2(cos(a),sin(a))*(3.+float(i)*(2.5+.33*coopGrade));float delta=z+dot(slope,offset)-depthAt(vUv+offset*pixel);ao+=smoothstep(.025,.10,delta)*(1.-smoothstep(.15,.65,delta));}
-  float coc=smoothstep(.22,.49,abs(vUv.y-.51))*3.0*blurScale;
+  float coopAO=0.;
+  if(coopGrade>.5&&z<depthRange-.25){
+   // Extra contacts only inside the coop, with a short range to avoid dimming the overall floor.
+   for(int i=0;i<8;i++){
+    float j=float(i),a=j*2.399963,span=mix(2.5,11.0,sqrt((j+.50)/8.0))*max(.62,blurScale);
+    vec2 offset=vec2(cos(a),sin(a))*span;
+    float actual=depthAt(vUv+offset*pixel),predicted=z+clamp(dot(slope,offset),-.15,.15);
+    float delta=predicted-actual,falloff=1.0-smoothstep(.17,.53,delta);
+    coopAO+=smoothstep(.015,.085,delta)*falloff;
+   }
+  }
+  float coc=smoothstep(.22,.49,abs(vUv.y-.51))*mix(3.0,2.2,coopGrade)*blurScale;
   vec3 color=texture2D(sceneMap,vUv).rgb*2.;float total=2.;
   if(coc>.01)for(int i=0;i<6;i++){float a=float(i)*2.399963;vec2 offset=vec2(cos(a),sin(a))*sqrt((float(i)+.5)/6.)*coc;float other=depthAt(vUv+offset*pixel);float weight=1.-smoothstep(1.,3.,abs(other-z));color+=texture2D(sceneMap,vUv+offset*pixel).rgb*weight;total+=weight;}
-  color/=total;color*=1.-ao*mix(.09,.18,coopGrade);float vignette=1.-mix(.10,.23,coopGrade)*smoothstep(.32,.72,length((vUv-.5)*vec2(.85,1.)));
+  color/=total;float contact=mix(ao*.09,min(.25,coopAO*.068),coopGrade);color*=1.-contact;float vignette=1.-mix(.10,.052,coopGrade)*smoothstep(.32,.72,length((vUv-.5)*vec2(.85,1.)));
   gl_FragColor=vec4(color*vignette,1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
