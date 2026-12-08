@@ -26,21 +26,21 @@ export function coopCorn(parent,seed=0){
 }
 
 const texture=(canvas)=>{const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;return map;};
+const heightMap=map=>{const t=map.clone();t.colorSpace=T.NoColorSpace;t.needsUpdate=true;return t;};
 function paintedFloor(k){
  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=460;
  const c=canvas.getContext('2d'),W=512,H=460;
  const brush=(x,y,sx,sy,colors)=>{c.save();c.translate(x,y);c.scale(sx,sy);const g=c.createRadialGradient(0,0,.04,0,0,1);for(const t of colors)g.addColorStop(...t);c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore()};
  // Reference 2: soft sandy tan throughout, with honey pools rather than a dark vignette.
- const ground=c.createLinearGradient(0,0,0,H);ground.addColorStop(0,'#c7a477');ground.addColorStop(.48,'#d0ae7e');ground.addColorStop(1,'#c5a173');
- c.fillStyle=ground;c.fillRect(0,0,W,H);
+ c.fillStyle='#594130';c.fillRect(0,0,W,H);
  for(let i=0;i<620;i++){
   const x=rnd(i+98)*W,y=rnd(i+350)*H,z=2+rnd(i+67)*23;
-  brush(x,y,z*(1+rnd(i+602)),z,[[0,['#ffe3b46b','#98613c43','#dcb68549','#b588613b','#e7c3944e'][i%5]],[1,'#d8bb8900']]);
+  brush(x,y,z*(1+rnd(i+602)),z,[[0,['#ba875635','#49332826','#74553f45','#85655153','#be936829'][i%5]],[1,'#d8bb8900']]);
  }
  // Soft window patches: very diffuse brighter fringes and thin separation between the panes.
  for(const [x0,y0,size] of [[100,194,.99], [367,213,1.08]]){
-  brush(x0+1,y0,106*size,122*size,[[0,'#ffe5af91'],[.53,'#ffd39c71'],[.78,'#fdbf8038'],[1,'#ffd69400']]);
-  brush(x0-6,y0+41,65*size,71*size,[[0,'#fff0c875'],[.62,'#ffdb9c33'],[1,'#ffdb9c00']]);
+  brush(x0+1,y0,106*size,122*size,[[0,'#f1b05f54'],[.53,'#ca874e38'],[.78,'#cd78491a'],[1,'#ffd69400']]);
+  brush(x0-6,y0+41,65*size,71*size,[[0,'#f2ce9b33'],[.62,'#ffdb9c33'],[1,'#ffdb9c00']]);
   c.save();c.translate(x0,y0+11);c.transform(.91,.14,-.34,1.06,0,0);c.scale(size,size);
   for(const [x,y] of [[-42,-42],[8,-42],[-42,5],[8,5]])for(let e=13;e>=0;e--){
    c.fillStyle='rgba(255,232,173,'+(.017+(.010*(13-e)/13))+')';c.fillRect(x-e,y-e*.78,43+e*2,39+e*1.56);
@@ -72,7 +72,7 @@ function paintedFloor(k){
   c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+Math.cos(a)*l*.33,y+Math.sin(a)*l*.65,x+Math.cos(a)*l,y+Math.sin(a)*l);
   c.lineWidth=.36+rnd(i+48)*.52;c.strokeStyle=['#f5d29c80','#a6885a48','#e0bd847a'][i%3];c.stroke();
  }
- const map=texture(canvas),material=own(new T.MeshStandardMaterial({map,bumpMap:map,bumpScale:.019,roughness:.98,color:'#fff0d2',emissive:'#a7895e',emissiveIntensity:.072}));
+ const map=texture(canvas),material=own(new T.MeshStandardMaterial({map,bumpMap:heightMap(map),bumpScale:.019,roughness:.98,color:'#e4c798'}));
  const floor=new T.Mesh(new T.PlaneGeometry(10,9),material);floor.name='coop-painted-dirt';floor.rotation.x=-Math.PI/2;floor.position.y=.008;floor.receiveShadow=true;k.fixed.add(floor);
 }
 
@@ -81,7 +81,7 @@ function paintedFloor(k){
 function plankMap(){
  const canvas=document.createElement('canvas');canvas.width=96;canvas.height=256;const c=canvas.getContext('2d');
  const edge=c.createLinearGradient(0,0,96,0);
- for(const [n,t]of[[0,'#a6886e'],[.028,'#ddc3a4'],[.13,'#d4b898'],[.45,'#eed5b5'],[.85,'#d4b38e'],[.974,'#bc9a76'],[1,'#8c725b']])edge.addColorStop(n,t);
+ for(const [n,t]of[[0,'#766253'],[.028,'#ceb395'],[.13,'#bc9f87'],[.45,'#dbc2a7'],[.85,'#c1a587'],[.974,'#896e57'],[1,'#5d493c']])edge.addColorStop(n,t);
  c.fillStyle=edge;c.fillRect(0,0,96,256);
  for(let i=0;i<110;i++){
   const x=rnd(i+10)*96,y=-28+rnd(i+110)*180,len=56+rnd(i+210)*190;
@@ -114,9 +114,9 @@ function softGeometry(w,h,d,r){
 }
 function wood(k){
  if(k.coopWood)return k.coopWood;
- const map=plankMap();map.wrapS=map.wrapT=T.RepeatWrapping;const materials=new Map();
+ const map=plankMap();map.wrapS=map.wrapT=T.RepeatWrapping;const relief=heightMap(map),materials=new Map();
  k.coopWood=(parent,c,x,y,z,w,h,d,r=.036)=>{
-  if(!materials.has(c))materials.set(c,own(new T.MeshStandardMaterial({color:c,map,roughness:.92,bumpMap:map,bumpScale:.021})));
+  if(!materials.has(c))materials.set(c,own(new T.MeshStandardMaterial({color:c,map,roughness:.92,bumpMap:relief,bumpScale:.016})));
   const mesh=new T.Mesh(softGeometry(w,h,d,Math.min(r,w*.21,h*.21,d*.21)),materials.get(c));mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;
  };return k.coopWood;
 }
@@ -150,13 +150,13 @@ function shaftDust(k,tracks){
 
 function cozyWindow(k,x,turn){
  const p=group(k.fixed,x,0,-4.216),mid=2.23,b=wood(k);
- b(p,'#94663e',0,mid,0,2.04,1.20,.20,.055);
- b(p,'#b38250',0,mid,.12,1.89,1.04,.12,.05);
+ b(p,'#593924',0,mid,0,2.04,1.20,.20,.055);
+ b(p,'#754d2f',0,mid,.12,1.89,1.04,.12,.05);
  const light=k.box(p,'#ffe8ad',0,mid,.194,1.69,.85,.036);
- light.material=own(new T.MeshBasicMaterial({color:'#fff1be',toneMapped:false}));light.castShadow=false;
- b(p,'#be935d',0,mid-.519,.198,2.08,.154,.38,.05);
- for(const dx of[-.842,0,.842])b(p,dx?'#c49c65':'#b79056',dx,mid,.237,.074,1.04,.076,.014);
- for(const y of[mid-.435,mid+.006,mid+.437])b(p,'#bb965f',0,y,.243,1.70,.066,.085,.012);
+ light.material=own(new T.MeshBasicMaterial({color:'#ffcd79',toneMapped:false}));light.castShadow=false;
+ b(p,'#9c6d45',0,mid-.519,.198,2.08,.154,.38,.05);
+ for(const dx of[-.842,0,.842])b(p,dx?'#b08051':'#956139',dx,mid,.237,.074,1.04,.076,.014);
+ for(const y of[mid-.435,mid+.006,mid+.437])b(p,'#b08256',0,y,.243,1.70,.066,.085,.012);
  for(const dx of[-.91,.91]){nails(k,p,dx,mid-.44,.285);nails(k,p,dx,mid+.46,.285);}
  // Layers around the ray axis, not just a pair of camera-facing strips.
  // The texture has a feathered width and distance falloff; ordinary alpha blending
@@ -213,29 +213,29 @@ function tuckedHay(k){
 export function dressCoop(k){
  const p=k.fixed,boards=[],chaff=[],b=wood(k);paintedFloor(k);
  const t=plankMap();
- for(let i=0;i<36;i++){const x=-4.865+i*.278,r=rnd(12+i);boards.push({x,y:1.58,z:-4.357+(.025*r),sx:.266,sy:3.0,sz:.060,c:['#a57952','#af8257','#a8794e','#b68b5d','#9e734f'][i%5]})}
- for(let i=0;i<33;i++){const z=-4.34+i*.267,r=rnd(69+i);boards.push({x:-4.866+(.025*r),y:1.58,z,sx:.061,sy:3.0,sz:.26,c:['#986f4d','#a17a59','#aa8058','#9c744f'][i%4]})}
- batch(new T.BoxGeometry(),new T.MeshStandardMaterial({roughness:.98,map:t,bumpMap:t,bumpScale:.028}),boards,p);
+ for(let i=0;i<36;i++){const x=-4.865+i*.278,r=rnd(12+i);boards.push({x,y:1.58,z:-4.357+(.025*r),sx:.266,sy:3.0,sz:.060,c:['#765138','#8b6140','#73503c','#a17147','#674936'][i%5]})}
+ for(let i=0;i<33;i++){const z=-4.34+i*.267,r=rnd(69+i);boards.push({x:-4.866+(.025*r),y:1.58,z,sx:.061,sy:3.0,sz:.26,c:['#674833','#7d553c','#8b6345','#674935'][i%4]})}
+ batch(new T.BoxGeometry(),new T.MeshStandardMaterial({roughness:.98,map:t,bumpMap:heightMap(t),bumpScale:.019}),boards,p);
  for(const y of [.23,2.98]){
-  b(p,y===.23?'#a67d53':'#9f734e',0,y,-4.248,9.92,y===2.98?.29:.18,.20,.067);
-  b(p,'#aa8157',-4.77,y,0,.205,y===2.98?.29:.16,8.91,.065);
+  b(p,y===.23?'#8d603f':'#68462e',0,y,-4.248,9.92,y===2.98?.29:.18,.20,.067);
+  b(p,'#785235',-4.77,y,0,.205,y===2.98?.29:.16,8.91,.065);
  }
  for(const x of[-4.77,0,4.77]){
-  b(p,'#946b47',x,1.59,-4.13,.263,3.13,.31,.064);
-  b(p,'#a67c52',x,.28,-4.107,.332,.42,.36,.061);
+  b(p,'#6a472e',x,1.59,-4.13,.263,3.13,.31,.064);
+  b(p,'#916142',x,.28,-4.107,.332,.42,.36,.061);
   for(const y of[1.34,2.91])nails(k,p,x,y,-3.969);
  }
  for(const z of[-3.6,-.8,2.4]){
-  b(p,'#a37650',-4.608,1.56,z,.268,3.12,.247,.029);
+  b(p,'#805639',-4.608,1.56,z,.268,3.12,.247,.029);
   for(const y of[2.96,3.05])bolt(k,p,[-4.46,y,z],'x');
  }
  // Overhead timber follows the walls, never across the playable floor.
- b(p,'#9b6e48',-4.54,3.14,-.05,.285,.291,8.36,.039);
- b(p,'#9b6e48',4.68,3.12,-3.12,.22,.24,2.01,.028);
- b(p,'#a37650',4.68,1.55,-2.14,.20,3.10,.22,.027);
- b(p,'#a67950',0,2.27,4.38,1.94,.26,.22,.031);
+ b(p,'#785235',-4.54,3.14,-.05,.285,.291,8.36,.039);
+ b(p,'#785235',4.68,3.12,-3.12,.22,.24,2.01,.028);
+ b(p,'#805639',4.68,1.55,-2.14,.20,3.10,.22,.027);
+ b(p,'#8b603f',0,2.27,4.38,1.94,.26,.22,.031);
  for(const x of[-.84,.84]){
-  b(p,'#9e724b',x,1.11,4.39,.155,2.21,.179,.025);
+  b(p,'#805639',x,1.11,4.39,.155,2.21,.179,.025);
   b(p,'#a77d53',x,.097,4.39,.196,.19,.21,.025);
   bolt(k,p,[x*.80,2.267,4.495],'z');
  }
@@ -293,8 +293,8 @@ function tie(p,x,y,z,axis){
 }
 export function finishCoopChest(k,p){
  const b=wood(k);
- b(p,'#9b6840',0,.39,0,1,.72,1.03,.028);
- for(let i=0;i<5;i++)b(p,i%2?'#ab7543':'#bb8450',(i-2)*.21,.796,0,.205,.088,1.10,.017);
+ b(p,'#795137',0,.39,0,1,.72,1.03,.028);
+ for(let i=0;i<5;i++)b(p,i%2?'#a47849':'#af8050',(i-2)*.21,.796,0,.205,.088,1.10,.017);
  for(const x of[-.39,.39]){
   b(p,'#a5754b',x,.40,.53,.102,.75,.042,.010);
   k.box(p,'#544c40',x,.844,-.49,.10,.025,.15);
@@ -312,7 +312,7 @@ export function finishCoopChest(k,p){
 }
 
 export function coopNest(k,p,seed){
- const b=wood(k),planks=['#d2a36d','#bb8855','#b88050','#c99864','#b28760'];
+ const b=wood(k),planks=['#a4764a','#92623b','#785033','#aa7b51','#875e3e'];
  // Recessed, open-bottom profile leaves the golden nesting surface visible.
  for(let i=0;i<2;i++)b(p,planks[(i+seed)%5],0,.155+i*.174,-.461,2.04,.151,.101,.023);
  for(const side of[-1,1]){

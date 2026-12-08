@@ -1,4 +1,4 @@
-import {interiorArtLighting} from './interior-cartoon.js?v=0.58.3';
+import {evaluateInteriorLight} from './interior-cartoon.js?v=0.58.4';
 import {pickHouseBed} from './bed-interaction.js?v=0.58.0';
 import {lotPoint} from './lot-layout.js?v=0.56.0';
 import {createShippingReaction} from './shipping-reaction.js?v=0.54.0';
@@ -34,7 +34,7 @@ import * as T from './three.module.js';
 import {createTractor} from './tractor-art.js?v=0.56.0';
 import {LIVESTOCK as ANIMALS,animalStatus} from './animal-care.js?v=0.56.0';
 import {createTransportDisplay} from './transport-art.js?v=0.58.3';
-import {createRegionManager,isIndoorArea} from './region-manager.js?v=0.58.3';
+import {createRegionManager,isIndoorArea} from './region-manager.js?v=0.58.4';
 import {terrainTexture} from './terrain-materials.js?v=0.47';
 import {loadMiniatureMaterials,miniatureTexture,contactTexture,soilEdgeTexture} from './miniature-materials.js?v=0.55.2';
 import {miniatureLens} from './coop-lens.js?v=0.58.3';
@@ -61,18 +61,20 @@ function bake(group,cellSize=Infinity){
  const result=new T.Group(),normalMatrix=new T.Matrix3();
  for(const {material,shadow,objects} of buckets.values()){
   let vertexCount=0,indexCount=0;for(const o of objects){vertexCount+=o.geometry.attributes.position.count;indexCount+=o.geometry.index?.count||o.geometry.attributes.position.count}
+  const paintUvs=material.userData.interiorPaintedTimber?new Float32Array(vertexCount*2):null;
   const positions=new Float32Array(vertexCount*3),normals=new Float32Array(vertexCount*3),uvs=new Float32Array(vertexCount*2),indices=vertexCount>65535?new Uint32Array(indexCount):new Uint16Array(indexCount);
   let vertexOffset=0,indexOffset=0;
   for(const o of objects){
-   const g=o.geometry,p=g.attributes.position.array,n=g.attributes.normal?.array,uv=g.attributes.uv?.array,m=o.matrixWorld.elements;normalMatrix.getNormalMatrix(o.matrixWorld);const q=normalMatrix.elements,count=g.attributes.position.count;
+   const g=o.geometry,p=g.attributes.position.array,n=g.attributes.normal?.array,uv=g.attributes.uv?.array,paintUv=g.attributes.harvestPaintUv?.array,m=o.matrixWorld.elements;normalMatrix.getNormalMatrix(o.matrixWorld);const q=normalMatrix.elements,count=g.attributes.position.count;
    for(let i=0;i<count;i++){
     const j=i*3,k=(vertexOffset+i)*3,x=p[j],y=p[j+1],z=p[j+2];positions[k]=m[0]*x+m[4]*y+m[8]*z+m[12];positions[k+1]=m[1]*x+m[5]*y+m[9]*z+m[13];positions[k+2]=m[2]*x+m[6]*y+m[10]*z+m[14];
     if(n){const nx=q[0]*n[j]+q[3]*n[j+1]+q[6]*n[j+2],ny=q[1]*n[j]+q[4]*n[j+1]+q[7]*n[j+2],nz=q[2]*n[j]+q[5]*n[j+1]+q[8]*n[j+2],length=Math.hypot(nx,ny,nz)||1;normals[k]=nx/length;normals[k+1]=ny/length;normals[k+2]=nz/length}
     if(uv){const v=(vertexOffset+i)*2;uvs[v]=uv[i*2];uvs[v+1]=uv[i*2+1]}
+    if(paintUvs&&paintUv){const v=(vertexOffset+i)*2;paintUvs[v]=paintUv[i*2];paintUvs[v+1]=paintUv[i*2+1]}
    }
    const sourceIndex=g.index?.array,indexLength=sourceIndex?sourceIndex.length:count;for(let i=0;i<indexLength;i++)indices[indexOffset+i]=vertexOffset+(sourceIndex?sourceIndex[i]:i);indexOffset+=indexLength;vertexOffset+=count;
   }
-  const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.BufferAttribute(positions,3));geometry.setAttribute('normal',new T.BufferAttribute(normals,3));geometry.setAttribute('uv',new T.BufferAttribute(uvs,2));geometry.setIndex(new T.BufferAttribute(indices,1));geometry.computeBoundingSphere();
+  const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.BufferAttribute(positions,3));geometry.setAttribute('normal',new T.BufferAttribute(normals,3));geometry.setAttribute('uv',new T.BufferAttribute(uvs,2));geometry.setIndex(new T.BufferAttribute(indices,1));if(paintUvs)geometry.setAttribute('harvestPaintUv',new T.BufferAttribute(paintUvs,2));geometry.computeBoundingSphere();
   const o=new T.Mesh(geometry,material);o.castShadow=shadow;o.receiveShadow=true;o.matrixAutoUpdate=false;result.add(o);
  }
  for(const {object,matrix} of preservedInstances){result.add(object);object.matrix.copy(matrix);matrix.decompose(object.position,object.quaternion,object.scale);object.matrixAutoUpdate=false;}result.updateMatrixWorld(true);result.matrixAutoUpdate=false;return result;
@@ -175,7 +177,7 @@ function rebuild(){
 rebuild();
 const farmArt=new T.Group();farmArt.name="farm-art";for(const child of [...scene.children])if(child.isMesh||child.isGroup||child.isPoints)farmArt.add(child);scene.add(farmArt);scene.add(plots,cropShadows);
 seasonalScenery=createSeasonalScenery({season:state.season});for(const {art} of plotChunks.values())seasonalScenery.bind(art,{filter:object=>object.material?.userData?.seasonSurface==='soil'});const seasonalParticles=createSeasonalParticles(scene,{coarse:matchMedia('(pointer: coarse)').matches});
-const seasonalSkies=['#b6c6a1','#aec5ad','#c9b796','#d8e4e9'],seasonalSun=['#fff2df','#fff2d5','#ffdfa9','#dbe9ff'].map(c=>new T.Color(c)),seasonalGround=['#667657','#65734e','#89734d','#9caebd'];let seasonalArea=null;
+const seasonalSkies=['#b6c6a1','#aec5ad','#c9b796','#d8e4e9'],seasonalSun=['#fff2df','#fff2d5','#ffdfa9','#dbe9ff'].map(c=>new T.Color(c)),seasonalGround=['#667657','#65734e','#89734d','#9caebd'];let seasonalArea=null;const indoorTint=new T.Color();
 function seasonalMesh(object){if(object.isInstancedMesh)return !!object.material.userData.seasonSurface;for(let p=object;p&&p!==seasonalArea;p=p.parent)if(p.name==='static-art'||p.name==='forest-regions'||p.name==='meadow-regions'||p.name==='farm-destinations'||p.name==='farm-stumps'||p.name.endsWith('-static'))return true;return false}
 function setSeasonalArea(next){if(next.id==='farm')next.label=state.profile?.farmName||'Sua fazenda';seasonalScenery.updateSnowMask(state);seasonalScenery.setSeason(state.season);seasonalScenery.setIndoors(!!next.indoors);seasonalArea=next.id==='farm'?farmArt:next.root;if(!next.indoors)seasonalScenery.bind(seasonalArea,{filter:seasonalMesh});seasonalParticles.setArea({bounds:next.bounds,treePositions:next.id==='farm'?farmTrees:next.treePositions||[]});renderDirty=true}
 // Refined art uses the same joint hierarchy and animation pivots.
@@ -425,15 +427,31 @@ if(hammockTime>0){const pose=farmObject(state,'hammock');farmer.position.set(pos
 scarf.rotation.y=Math.sin(gait-.4)*.07*motion;tail.rotation.x=Math.sin(gait-.5)*.15*motion;
 if(lastHeld!==state.held)heldModel();let p=(!driving&&(!regions||regions.isFarm||regions.active.id==='homestead'))?frontTile(state):null;target.visible=border.visible=!!p;if(p){const field=fieldForState(state);target.position.x=border.position.x=field.x+p.x*TILE;target.position.z=border.position.z=field.z+p.z*TILE}for(let i=particles.length-1;i>=0;i--){const q=particles[i];q.life-=dt;q.v.y-=dt*3;q.m.position.addScaledVector(q.v,dt);q.m.scale.multiplyScalar(.97);if(q.life<0){scene.remove(q.m);particles.splice(i,1)}}if(Math.abs(zoomValue-zoomTarget)>.0001){zoomValue+=(zoomTarget-zoomValue)*(1-Math.exp(-dt*10));if(Math.abs(zoomValue-zoomTarget)<.001)zoomValue=zoomTarget;camera.zoom=zoomValue;camera.updateProjectionMatrix()}follow.lerp(playerTarget.set(state.player.x,0,state.player.z),1-Math.exp(-dt*8));const closeView=T.MathUtils.smoothstep(zoomValue,1,2.8);look.copy(follow);if(regions?.isFarm){const overview=1-T.MathUtils.smoothstep(zoomValue,.18,.65);look.lerp(playerTarget.set(2,0,0),overview)}look.y+=terrainHeight(regions?.active.id,state.player.x,state.player.z)+.2+.55*closeView;look.z-=.9*(1-closeView);const inCoop=regions?.active.id==='coop';
 if(inCoop){const weight=.21*(1-.72*closeView);look.x*=1-weight;look.z=look.z*(1-weight)-.48*weight;look.y+=.24*(1-closeView)}
-camera.position.copy(look).add(inCoop?coopOffset:offset);camera.lookAt(look);const evening=Math.max(0,Math.min(1,(state.minutes-960)/360));sun.intensity=3.25-evening*2.85;sun.color.set(state.weather==='rain'?'#e4e9d9':evening>.3?'#ffc08b':'#fff2df');ambient.intensity=state.weather==='rain'?1.25:1.18-evening*.55;scene.background.set(evening>.8?'#65747d':'#a9b798');if(regions?.indoors){sun.intensity=1.55;sun.color.set("#ffe4b5");ambient.intensity=1.6;scene.background.set("#b8ac94");scene.fog.density=0}else scene.fog.density=regions?.isFarm&&zoomValue<.4?.005:.012;const roomColor=interiorArtLighting(regions?.active.id);ambient.color.set(roomColor?.ambient||'#f5f2e8');if(roomColor?.sun)sun.color.set(roomColor.sun);coopFill.visible=inCoop;coopRim.visible=inCoop;renderer.toneMappingExposure=inCoop?1.11:1.12*(roomColor?.exposure??1);
-if(inCoop){sun.intensity=1.98;sun.color.set('#ffe9bf');ambient.color.set('#fff6e7');ambient.intensity=1.46;scene.background.set('#c2a888');}
-else ambient.color.set('#f5f2e8');
+camera.position.copy(look).add(inCoop?coopOffset:offset);camera.lookAt(look);
+const evening=Math.max(0,Math.min(1,(state.minutes-960)/360));
+const rain=state.weather==='rain',inside=!!regions?.indoors,seasonIndex=state.season??0;
+sun.intensity=3.25-evening*2.85;sun.color.set(rain?'#e4e9d9':evening>.3?'#ffc08b':'#fff2df');
+ambient.intensity=rain?1.25:1.18-evening*.55;ambient.color.set('#f5f2e8');
+scene.background.set(evening>.8?'#65747d':'#a9b798');
+sun.color.lerp(seasonalSun[seasonIndex]||seasonalSun[0],.25);
+if(inside){
+ const li=evaluateInteriorLight(regions.active.id,evening,rain);
+ sun.intensity=li.sun;ambient.intensity=li.fill;
+ ambient.color.lerp(indoorTint.set(seasonalSkies[seasonIndex]||seasonalSkies[0]),li.skyWeight);
+ scene.background.set('#b8ac94');scene.fog.density=0;
+ ambient.groundColor.set('#667657').lerp(indoorTint.set(seasonalGround[seasonIndex]||seasonalGround[0]),li.floorWeight);
+ renderer.toneMappingExposure=li.exposure;
+}else{scene.fog.density=regions?.isFarm&&zoomValue<.4?.005:.012;renderer.toneMappingExposure=1.12}
+coopFill.visible=inCoop;coopRim.visible=inCoop;
+coopFill.intensity=inCoop?(rain?2.0:4.1)*(1-evening*.62):0;
+coopRim.intensity=inCoop?(rain?1.8:3.6)*(1-evening*.62):0;
+coopFill.color.copy(sun.color);coopRim.color.copy(sun.color);
 shadowElapsed+=dt;const shadowInterval=(moving||motion>.05||actionTime>0)?1/30:inCoop?.115:.5;
 const shadowExtent=inCoop?7.7:14;
 if(sun.shadow.camera.right!==shadowExtent){
  Object.assign(sun.shadow.camera,{left:-shadowExtent,right:shadowExtent,top:shadowExtent,bottom:-shadowExtent});
  sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=inCoop?.014:.025;renderer.shadowMap.needsUpdate=true;
-}if(shadowElapsed>=shadowInterval){renderer.shadowMap.needsUpdate=true;shadowElapsed%=shadowInterval}if(renderer.shadowMap.needsUpdate){const texel=28/shadowSize,cx=Math.round(state.player.x/texel)*texel,cz=Math.round(state.player.z/texel)*texel;if(inCoop){sun.position.set(-1.5,11,-2.0);sun.target.position.set(.4,0,1.2)}else{sun.position.set(cx-10,19,cz+9);sun.target.position.set(cx,0,cz)}}seasonalScenery.setSeason(state.season);seasonalScenery.setIndoors(!!regions?.indoors);seasonalParticles.update(dt,{season:state.season,indoors:!!regions?.indoors,player:state.player});if(!regions?.indoors){scene.background.set(evening>.8?'#687786':seasonalSkies[state.season]);scene.fog.color.copy(scene.background);sun.color.lerp(seasonalSun[state.season],.25);ambient.groundColor.set(seasonalGround[state.season]);}else ambient.groundColor.set(inCoop?'#a48b6d':'#667657');sleepBlanket.visible=!!sleepScene&&regions?.active.id==='house';if(sleepBlanket.visible){const start=sleepStart?interiorPoint(sleepStart.x,sleepStart.z,-3.7,-2.17,true):undefined,p=bedPose(sleepScene.stage,sleepScene.stage==='asleep'?1:sleepScene.progress,start),pose=interiorPoint(p.x,p.z);farmer.position.set(pose.x,p.y,pose.z);farmer.rotation.set(p.lean,pose.angle||0,0,'YXZ');body.rotation.x=0;body.position.y=0;for(let i=0;i<2;i++){legs[i].rotation.x=p.hip+(i?-1:1)*p.step;knees[i].rotation.x=p.knee;arms[i].rotation.x=p.arm;arms[i].rotation.z=(i?-.13:.13)*(1-p.step)}const cover=interiorPoint(-3.7,-.45-1.15*p.cover);sleepBlanket.position.set(cover.x,1.03+.16*p.cover,cover.z);sleepBlanket.rotation.y=cover.angle||0;sleepBlanket.scale.z=.10+.90*p.cover;playerShadow.material.opacity=0;equipment.visible=false}lens.render(scene,camera,inCoop);renderDirty=false}
+}if(shadowElapsed>=shadowInterval){renderer.shadowMap.needsUpdate=true;shadowElapsed%=shadowInterval}if(renderer.shadowMap.needsUpdate){const texel=28/shadowSize,cx=Math.round(state.player.x/texel)*texel,cz=Math.round(state.player.z/texel)*texel;if(inCoop){sun.position.set(-1.5,11,-2.0);sun.target.position.set(.4,0,1.2)}else{sun.position.set(cx-10,19,cz+9);sun.target.position.set(cx,0,cz)}}seasonalScenery.setSeason(state.season);seasonalScenery.setIndoors(!!regions?.indoors);seasonalParticles.update(dt,{season:state.season,indoors:!!regions?.indoors,player:state.player});if(!regions?.indoors){scene.background.set(evening>.8?'#687786':seasonalSkies[state.season]);scene.fog.color.copy(scene.background);ambient.groundColor.set(seasonalGround[state.season]);}sleepBlanket.visible=!!sleepScene&&regions?.active.id==='house';if(sleepBlanket.visible){const start=sleepStart?interiorPoint(sleepStart.x,sleepStart.z,-3.7,-2.17,true):undefined,p=bedPose(sleepScene.stage,sleepScene.stage==='asleep'?1:sleepScene.progress,start),pose=interiorPoint(p.x,p.z);farmer.position.set(pose.x,p.y,pose.z);farmer.rotation.set(p.lean,pose.angle||0,0,'YXZ');body.rotation.x=0;body.position.y=0;for(let i=0;i<2;i++){legs[i].rotation.x=p.hip+(i?-1:1)*p.step;knees[i].rotation.x=p.knee;arms[i].rotation.x=p.arm;arms[i].rotation.z=(i?-.13:.13)*(1-p.step)}const cover=interiorPoint(-3.7,-.45-1.15*p.cover);sleepBlanket.position.set(cover.x,1.03+.16*p.cover,cover.z);sleepBlanket.rotation.y=cover.angle||0;sleepBlanket.scale.z=.10+.90*p.cover;playerShadow.material.opacity=0;equipment.visible=false}lens.render(scene,camera,inCoop);renderDirty=false}
 let frameAverage=16.7,slowSeconds=0,fastSeconds=0,qualityCooldown=0;
 function observeFrame(milliseconds){
  if(!Number.isFinite(milliseconds)||milliseconds<1)return;const seconds=Math.min(.25,milliseconds/1000),sample=Math.min(100,milliseconds);

@@ -16,13 +16,13 @@ const CHIP_GEOMETRY=new T.BoxGeometry(1,1,1);
 CHIP_GEOMETRY.userData.shared=true;
 const CHIP_MATERIAL=new T.MeshStandardMaterial({color:'#fffaf0',roughness:1});
 const themes={
- living:{tint:'#ebd0ad',ambient:'#fff0db',sun:'#ffdeb1',exposure:1.02,scatter:0},
- reading:{tint:'#ccb891',ambient:'#fff0dc',sun:'#f6e0bd',exposure:1.02,scatter:0},
- barn:{tint:'#b78c68',ambient:'#f4e4ce',sun:'#ffd19f',exposure:1.00,scatter:35,material:'hay'},
- workshop:{tint:'#c69971',ambient:'#f0e4db',sun:'#ffcb99',exposure:1.00,scatter:29,material:'chips'},
- service:{tint:'#ded2b4',ambient:'#f4f3e7',sun:'#f8e7c7',exposure:1.035,scatter:0},
- mineral:{tint:'#b4a795',ambient:'#e7e9ef',sun:'#f4d5b5',exposure:1.00,scatter:23,material:'earth'},
- hall:{tint:'#d7ad81',ambient:'#fff0e0',sun:'#ffe0b6',exposure:1.01,scatter:0},
+ living:{aperture:.64,bounce:.22,scatter:0},
+ reading:{aperture:.66,bounce:.17,scatter:0},
+ barn:{aperture:.74,bounce:.13,scatter:35,material:'hay'},
+ workshop:{aperture:.70,bounce:.12,scatter:29,material:'chips'},
+ service:{aperture:.76,bounce:.15,scatter:0},
+ mineral:{aperture:.46,bounce:.16,scatter:23,material:'earth'},
+ hall:{aperture:.69,bounce:.18,scatter:0},
 };
 const kinds={
  house:'living',residentHome:'living',rosaHouse:'living',fisherHouse:'living',inn:'living',
@@ -33,7 +33,17 @@ const kinds={
  mine:'mineral',lighthouse:'mineral',lighthouseUpper:'mineral',capoeiraHall:'hall',
 };
 export function interiorArtLighting(id){
- const info=themes[kinds[id]];return info?{ambient:info.ambient,sun:info.sun,exposure:info.exposure}:null;
+ const info=id==='coop'?{aperture:.78,bounce:.14}:themes[kinds[id]];
+ return info?{aperture:info.aperture,bounce:info.bounce,exposure:1}:null;
+}
+export function evaluateInteriorLight(id,evening=0,rain=false){
+ const {aperture,bounce}=interiorArtLighting(id)||themes.living;
+ const day=1-Math.min(1,Math.max(0,evening));
+ return {sun:(rain?.68:.83)*aperture+day*(rain?.54:1.13)*aperture,
+         fill:1.10+bounce+day*.10,
+         skyWeight:aperture*(rain?.23:.15),
+         floorWeight:aperture*.14,
+         exposure:1.12};
 }
 let pigment;
 
@@ -42,8 +52,8 @@ function texture(){
  if(typeof document==='undefined')return null;
  const c=document.createElement('canvas');c.width=c.height=N;
  const g=c.getContext('2d');if(!g)return null;
- g.fillStyle='#f4e4cb';g.fillRect(0,0,N,N);
- const paints=['#b79a7630','#9b745932','#ffffff72','#d8ba893c','#c3a57a26'];
+ g.fillStyle='#808080';g.fillRect(0,0,N,N);
+ const paints=['#31313135','#4e4e4e2f','#f6f6f65a','#a7a7a749','#d0d0d035'];
  for(let i=0;i<31;i++){
   const y=pick(i+10)*N,x0=pick(i+23)*-31,x1=69+pick(i+66)*198;
   const y0=y+(pick(i+431)-.5)*13;
@@ -55,32 +65,34 @@ function texture(){
  // Thin hand-painted fibers are broken into small tapered segments, with a dry brush highlight.
  for(let i=0;i<37;i++){
   const x=pick(i+211)*N,y=pick(i+87)*N,w=16+pick(i+520)*80,sy=pick(i+491)*4-2;
-  g.strokeStyle=i%6===0?'#916e5148':i%3===0?'#fffaea8a':'#ad8a6341';
+  g.strokeStyle=i%6===0?'#29292983':i%3===0?'#f5f5f5a0':'#3e3e3e57';
   g.lineWidth=.6+pick(i+720)*1.55;g.lineCap='round';g.beginPath();g.moveTo(x,y);
   g.bezierCurveTo(x+w*.31,y+sy,x+w*.73,y-sy*.65,x+w,y+sy*.45);g.stroke();
  }
  for(const [x,y,r] of [[48,61,1],[181,179,.78]]){
   for(let i=0;i<3;i++){
-   g.strokeStyle=i?'#a7896556':'#9d7f5e72';g.lineWidth=(i?.8:1.45)*r;
+   g.strokeStyle=i?'#35353570':'#1f1f1fa2';g.lineWidth=(i?.8:1.45)*r;
    g.beginPath();g.ellipse(x+i*.61,y,(9+i*5)*r,(2.8+i*2.9)*r,-.12,0,Math.PI*2);g.stroke();
   }
  }
- pigment=new T.CanvasTexture(c);pigment.name='interior-cartoon-dry-brush';pigment.colorSpace=T.SRGBColorSpace;
+ pigment=new T.CanvasTexture(c);pigment.name='interior-cartoon-dry-brush';pigment.colorSpace=T.NoColorSpace;
  pigment.wrapS=pigment.wrapT=T.RepeatWrapping;pigment.anisotropy=2;
  return pigment;
 }
 
-function painted(source,map,theme){
- if(!PAINT_CACHE.has(source))PAINT_CACHE.set(source,new Map());
- const variants=PAINT_CACHE.get(source);
- if(variants.has(theme))return variants.get(theme);
- const m=source.clone();m.name='Pintura da madeira · '+(source.name||source.color.getHexString());
- m.map=map;
- // The texture supplies lighter/darker painted steps but the curated base tone still belongs to the room.
- m.color.lerp(new T.Color(theme.tint),.105);
- m.bumpMap=map;m.bumpScale=.008;m.roughness=.91;
+function painted(source,map){
+ if(PAINT_CACHE.has(source))return PAINT_CACHE.get(source);
+ const m=source.clone();m.name='Veios sem tingir · '+(source.name||source.color.getHexString());
+ // Keep the original albedo, uniform color, bump, roughness and specular unchanged.
+ // A centered one-channel brush mask adds value only: 128 is the exact neutral value.
+ m.onBeforeCompile=shader=>{
+  shader.uniforms.harvestBrush={value:map};
+  shader.vertexShader=shader.vertexShader.replace('#include <uv_pars_vertex>','#include <uv_pars_vertex>\nattribute vec2 harvestPaintUv;\nvarying vec2 vHarvestPaint;').replace('#include <uv_vertex>','#include <uv_vertex>\nvHarvestPaint=harvestPaintUv;');
+  shader.fragmentShader=shader.fragmentShader.replace('#include <map_pars_fragment>','#include <map_pars_fragment>\nuniform sampler2D harvestBrush;\nvarying vec2 vHarvestPaint;').replace('#include <map_fragment>','#include <map_fragment>\nfloat harvestMark=texture2D(harvestBrush,vHarvestPaint).r-0.50196078;\ndiffuseColor.rgb *= 1.0 + harvestMark * 0.48;');
+ };
+ m.customProgramCacheKey=()=> 'harvestao-neutral-brush-1';
  m.userData={...m.userData,interiorPaintedTimber:true,regionOwned:false};
- variants.set(theme,m);return m;
+ PAINT_CACHE.set(source,m);return m;
 }
 function grainBox(old,scale){
  let cases=UV_CACHE.get(old);if(!cases)UV_CACHE.set(old,cases=new Map());
@@ -93,7 +105,7 @@ function grainBox(old,scale){
  const sig=q.join('/');
  if(cases.has(sig))return cases.get(sig);
  // The visible grain follows the longest axis on each face. Repetition is in physical units, not stretched end to end.
- const geo=old.clone(),a=geo.getAttribute('position'),n=geo.getAttribute('normal'),u=geo.getAttribute('uv');
+ const geo=old.clone(),a=geo.getAttribute('position'),n=geo.getAttribute('normal'),u=new T.BufferAttribute(new Float32Array(a.count*2),2);
  if(!a||!n||!u)return old;
  for(let i=0;i<a.count;i++){
   const normal=[Math.abs(n.getX(i)),Math.abs(n.getY(i)),Math.abs(n.getZ(i))];
@@ -102,7 +114,7 @@ function grainBox(old,scale){
   const [s,t]=along;u.setXY(i,(p[s]-shift[s])/size[s]*Math.max(.24,q[s]/1.71)+.07*out,(p[t]-shift[t])/size[t]*Math.max(.15,q[t]/.89)+.09*out);
  }
  // This geometry is a reusable source for the region baker. Do not dispose it with a visited room.
- geo.userData.shared=true;cases.set(sig,geo);
+ geo.setAttribute('harvestPaintUv',u);geo.userData.shared=true;cases.set(sig,geo);
  return geo;
 }
 function props(region){
@@ -168,6 +180,55 @@ function addFloorAccents(region,theme){
  cloud.receiveShadow=true;region.fixed.add(cloud);return theme.scatter;
 }
 
+const curvesCache=new WeakMap();
+const INK=new T.LineBasicMaterial({vertexColors:true,transparent:true,opacity:.31,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});
+function addSelectedContours(region){
+ if(!region.dynamic)return 0;
+ const pos=[],colors=[],v=new T.Vector3(),ig=new T.Color();let count=0;
+ region.fixed.traverse(o=>{
+  if(count>=30||!o.isMesh||!o.material?.userData.interiorPaintedTimber||o.geometry.type!=='BoxGeometry')return;
+  const q=o.geometry.boundingBox.getSize(new T.Vector3()).multiply(o.scale);const d=[Math.abs(q.x),Math.abs(q.y),Math.abs(q.z)].sort((a,b)=>a-b);
+  if(d[0]<.105||d[1]<.29||d[2]>2.05)return;
+  // Crisp outline only on a few legible pieces, never room silhouettes or tiny slats.
+  let core=curvesCache.get(o.geometry);
+  if(!core){const g=new T.EdgesGeometry(o.geometry,48);core=g.getAttribute('position').array;curvesCache.set(o.geometry,core);g.dispose()}
+  ig.copy(o.material.color).multiplyScalar(.40);count++;
+  for(let i=0;i<core.length;i+=3){
+   v.set(core[i]*1.003,core[i+1]*1.003,core[i+2]*1.003).applyMatrix4(o.matrixWorld);
+   pos.push(v.x,v.y,v.z);colors.push(ig.r,ig.g,ig.b);
+  }
+ });
+ if(!pos.length)return count;
+ const g=new T.BufferGeometry();
+ g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+ const lines=new T.LineSegments(g,INK);lines.name='interior-contornos-seletivos';lines.renderOrder=2;region.dynamic.add(lines);return count;
+}
+
+const contactPlane=new T.PlaneGeometry(1,1).rotateX(-Math.PI/2);contactPlane.userData.shared=true;
+let contactMaterial;
+function addFurnitureContacts(region){
+ if(!region.dynamic)return 0;
+ const shapes=[],bounds=new T.Box3(),size=new T.Vector3(),mid=new T.Vector3();
+ region.fixed.traverse(o=>{
+  if(shapes.length>=16||!o.isMesh||!o.material?.userData.interiorPaintedTimber||o.geometry.type!=='BoxGeometry')return;
+  bounds.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);bounds.getSize(size);bounds.getCenter(mid);
+  if(bounds.min.y<-.012||bounds.min.y>.13||size.y<.24||size.x<.39||size.z<.29||size.x*size.z>3.6)return;
+  if(shapes.some(a=>Math.hypot(a.keyX-mid.x,a.keyZ-mid.z)<.29))return;
+  shapes.push({keyX:mid.x,keyZ:mid.z,x:size.x*1.16,z:size.z*1.20});
+ });
+ if(!shapes.length)return 0;
+ if(!contactMaterial){
+  const c=document.createElement('canvas');c.width=c.height=48;const g=c.getContext('2d'),r=g.createRadialGradient(24,24,4,24,24,23);
+  r.addColorStop(0,'rgba(255,255,255,.66)');r.addColorStop(.48,'rgba(255,255,255,.38)');r.addColorStop(1,'rgba(255,255,255,0)');
+  g.fillStyle=r;g.fillRect(0,0,48,48);
+  const t=new T.CanvasTexture(c);
+  contactMaterial=new T.MeshBasicMaterial({map:t,color:'#42392f',transparent:true,opacity:.24,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});
+ }
+ const drop=new T.InstancedMesh(contactPlane,contactMaterial,shapes.length),m=new T.Matrix4();
+ shapes.forEach(({keyX,keyZ,x,z},i)=>{m.makeScale(x,1,z);m.setPosition(keyX,.010,keyZ);drop.setMatrixAt(i,m)});
+ drop.name='interior-oclusao-de-contato';drop.renderOrder=1;region.dynamic.add(drop);return shapes.length;
+}
+
 const IS_LARGE_FLOOR=(o)=>o.scale.y<.27&&Math.abs(o.scale.x*o.scale.z)>12;
 export function decorateOtherInterior(region){
  if(!region?.indoors||region.id==='coop'||!region.fixed?.isObject3D||region.fixed.userData.interiorPaintPass)return region;
@@ -178,13 +239,14 @@ export function decorateOtherInterior(region){
   root?.traverse(o=>{
    const m=o.material;
    if(!o.isMesh||o.isInstancedMesh||!m?.isMeshStandardMaterial||!m.color||m.userData.seasonSurface!=='wood'||m.userData.interiorPaintedTimber||m.userData.regionOwned||m.transparent||IS_LARGE_FLOOR(o))return;
-   o.material=painted(m,map,theme);
-   if(o.geometry?.type==='BoxGeometry'&&o.geometry.userData.shared===true)o.geometry=grainBox(o.geometry,o.scale);
-   count++;
+   if(o.geometry?.type!=='BoxGeometry'||o.geometry.userData.shared!==true)return;
+   const g=grainBox(o.geometry,o.scale);
+   if(!g.hasAttribute('harvestPaintUv'))return;
+   o.geometry=g;o.material=painted(m,map);count++;
   });
  }
  region.root?.updateMatrixWorld(true);
  const [pins,wraps]=props(region);
- region.fixed.userData.interiorPaintPass={paintedTimber:count,pins,wraps,floorAccents:addFloorAccents(region,theme)};
+ region.fixed.userData.interiorPaintPass={paintedTimber:count,pins,wraps,contours:addSelectedContours(region),contacts:addFurnitureContacts(region),floorAccents:addFloorAccents(region,theme)};
  return region;
 }
