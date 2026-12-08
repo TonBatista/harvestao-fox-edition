@@ -13,7 +13,7 @@ import {migrateFarmLayout} from './farm-customization.js?v=0.56.0';
 import {createPortalTrigger} from './portal-trigger.js?v=0.47';
 import {migrateCultivation} from './cultivation-layout.js?v=0.56.0';
 import {mountTitleScreen} from './title-screen.js?v=0.58.0';
-import {mountCooperative} from './multiplayer.js?v=0.57.0';
+import {mountCooperative} from './multiplayer.js?v=0.58.6';
 import {mountTelescopeView} from './telescope-view.js?v=0.47';
 import {mountFieldInventory} from './field-inventory-ui.js?v=0.57.2';
 import {migrateProfile} from './profile-rules.js?v=0.47';
@@ -30,8 +30,8 @@ import {mountPhotographyUI} from './photo-ui.js?v=0.57.0';
 import {migrateBirding} from './birding.js?v=0.55.0';
 import {mountJoystick} from './controls.js?v=0.47';
 import {mountZoomControls} from './camera-controls.js?v=0.47';
-import {createWorld} from './world.js?v=0.58.5';
-import {award, xpForLevel, playerLevel, skillState, canStats, CANS, stoneCount, forgeCan, RECIPES, canCook, cookRecipe, discardKitchenItem, maxEnergy, practiceCount, hoeChargeReady, strikeResource, WEAR_TOOLS, toolCondition, toolPrice, toolBlocked, restoreTool, wearTool, moveVehicleWear, vehicleBreakdownNotice, requestVehicleTow, tractorCondition, cartCondition} from './player-skills.js?v=4';
+import {createWorld} from './world.js?v=0.58.6';
+import {award, xpForLevel, playerLevel, skillState, canStats, CANS, stoneCount, forgeCan, forgeAxe, axeGrade, AXES, LARGE_STUMP_PRACTICE, RECIPES, canCook, cookRecipe, discardKitchenItem, maxEnergy, practiceCount, hoeChargeReady, strikeResource, WEAR_TOOLS, toolCondition, toolPrice, toolBlocked, restoreTool, wearTool, moveVehicleWear, vehicleBreakdownNotice, requestVehicleTow, tractorCondition, cartCondition} from './player-skills.js?v=5';
 import {FOX_SAVE_KEY as KEY,initialFoxSave} from './fox-save-transfer.js?v=1';
 const $=id=>document.getElementById(id);let state=freshState(),storageOK=true,hasProgress=false,copiedOriginal=false;
 try{const {data,copied}=initialFoxSave(localStorage,validSave);if(data){state=data;hasProgress=true;copiedOriginal=copied}}catch{}
@@ -176,7 +176,7 @@ function refreshCooperative({restore=false,full=false,rebuildArea=false}={}){
 cooperative=mountCooperative({state,world,notify,writeLocal,refresh:refreshCooperative,beforeOpen(){endX(true);resetJoy();keys.clear();world.stop()},onProfile(){profileReturn='room';profileMenu.open(false)}});
 document.getElementById('profileMenu').addEventListener('close',()=>{const destination=profileReturn;profileReturn='';if(destination==='room')cooperative.open();else if(destination==='title')titleScreen.open()});
 cooperative.menu.element.addEventListener('close',()=>{const reason=cooperative.menu.element.dataset.closeReason;if(roomsFromTitle&&reason==='back'){roomsFromTitle=false;titleScreen.open()}else if(reason==='play')roomsFromTitle=false});
-titleScreen=mountTitleScreen({build:'0.58.5',hasProgress,beforeOpen(){endX(true);resetJoy();keys.clear();world.stop()},onPlay(){if(cooperative.blocked){roomsFromTitle=true;titleScreen.close();cooperative.open();return}titleScreen.close()},onNew(){if(cooperative.role!=='solo'){notify('Encerre a sala antes de iniciar outra fazenda.');return}newFromTitle=true;titleScreen.close();open('newDialog')},onProfile(){profileReturn='title';titleScreen.close();profileMenu.open(false)},onMultiplayer(){roomsFromTitle=true;titleScreen.close();cooperative.open()},onHelp(){helpFromTitle=true;titleScreen.close();open('welcome')}});
+titleScreen=mountTitleScreen({build:'0.58.6',hasProgress,beforeOpen(){endX(true);resetJoy();keys.clear();world.stop()},onPlay(){if(cooperative.blocked){roomsFromTitle=true;titleScreen.close();cooperative.open();return}titleScreen.close()},onNew(){if(cooperative.role!=='solo'){notify('Encerre a sala antes de iniciar outra fazenda.');return}newFromTitle=true;titleScreen.close();open('newDialog')},onProfile(){profileReturn='title';titleScreen.close();profileMenu.open(false)},onMultiplayer(){roomsFromTitle=true;titleScreen.close();cooperative.open()},onHelp(){helpFromTitle=true;titleScreen.close();open('welcome')}});
 $('newDialog').addEventListener('close',()=>{if(newFromTitle){newFromTitle=false;titleScreen.open()}});
 $('welcome').addEventListener('close',()=>{if(helpFromTitle){helpFromTitle=false;titleScreen.open()}});
 const sleepTransition=mountSleepTransition({world,state,advance(){rest();clock=0},save,hud,audio:soundscape,beforeOpen(){endX(true);resetJoy();keys.clear();world.stop();sleeping=true}});
@@ -194,17 +194,22 @@ let signPress=null;$('farm').addEventListener('pointerdown',e=>{signPress={x:e.c
 function openSkills(){
  const p=skillState(state),level=playerLevel(state),can=canStats(state);
  const xp=level===99?'Nível máximo':(p.xp-xpForLevel(level))+' / '+(xpForLevel(level+1)-xpForLevel(level))+' XP até o próximo nível';
- const details=['Nível '+level+' · '+xp+' · '+maxEnergy(state)+' de energia máxima','Regador: '+p.watering+' quadrados · carga de '+can.width,'Enxada: '+practiceCount(state,'till')+' quadrados · '+(hoeChargeReady(state)?'carga liberada':'libera carga com 12'),'Martelo: '+practiceCount(state,'hammer')+' golpes úteis · Machado: '+practiceCount(state,'axe'),'Montaria: '+practiceCount(state,'ride')+' trechos · Oficina: '+practiceCount(state,'workshop')+' serviços','Queijo: '+practiceCount(state,'cheese')+' · Maionese: '+practiceCount(state,'mayo')];
+ const details=['Nível '+level+' · '+xp+' · '+maxEnergy(state)+' de energia máxima','Regador: '+p.watering+' quadrados · carga de '+can.width,'Enxada: '+practiceCount(state,'till')+' quadrados · '+(hoeChargeReady(state)?'carga liberada':'libera carga com 12'),'Martelo: '+practiceCount(state,'hammer')+' golpes úteis · '+AXES[axeGrade(state)].name+': '+practiceCount(state,'axe')+' usos','Montaria: '+practiceCount(state,'ride')+' trechos · Oficina: '+practiceCount(state,'workshop')+' serviços','Queijo: '+practiceCount(state,'cheese')+' · Maionese: '+practiceCount(state,'mayo')];
  openRuralUtility('Habilidades do jogador',details.join('\n'),[{name:'Ver caderno de receitas',run:()=>openCooking(false)},{name:'Voltar',run:()=>{ruralUtilityDialog.close();open('menu')}}]);
 }
 function openSkillForge(){
- const p=skillState(state),can=canStats(state),next=CANS[p.can+1];
- const text=can.name+' · '+p.watering+' quadrados regados. Você tem '+stoneCount(state)+' pedra(s) de forja. Quebre as pedras do terreno com o martelo para encontrá-las.';
+ const p=skillState(state),can=canStats(state),next=CANS[p.can+1],axe=AXES[axeGrade(state)],nextAxe=AXES[axeGrade(state)+1],axeUses=practiceCount(state,'axe');
+ const text=can.name+' · '+p.watering+' quadrados regados. Você tem '+stoneCount(state)+' pedra(s) de forja. Quebre pedras com o martelo para encontrar mais.\n'+axe.name+' · '+axeUses+' usos. Troncos grandes: machado de cobre ou melhor e '+LARGE_STUMP_PRACTICE+' usos.';
  const buttons=next?[{
  name:next.name+' · '+next.stone+' pedra(s) · '+next.practice+' quadrados de prática',
  disabled:cooperative?.role==='guest'||toolBlocked(state,'water')||p.watering<next.practice||stoneCount(state)<next.stone,
  primary:true,run(){if(cooperative?.role==='guest')return;ruralUtilityDialog.close();result(forgeCan(state))}
  }]:[{name:'Regador na última melhoria',disabled:true,run(){}}];
+ if(nextAxe){buttons.push({
+ name:nextAxe.name+' · '+nextAxe.cost+' G · '+nextAxe.stone+' pedra(s) · '+nextAxe.practice+' usos',
+ disabled:cooperative?.role==='guest'||toolBlocked(state,'axe')||axeUses<nextAxe.practice||stoneCount(state)<nextAxe.stone||state.money<nextAxe.cost,
+ run(){if(cooperative?.role==='guest')return;ruralUtilityDialog.close();const upgrade=forgeAxe(state);if(upgrade.changed&&state.tool==='axe')world.toolModel('axe');result(upgrade)}
+ });}
  for(const [id,name] of Object.entries(WEAR_TOOLS)){const condition=toolCondition(state,id);if(condition>=1000)continue;const broken=!!p.broken?.[id],price=toolPrice(state,id);buttons.push({name:(broken?'Comprar ':'Reformar ')+name.toLowerCase()+' · '+price+' G',disabled:cooperative?.role==='guest'||state.money<price,run(){if(cooperative?.role==='guest')return;ruralUtilityDialog.close();result(restoreTool(state,id))}})}
  openRuralUtility('Ferraria do Miguel',text,buttons);
 }

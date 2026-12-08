@@ -49,6 +49,25 @@ export function forgeCan(s){
  if(stoneCount(s)<next.stone)return {changed:false,message:'Leve '+next.stone+' pedra(s) de forja ao Miguel.'};
  s.finds['Pedra de forja']-=next.stone;p.can++;s.water=Math.min(next.capacity,Math.max(0,s.water||0));return {changed:true,message:next.name+' ficou pronto!',xpAction:'craft'};
 }
+export const AXES=Object.freeze([
+ Object.freeze({name:'Machado comum',practice:0,stone:0,cost:0}),
+ Object.freeze({name:'Machado de cobre',practice:12,stone:1,cost:120}),
+ Object.freeze({name:'Machado reforçado',practice:50,stone:3,cost:280}),
+]);
+export const LARGE_STUMP_PRACTICE=20;
+export const axeGrade=s=>integer(s.progression?.axeGrade,AXES.length-1);
+export function forgeAxe(s){
+ const grade=axeGrade(s),next=AXES[grade+1];
+ if(toolBlocked(s,'axe'))return {changed:false,message:'Reforme ou reponha o machado antes de melhorar.'};
+ if(!next)return {changed:false,message:'Seu machado já recebeu a última melhoria.'};
+ const practice=practiceCount(s,'axe');
+ if(practice<next.practice)return {changed:false,message:'Faltam '+(next.practice-practice)+' usos do machado para forjar a melhoria.'};
+ if(stoneCount(s)<next.stone)return {changed:false,message:'Leve '+next.stone+' pedra(s) de forja ao Miguel.'};
+ if(integer(s.money)<next.cost)return {changed:false,message:'A melhoria custa '+next.cost+' G.'};
+ s.finds['Pedra de forja']-=next.stone;s.money-=next.cost;skillState(s).axeGrade=grade+1;
+ return {changed:true,message:next.name+' ficou pronto!',xpAction:'craft'};
+}
+
 export function recipeAttempts(s,id){return integer(s.progression?.recipes?.[id]?.attempts)}
 const foodQuality=(a,practice,difficulty)=>a===0?0:Math.min(100,Math.max(24,42+(a-1)*15+Math.min(16,Math.floor(practice/2))-difficulty));
 export const qualityRank=quality=>quality===0?0:quality<55?1:quality<74?2:quality<100?3:4;
@@ -92,24 +111,28 @@ export function productGrade(s,k){const n=practiceCount(s,k);return n>=20?2:n>=7
 export const PRODUCT_GRADES=['','Artesanal','Seleção'];
 export const gradedProduct=(s,k)=>{const n=productGrade(s,k);return n?k+':quality:'+n:k};
 const resourceSeason=s=>[s.year,s.season].join(':');
-export function resourceCleared(s,id){const x=s.progression?.resources?.[id];return x?.season===resourceSeason(s)&&x.cleared===true}
-export function strikeResource(s,{id,kind}){
- if(typeof id!=='string'||!/^fox-(wood|stone)-[0-9]+$/.test(id)||!['tree','rock'].includes(kind))return {changed:false,message:'Recurso indisponível.'};
+const largeStumpId=id=>typeof id==='string'&&/^fox-stump-[0-9]+$/.test(id);
+export function resourceCleared(s,id){const x=s.progression?.resources?.[id];return x?.cleared===true&&(largeStumpId(id)||x.season===resourceSeason(s))}
+export function strikeResource(s,{id,kind}={}){
+ const stump=kind==='largeStump',wood=kind==='tree'||stump,pattern=kind==='tree'?/^fox-wood-[0-9]+$/:kind==='rock'?/^fox-stone-[0-9]+$/:null;
+ if(typeof id!=='string'||!(stump?largeStumpId(id):pattern?.test(id)))return {changed:false,message:'Recurso indisponível.'};
  if(s.held||s.carryingHay||s.fatigue>=80)return {changed:false,message:'Descanse e deixe as mãos livres.'};
- const tool=kind==='tree'?'axe':'hammer';
+ const tool=wood?'axe':'hammer';
  if(toolBlocked(s,tool))return {changed:false,message:'Leve esta ferramenta à ferraria do Miguel.'};
- if(s.tool!==tool)return {changed:false,message:kind==='tree'?'Equipe o machado.':'Equipe o martelo.'};
+ if(s.tool!==tool)return {changed:false,message:wood?'Equipe o machado.':'Equipe o martelo.'};
+ if(stump&&axeGrade(s)<1)return {changed:false,message:'Leve o machado à ferraria do Miguel. O tronco grande exige Machado de cobre ou melhor.'};
+ if(stump&&practiceCount(s,'axe')<LARGE_STUMP_PRACTICE)return {changed:false,message:'Pratique mais em árvores: o tronco grande exige '+LARGE_STUMP_PRACTICE+' usos de machado.'};
  if(kind==='rock'&&!hammerLargeReady(s))return {changed:false,message:'Pratique com pedras pequenas antes de quebrar a rocha grande.'};
- if(resourceCleared(s,id))return {changed:false,message:'Você já recolheu este recurso nesta estação.'};
- const p=skillState(s),season=resourceSeason(s),previous=p.resources[id],max=kind==='tree'?lumberHits(s):2;
- const hits=(previous?.season===season?integer(previous.hits,5):0)+1,cleared=hits>=max;
+ if(resourceCleared(s,id))return {changed:false,message:stump?'Você já retirou este tronco.':'Você já recolheu este recurso nesta estação.'};
+ const p=skillState(s),season=resourceSeason(s),previous=p.resources[id],max=stump?Math.max(2,lumberHits(s)+3-axeGrade(s)):wood?lumberHits(s):2;
+ const hits=(stump||previous?.season===season?integer(previous?.hits,12):0)+1,cleared=hits>=max;
  p.resources[id]={season,hits,cleared};
- const cost=kind==='tree'?3:4;s.stamina=Math.max(0,(s.stamina||0)-cost);if(s.stamina===0)s.fatigue=Math.min(100,(s.fatigue||0)+cost*2);
+ const cost=stump?5:wood?3:4;s.stamina=Math.max(0,(s.stamina||0)-cost);if(s.stamina===0)s.fatigue=Math.min(100,(s.fatigue||0)+cost*2);
  if(cleared){
-  if(kind==='tree')s.lumber=integer(s.lumber)+5;
+  if(wood)s.lumber=integer(s.lumber)+(stump?12:5);
   else for(let i=0;i<3;i++)addForgeStone(s);
  }
- return {changed:true,resourceCleared:cleared,xpAction:tool,effect:'dust',message:cleared?(kind==='tree'?'Árvore cortada · +5 madeiras.':'Rocha quebrada · +3 pedras de forja.'):((max-hits)+' golpe(s) restantes.')};
+ return {changed:true,resourceCleared:cleared,xpAction:tool,effect:'dust',message:cleared?(stump?'Tronco grande retirado · +12 madeiras.':wood?'Árvore cortada · +5 madeiras.':'Rocha quebrada · +3 pedras de forja.'):((max-hits)+' golpe(s) restantes.')};
 }
 export function tractorCondition(s){const n=s.tractor?.condition;return Number.isFinite(n)?Math.max(0,Math.min(100,n)):100}
 export function markTractorWork(s,count=1){if(s.tractor)s.tractor.condition=Math.max(0,tractorCondition(s)-count*.4)}
@@ -128,7 +151,7 @@ export function wearTool(s,id,random=Math.random){
  if(!Object.hasOwn(WEAR_TOOLS,id)||toolBlocked(s,id))return '';
  const p=skillState(s);p.wear??={};p.broken??={};const before=toolCondition(s,id),after=Math.max(0,before-2);
  p.wear[id]=after;
- if(after<72&&random()<.012){p.broken[id]=true;if(id==='water')p.can=0;return WEAR_TOOLS[id]+' quebrou. O Miguel vende uma ferramenta básica.'}
+ if(after<72&&random()<.012){p.broken[id]=true;if(id==='water')p.can=0;if(id==='axe')p.axeGrade=0;return WEAR_TOOLS[id]+' quebrou. O Miguel vende uma ferramenta básica.'}
  if(!after)return WEAR_TOOLS[id]+' está sem condições. Leve para reformar.';
  if(before>150&&after<=150)return WEAR_TOOLS[id]+' está gasto. O Miguel pode reformá-lo.';
  return '';
@@ -137,7 +160,7 @@ export function restoreTool(s,id){
  if(!Object.hasOwn(WEAR_TOOLS,id)||toolCondition(s,id)>=1000)return {changed:false,message:'A ferramenta não precisa de reforma.'};
  const p=skillState(s),broken=!!p.broken?.[id],price=toolPrice(s,id);
  if(s.money<price)return {changed:false,message:'Você precisa de '+price+' G.'};
- s.money-=price;p.wear??={};p.broken??={};p.wear[id]=1000;delete p.broken[id];
+ s.money-=price;p.wear??={};p.broken??={};p.wear[id]=1000;delete p.broken[id];if(broken&&id==='axe')p.axeGrade=0;
  return {changed:true,xpAction:'workshop',message:WEAR_TOOLS[id]+(broken?' básico comprado.':' reformado sem perder as melhorias.')};
 }
 export const cartCondition=s=>Number.isFinite(s.progression?.cartCondition)?Math.max(0,Math.min(100,s.progression.cartCondition)):100;

@@ -1,4 +1,4 @@
-import {pastureModel} from './pasture-models.js?v=0.56.0';
+import {pastureModel} from './pasture-models.js?v=0.58.6';
 import {solveHorseCart,cartSamples,cartWorldPose} from './horse-cart-physics.js?v=0.50';
 import * as T from './three.module.js';
 import {economyState} from './rural-economy.js?v=0.56.0';

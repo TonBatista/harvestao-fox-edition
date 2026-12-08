@@ -1,3 +1,4 @@
+import {makeCartoonLivestock} from './livestock-cartoon.js?v=0.58.6m1';
 import * as T from './three.module.js';
 import {part,mergeParts} from './wildlife-art.js?v=0.47';
 
@@ -96,6 +97,7 @@ function hen(body,head,leg,variant){
  return {head:[0,.605,.138],legs:[.101,.14,.015],scale:1};
 }
 export function pastureModel(species,variant=''){
+ if(species==='cow'||species==='horse'||species==='sheep')return makeCartoonLivestock(species);
  const key=species+variant;
  if(!models.has(key)){
   const body=new T.Group(),head=new T.Group(),leg=new T.Group();

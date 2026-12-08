@@ -2,9 +2,9 @@ import {decorateOtherInterior} from './interior-cartoon.js?v=0.58.5';
 import {lotPoint} from './lot-layout.js?v=0.56.0';
 import {attachBirdEncounters} from './bird-encounters.js?v=0.55.0';
 import {prepareInteriorFurniture} from './interior-furniture.js?v=0.55.0';
-import {buildCoop} from './region-coop.js?v=0.58.5';
+import {buildCoop} from './region-coop.js?v=0.58.6';
 import {addVillageStreets} from './village-streets.js?v=0.55.0';
-import {SERVICES,addVillageServices,addHorseFacilities,buildAgro,buildVet,buildClothes,buildArt,buildBirdClub,buildMechanic,buildHaras,buildHarasOffice} from './village-services.js?v=0.56.0';
+import {SERVICES,addVillageServices,addHorseFacilities,buildAgro,buildVet,buildClothes,buildArt,buildBirdClub,buildMechanic,buildHaras,buildHarasOffice} from './village-services.js?v=0.58.6';
 import {addVillageExpansion} from './village-expansion.js?v=0.55.2';
 import {buildResidentHome,addCherryScenery} from './rural-village.js?v=0.55.2';
 import {buildCapoeiraHall} from './alforria-academy.js?v=0.55.2';
@@ -23,7 +23,7 @@ import {buildLake,buildHomestead} from './region-homesteads.js?v=0.56.0';
 import {migrateHomesteads,lotState} from './homestead-rules.js?v=0.56.0';
 import {addMapFauna} from './fauna-art.js?v=0.47';
 import {createKit} from './region-kit.js?v=0.55.2';
-import {buildHouse,buildBarn} from './region-interiors.js?v=0.58.5';
+import {buildHouse,buildBarn} from './region-interiors.js?v=0.58.6';
 import {buildVillage} from './region-village.js?v=0.55.2';
 import {buildMountain,buildBeach} from './region-nature.js?v=0.55.2';
 import {buildMarket} from './region-market.js?v=0.56.0';
@@ -33,7 +33,8 @@ DESTINATIONS.push({id:'lake',label:'Lago dos Ipês',description:'Terrenos à ven
 DESTINATIONS.push(...INTERIOR_DESTINATIONS);
 DESTINATIONS.push({id:'haras',label:'Haras Boa Esperança',description:'Cavalos, pista de treino e acessórios',icon:'♘'},...SERVICES.map(a=>({id:a.id,label:a.name,description:'Lojas e serviços de Vila Santa Cruz',icon:'⌂',interior:true})),{id:'harasOffice',label:'Sede do Haras',description:'Compra, venda e acessórios de cavalos',icon:'♘',interior:true});
 const builders={coop:buildCoop,agroShop:buildAgro,vetClinic:buildVet,clothesShop:buildClothes,artSchool:buildArt,birdClub:buildBirdClub,mechanic:buildMechanic,haras:buildHaras,harasOffice:buildHarasOffice,residentHome:buildResidentHome,capoeiraHall:buildCapoeiraHall,valleyTrail:buildValleyTrail,toolroom:buildToolRoom,lighthouseUpper:buildLighthouseUpper,chapel:buildChapel,library:buildLibrary,clinic:buildClinic,inn:buildInn,rosaHouse:buildRosaHouse,fisherHouse:buildFisherHouse,smithy:buildSmithy,carpenter:buildCarpenter,mine:buildMine,lighthouse:buildLighthouse,lake:buildLake,homestead:buildHomestead,market:buildMarket,house:buildHouse,barn:buildBarn,village:buildVillage,mountain:buildMountain,beach:buildBeach};
-import {resourceCleared} from './player-skills.js?v=1';
+import {resourceCleared} from './player-skills.js?v=5';
+import {addLargeFarmStumps} from './large-stumps-art.js?v=1';
 const outdoorAreas=new Set(['haras','farm','village','mountain','beach','lake','homestead','valleyTrail']);
 export function isIndoorArea(id){return typeof id==='string'&&Object.hasOwn(builders,id)&&!outdoorAreas.has(id)}
 export function createRegionManager({scene,state,bake,farmRoot,farmColliders,onChange,onLeave,canTravel=()=>true}){
@@ -65,6 +66,7 @@ export function createRegionManager({scene,state,bake,farmRoot,farmColliders,onC
    if(kind==='tree')k.tree(x,z,1.18);else k.rock(x,z,2.25);
    k.interact({x,z,type:'skillResource',radius:kind==='tree'?1.48:1.8,label:kind==='tree'?'Cortar árvore de madeira':'Quebrar rocha grande',data:{id,kind}});
   });
+  addLargeFarmStumps(k,state,farmColliders);
   const shipping=farmPoint(state,'shipping',0,1.5),well=farmPoint(state,'well',0,1.5),hammock=farmPoint(state,'hammock',0,1.7);
   k.interact({...shipping,type:'shipping',label:'Entregar colheita na caixa de vendas',radius:1.5});
   k.interact({...well,type:'well',label:'Encher o regador no poço',radius:1.5});

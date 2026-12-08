@@ -1,4 +1,4 @@
-import {pastureModel} from './pasture-models.js?v=0.56.0';
+import {pastureModel} from './pasture-models.js?v=0.58.6';
 import * as T from './three.module.js';
 import {part,mergeParts} from './wildlife-art.js?v=0.47';
 const boxGeometry=new T.BoxGeometry(1,1,1),dummyMaterial=new T.MeshBasicMaterial();

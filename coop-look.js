@@ -4,6 +4,9 @@ import {group} from './rural-room.js?v=0.55.2';
 const shades=['#765032','#865c39','#976842','#8e6040','#68452e','#9c6c42'];
 const straw=['#977442','#b59051','#c6a263','#dab87a'];
 const kernels=['#ecad2c','#ffd55c','#d88a24','#f7bd39','#f5c44a'];
+export const COOP_WINDOW_X=Object.freeze([-2.62,1.08]);
+const COOP_SUN_X=Object.freeze(COOP_WINDOW_X.map((x,i)=>x+(i?.24:-.34)));
+
 const rnd=(i)=>{const v=Math.sin(i*127.1+34.718)*43758.5453;return v-Math.floor(v);};
 const own=(material)=>{material.userData.regionOwned=true;return material};
 const unit=new T.Object3D();
@@ -32,25 +35,19 @@ function paintedFloor(k){
  const c=canvas.getContext('2d'),W=512,H=460;
  const brush=(x,y,sx,sy,colors)=>{c.save();c.translate(x,y);c.scale(sx,sy);const g=c.createRadialGradient(0,0,.04,0,0,1);for(const t of colors)g.addColorStop(...t);c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore()};
  // Reference 2: soft sandy tan throughout, with honey pools rather than a dark vignette.
- const ground=c.createLinearGradient(0,0,0,H);ground.addColorStop(0,'#c7a477');ground.addColorStop(.48,'#d0ae7e');ground.addColorStop(1,'#c5a173');
+ const ground=c.createLinearGradient(0,0,0,H);ground.addColorStop(0,'#b78c58');ground.addColorStop(.43,'#c3a06e');ground.addColorStop(.77,'#c9aa77');ground.addColorStop(1,'#b99262');
  c.fillStyle=ground;c.fillRect(0,0,W,H);
  for(let i=0;i<620;i++){
   const x=rnd(i+98)*W,y=rnd(i+350)*H,z=2+rnd(i+67)*23;
-  brush(x,y,z*(1+rnd(i+602)),z,[[0,['#ffe3b46b','#98613c43','#dcb68549','#b588613b','#e7c3944e'][i%5]],[1,'#d8bb8900']]);
+  brush(x,y,z*(1+rnd(i+602)),z,[[0,['#ffe3b44a','#87563143','#dcb68543','#a0754c3b','#e7c3944e'][i%5]],[1,'#d8bb8900']]);
  }
- // Soft window patches: very diffuse brighter fringes and thin separation between the panes.
- for(const [x0,y0,size] of [[100,194,.99], [367,213,1.08]]){
-  brush(x0+1,y0,106*size,122*size,[[0,'#ffe5af91'],[.53,'#ffd39c71'],[.78,'#fdbf8038'],[1,'#ffd69400']]);
-  brush(x0-6,y0+41,65*size,71*size,[[0,'#fff0c875'],[.62,'#ffdb9c33'],[1,'#ffdb9c00']]);
-  c.save();c.translate(x0,y0+11);c.transform(.91,.14,-.34,1.06,0,0);c.scale(size,size);
-  for(const [x,y] of [[-42,-42],[8,-42],[-42,5],[8,5]])for(let e=13;e>=0;e--){
-   c.fillStyle='rgba(255,232,173,'+(.017+(.010*(13-e)/13))+')';c.fillRect(x-e,y-e*.78,43+e*2,39+e*1.56);
-  }
-  c.restore();
+ // The stronger four-pane patterns live in the separate day-controlled projection below.
+ for(const x of COOP_SUN_X){
+  brush((x+5)*W/10,196,94,92,[[0,'#ffe1a738'],[.49,'#ffd39c19'],[1,'#ffd69400']]);
  }
  for(let i=0;i<5100;i++){
   const x=rnd(i+1000)*W,y=rnd(i+9300)*H,r=rnd(i+326);
-  c.fillStyle=['#94724d36','#c59d692b','#f8dab34a','#efd2a645','#b08c6835','#ffe5b43e'][i%6];
+  c.fillStyle=['#8665473c','#b683532f','#f8d9a847','#efd2a64a','#a27b533e','#ffe5b442'][i%6];
   c.fillRect(x,y,.42+r*1.75,.5+rnd(i+60)*1.25);
  }
  // Under-prop contact occlusion in the albedo, deliberately limited
@@ -73,7 +70,7 @@ function paintedFloor(k){
   c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+Math.cos(a)*l*.33,y+Math.sin(a)*l*.65,x+Math.cos(a)*l,y+Math.sin(a)*l);
   c.lineWidth=.36+rnd(i+48)*.52;c.strokeStyle=['#f5d29c80','#a6885a48','#e0bd847a'][i%3];c.stroke();
  }
- const map=texture(canvas),material=own(new T.MeshStandardMaterial({map,bumpMap:heightMap(map),bumpScale:.019,roughness:.98,color:'#fff0d2',emissive:'#a7895e',emissiveIntensity:.072}));
+ const map=texture(canvas),material=own(new T.MeshStandardMaterial({map,bumpMap:heightMap(map),bumpScale:.017,roughness:.98,color:'#fff1d8',emissive:'#ac8859',emissiveIntensity:.065}));
  const floor=new T.Mesh(new T.PlaneGeometry(10,9),material);floor.name='coop-painted-dirt';floor.rotation.x=-Math.PI/2;floor.position.y=.008;floor.receiveShadow=true;k.fixed.add(floor);
 }
 
@@ -146,15 +143,49 @@ function shaftDust(k,tracks){
   }
   mesh.instanceMatrix.needsUpdate=true;
  };
- update(0,0);k.animate(update);
+ update(0,0);k.animate(update);return material;
 }
 
-function cozyWindow(k,x,turn){
+
+function sunTextures(){
+ const canvas=document.createElement('canvas');canvas.width=192;canvas.height=224;
+ const c=canvas.getContext('2d');
+ // Graduated pane imprints, with no hard rectangular patch outline.
+ c.save();c.translate(96,116);c.transform(.91,.10,-.20,1,0,0);
+ for(const [x,y,wide,high] of [[-46,-51,40,48],[5,-51,40,48],[-46,6,40,48],[5,6,40,48]]){
+  for(let i=17;i>=0;i--){
+   c.globalAlpha=.014+(17-i)*.0009;c.fillStyle='#ffd187';
+   c.fillRect(x-i,y-i*.76,wide+2*i,high+i*1.52);
+  }
+ }
+ c.restore();
+ const aura=document.createElement('canvas');aura.width=128;aura.height=96;
+ const ac=aura.getContext('2d');ac.save();ac.translate(64,48);ac.scale(63,45);
+ const light=ac.createRadialGradient(0,0,.06,0,0,1);
+ [[0,'#ffcf755e'],[.31,'#ffd47d45'],[.56,'#ffd0782a'],[.8,'#ffc96e10'],[1,'#ffcc7000']].forEach(a=>light.addColorStop(...a));
+ ac.fillStyle=light;ac.fillRect(-1,-1,2,2);ac.restore();
+ return {patch:texture(canvas),aura:texture(aura)};
+}
+function sunImprint(k,light,x,idx){
+ const woodGlow=own(new T.MeshBasicMaterial({map:light.aura,transparent:true,depthWrite:false,opacity:.8,toneMapped:false,side:T.DoubleSide}));
+ const halo=new T.Mesh(new T.PlaneGeometry(2.65,1.90),woodGlow);halo.position.set(x,2.23,-3.888);
+ halo.name='coop-window-soft-halo';halo.renderOrder=1;k.dynamic.add(halo);
+ const shine=own(new T.MeshBasicMaterial({map:light.patch,transparent:true,opacity:.82,depthWrite:false,side:T.DoubleSide,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-2}));
+ const floor=new T.Mesh(new T.PlaneGeometry(3.16,3.62),shine);
+ floor.rotation.set(-Math.PI/2,0,idx?.11:-.09);
+ floor.position.set(COOP_SUN_X[idx],.022,-.80+idx*.44);
+ floor.name='coop-four-panes-on-floor';floor.renderOrder=1;k.dynamic.add(floor);
+ return {woodGlow,shine};
+}
+
+function cozyWindow(k,x,turn,lightTextures,idx){
+
  const p=group(k.fixed,x,0,-4.216),mid=2.23,b=wood(k);
  b(p,'#94663e',0,mid,0,2.04,1.20,.20,.055);
  b(p,'#b38250',0,mid,.12,1.89,1.04,.12,.05);
  const light=k.box(p,'#ffe8ad',0,mid,.194,1.69,.85,.036);
- light.material=own(new T.MeshBasicMaterial({color:'#fff1be',toneMapped:false}));light.castShadow=false;
+ light.material=own(new T.MeshBasicMaterial({color:'#ffe6a3',toneMapped:false}));light.castShadow=false;
+ const glow=sunImprint(k,lightTextures,x,idx);
  b(p,'#be935d',0,mid-.519,.198,2.08,.154,.38,.05);
  for(const dx of[-.842,0,.842])b(p,dx?'#c49c65':'#b79056',dx,mid,.237,.074,1.04,.076,.014);
  for(const y of[mid-.435,mid+.006,mid+.437])b(p,'#bb965f',0,y,.243,1.70,.066,.085,.012);
@@ -164,7 +195,7 @@ function cozyWindow(k,x,turn){
  // keeps exactly the same softness in the browser and in glTF previews.
  const canvas=document.createElement('canvas');canvas.width=64;canvas.height=128;const c=canvas.getContext('2d');
  const fade=c.createLinearGradient(0,0,0,128);
- for(const [i,v]of [[0,.17],[.11,.182],[.37,.121],[.68,.062],[.88,.025],[1,0]])fade.addColorStop(i,'rgba(255,229,170,'+v+')');
+ for(const [i,v]of [[0,.117],[.11,.128],[.37,.086],[.68,.042],[.88,.010],[1,0]])fade.addColorStop(i,'rgba(255,229,170,'+v+')');
  c.fillStyle=fade;c.fillRect(0,0,64,128);
  const feather=c.createLinearGradient(0,0,64,0);
  for(const [i,v]of [[0,0],[.09,.06],[.22,.42],[.4,.90],[.5,1],[.6,.9],[.78,.42],[.91,.06],[1,0]])feather.addColorStop(i,'rgba(255,255,255,'+v+')');
@@ -190,7 +221,8 @@ function cozyWindow(k,x,turn){
  g.setAttribute('position',new T.Float32BufferAttribute(pts,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ix);
  const beam=new T.Mesh(g,own(new T.MeshBasicMaterial({map,color:'#fff3d2',transparent:true,side:T.DoubleSide,depthWrite:false,toneMapped:false})));
  beam.name='coop-window-shafts';beam.renderOrder=2;k.dynamic.add(beam);
- shaftDust(k,tracks);
+ const dust=shaftDust(k,tracks);
+ return {...glow,pane:light.material,shaft:beam.material,dust};
 }
 
 function tuckedHay(k){
@@ -260,12 +292,36 @@ export function dressCoop(k){
   chaff.push({x,y:.017+rnd(i+87)*.018,z,sx:.008+rnd(i)*.010,sy:.005,sz:.065+rnd(i+110)*.183,pitch:rnd(i+330)*.16,yaw:rnd(i+50)*6.28,c:straw[i%4]});
  }
  batch(new T.BoxGeometry(),new T.MeshStandardMaterial({roughness:1}),chaff,p);
+ const grit=[];
+ for(let i=0;i<180;i++){
+  const x=(rnd(i+3851)-.5)*9.56,z=(rnd(i+4521)-.5)*8.61;
+  if(Math.abs(x)<.95&&z>1.9)continue;
+  const r=.020+rnd(i+1593)*.028;
+  grit.push({x,y:.020+rnd(i+9011)*.008,z,sx:r,sy:r*.24,sz:r*.74,yaw:rnd(i+9001)*Math.PI*2,c:['#a1845c','#b39770','#c0a276','#8e6e4d'][i%4]});
+ }
+ const specs=batch(new T.IcosahedronGeometry(1,0),new T.MeshStandardMaterial({roughness:1}),grit,p);specs.name='coop-reference-floor-grit';
  tuckedHay(k);
  const sacks=group(p,-3.90,.034,2.77);
  k.ball(sacks,'#ad925e',-.064,.27,-.20,.226,.29,.18,'fabric').rotation.z=.172;
  k.ball(sacks,'#b99b66',-.09,.53,-.193,.096,.059,.102,'fabric');
  k.cyl(sacks,'#8d5a3c',-.088,.497,-.193,.073,.028);
- cozyWindow(k,-2.62,-.70);cozyWindow(k,2.62,-.73);
+ const emit=sunTextures(),windows=COOP_WINDOW_X.map((x,i)=>cozyWindow(k,x,i?.24:-.34,emit,i));
+ const dusk=new T.Color('#d4b073'),sun=new T.Color('#fff0bd');
+ let last=-1;
+ // Clock-driven so the same room does not show noon light during rain or at night.
+ k.root.userData.coopReferenceLight=(profile)=>{
+  const f=T.MathUtils.clamp(profile?.rays??.80,0,1);
+  if(Math.abs(f-last)<.002)return;
+  last=f;
+  for(const m of windows){
+   m.shine.opacity=.045+f*1.02;
+   m.woodGlow.opacity=.18+f*.84;
+   m.pane.color.copy(dusk).lerp(sun,f);
+   m.shaft.opacity=.16+f*.89;
+   m.dust.opacity=.11+f*.48;
+  }
+ };
+ k.root.userData.coopReferenceLight({rays:.82});
 }
 
 const ink=new T.MeshStandardMaterial({color:'#71442d',roughness:.94});
@@ -293,29 +349,48 @@ function tie(p,x,y,z,axis){
  if(axis==='x')line(p,[[x-.034,y+.026,z+.122],[x+.006,y-.012,z+.148],[x+.043,y+.041,z+.143],[x+.060,y-.079,z+.132]],.013,sisal[0],12);
 }
 export function finishCoopChest(k,p){
- const b=wood(k);
- b(p,'#9b6840',0,.39,0,1,.72,1.03,.028);
- for(let i=0;i<5;i++)b(p,i%2?'#ab7543':'#bb8450',(i-2)*.21,.796,0,.205,.088,1.10,.017);
- for(const x of[-.39,.39]){
-  b(p,'#a5754b',x,.40,.53,.102,.75,.042,.010);
-  k.box(p,'#544c40',x,.844,-.49,.10,.025,.15);
+ const b=wood(k),curved=z=>.815-.34*z*z;
+ b(p,'#805136',0,.084,0,1.03,.13,1.06,.033);
+ b(p,'#976439',0,.392,0,.987,.65,1.01,.029);
+ for(const side of [-1,1]){
+  for(let i=0;i<5;i++){
+   const z=-.438+i*.219;
+   b(p,i%2?'#9d693b':'#a77748',side*.504,.421,z,.042,.611,.207,.012);
+  }
+  for(let i=0;i<5;i++){
+   const x=-.393+i*.197;
+   b(p,i%2?'#a47243':'#ab7a4b',x,.398,side*.511,.184,.56,.035,.011);
+  }
  }
- b(p,'#d9c798',0,.58,.538,.34,.16,.035,.017);
- b(p,'#51483d',0,.42,.574,.19,.077,.056,.013);
- for(const x of[-.315,-.105,.105,.315])line(p,[[x,.839,-.52],[x,.84,-.43],[x,.841,.12],[x,.839,.51]],.008,ink);
- const strokes=[[-.398,-.31,.09],[-.165,-.19,.38],[.048,-.45,-.01],[.22,-.36,.16],[.364,-.12,.41]];
+ for(let i=0;i<7;i++){
+  const z=-.477+i*.159;
+  const piece=b(p,i%2?'#ad7742':'#bf8550',0,curved(z),z,1.086,.085,.163,.019);
+  piece.rotation.x=Math.atan(.68*z);
+  if(i<6){
+   const zi=z+.079;
+   line(p,[[-.491,curved(zi)+.039,zi],[0,curved(zi)+.039,zi],[.49,curved(zi)+.039,zi]],.004,ink,8);
+  }
+ }
+ for(const x of[-.387,.387]){
+  b(p,'#a5754b',x,.39,.534,.098,.687,.04,.013);
+  const hinge=k.box(p,'#544c40',x,curved(-.48)+.054,-.49,.098,.025,.124);
+  hinge.rotation.x=Math.atan(.68*-.49);hinge.castShadow=false;
+ }
+ b(p,'#d2bc8d',0,.538,.539,.31,.14,.036,.017);
+ b(p,'#514438',0,.414,.574,.181,.075,.053,.013);
+ const strokes=[[-.40,-.38,.06],[-.17,-.22,.34],[.055,-.46,-.02],[.21,-.35,.13],[.37,-.17,.39]];
  for(const [x,y,z] of strokes){
-  const pts=Array.from({length:12},(_,i)=>{const t=i/11;return [x+.015*Math.sin(t*6.283+.6)+.019*t,.842,y+(z-y)*t]});
-  line(p,pts,.006,ink);line(p,pts.slice(2,11).map(a=>[a[0]+.017,a[1],a[2]-.01]),.004,dry);
+  const pts=Array.from({length:16},(_,i)=>{const t=i/15,w=y+(z-y)*t;return [x+.015*Math.sin(t*6.283+.6)+.019*t,curved(w)+.045,w]});
+  line(p,pts,.0037,ink);line(p,pts.slice(2,14).map(a=>[a[0]+.014,a[1],a[2]-.006]),.0029,dry);
  }
- for(const y of[.23,.37])line(p,[[-.46,y,.516],[-.14,y+.009,.516],[.20,y-.010,.516],[.46,y+.006,.516]],.006,ink);
- for(const x of[-.39,.39])for(const y of[.18,.64])bolt(k,p,[x,y,.559],'z');
+ for(const y of[.23,.36])line(p,[[-.419,y,.528],[-.14,y+.009,.528],[.20,y-.010,.528],[.42,y+.006,.528]],.005,ink);
+ for(const x of[-.387,.387])for(const y of[.17,.619])bolt(k,p,[x,y,.562],'z');
 }
 
 export function coopNest(k,p,seed){
  const b=wood(k),planks=['#d2a36d','#bb8855','#b88050','#c99864','#b28760'];
  // Recessed, open-bottom profile leaves the golden nesting surface visible.
- for(let i=0;i<2;i++)b(p,planks[(i+seed)%5],0,.155+i*.174,-.461,2.04,.151,.101,.023);
+ for(let i=0;i<(seed===0?3:2);i++)b(p,planks[(i+seed)%5],0,.155+i*.174,-.461,2.04,.151,.101,.023);
  for(const side of[-1,1]){
   const x=side*.938;
   b(p,'#ab8056',x,.251,-.449,.126,.507,.138,.026);
@@ -329,7 +404,7 @@ export function coopNest(k,p,seed){
  for(const x of[-.70,.70])b(p,'#bc946a',x,.115,.551,.083,.191,.032,.006);
  const base=k.box(p,'#c29e62',0,.067,-.014,1.76,.093,.842,'earth');base.castShadow=false;
  const nestBed=k.ball(p,'#d2ae73',0,.087,-.036,.70,.087,.357,'earth');nestBed.castShadow=false;
- const cords=Array.from({length:49},(_,i)=>({x:(rnd(i+25*seed)-.5)*1.65,y:.124+rnd(60+i)*.041,z:(rnd(i+13)-.5)*.776,sx:.010,sy:.009,sz:.065+rnd(i+30)*.154,pitch:rnd(i+741)*.23,yaw:rnd(i+12*seed)*6.28,c:['#bf9b63','#dcb77b','#e7c58c','#c59f61'][(i+1)%4]}));
+ const cords=Array.from({length:74},(_,i)=>({x:(rnd(i+25*seed)-.5)*1.65,y:.124+rnd(60+i)*.041,z:(rnd(i+13)-.5)*.776,sx:.010,sy:.009,sz:.065+rnd(i+30)*.154,pitch:rnd(i+741)*.23,yaw:rnd(i+12*seed)*6.28,c:['#bf9b63','#dcb77b','#e7c58c','#c59f61'][(i+1)%4]}));
  batch(new T.BoxGeometry(),new T.MeshStandardMaterial({roughness:.99}),cords,p);
 }
 
