@@ -23,6 +23,7 @@ test('approved GLB has seven walking tracks, original texture and one-sided brow
 });
 test('placed hens animate and scope of the coop preserves entry, eggs and independently fed pots',()=>{
  const saved=freshState(),r=buildCoop(saved);r.update(.016,1.2);
+ assert.ok(Math.abs(r.root.getObjectByName('coop-hen-pipoca').scale.x-.90*.70)<1e-8);
  assert.equal(r.root.getObjectsByProperty('name','approved-hen-cartoon').length,3);
  assert.ok(r.portals.some(p=>p.to==='farm'));assert.ok(!r.colliders.some(c=>colliderContains(c,0,4.14,.23)));
  assert.equal(r.interactions.filter(i=>i.type==='eggs').length,3);

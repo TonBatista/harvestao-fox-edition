@@ -6,6 +6,7 @@ const painted=new T.MeshStandardMaterial({vertexColors:true,roughness:.87,side:T
 const clay=new T.MeshStandardMaterial({vertexColors:true,roughness:.84});
 const small=new T.SphereGeometry(1,10,8),block=new T.BoxGeometry(2,2,2);
 const clamp=(n)=>Math.max(0,Math.min(1,n));
+export const COOP_HEN_SIZE=.70;
 const ease=(n)=>{n=clamp(n);return n*n*(3-2*n)};
 const lerp=(a,b,t)=>a+(b-a)*t;
 function smooth(a,b,c,d,t){return b+.5*t*((c-a)+t*((2*a-5*b+4*c-d)+t*(3*(b-c)+d-a)))}
@@ -222,7 +223,7 @@ function binder(objects,eyes){
 export function buildCoopHen(k,x,z,seed=0,animalId='pipoca',{stationary=false}={}){
  const base=group(k.dynamic,'coop-hen-'+animalId,x,0,z),body=group(base,'torso-pivot');
  const {deformable,eyes}=eggPaint(body),deform=binder(deformable,eyes);
- base.scale.setScalar(.90+(Math.abs(seed)%5)*.009);
+ base.scale.setScalar((.90+(Math.abs(seed)%5)*.009)*COOP_HEN_SIZE);
  const feet=[];let sculpt=null;preloadCoopHen();
  for(const s of[-1,1]){
   const foot=group(base,s<0?'leg-left':'leg-right',s*.135,.136,.08);

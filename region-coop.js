@@ -1,5 +1,5 @@
-import {buildCoopHen} from './coop-hen-study.js?v=0.58.3';
-import {dressCoop,coopNest,coopPot,coopCorn,finishCoopChest} from './coop-look.js?v=0.58.4';
+import {buildCoopHen,COOP_HEN_SIZE} from './coop-hen-study.js?v=0.58.5';
+import {dressCoop,coopNest,coopPot,coopCorn,finishCoopChest} from './coop-look.js?v=0.58.5';
 import {createInteriorRoom,group} from './rural-room.js?v=0.55.2';
 import {LIVESTOCK as ANIMALS,animalStatus,migrateAnimalCare} from './animal-care.js?v=0.56.0';
 import {migrateTransport,indoorStall,transportRoster} from './transport-rules.js?v=0.56.0';
@@ -31,5 +31,5 @@ export function buildCoop(state){
  k.solid(3.56,3.36,1.43,1.20,{angle:-.075});
  k.interact({x:2.65,z:3.36,type:'chickenSilo',radius:1.15,label:'Ração do silo · pegar uma porção'});
  const sign=k.sign(1.55,3.7,'Galinheiro');sign.userData.signPoint.type='barnBell';sign.userData.signPoint.data.area='coop';
- const room=k.finishRoom();room.viewHeight=9.1;room.residentIds=residents.map(a=>a.id);room.photoSubjects=residents.map(a=>({id:'barn-'+a.id,name:ANIMALS.find(h=>h.id===a.id).name,speciesId:'chicken',object:a.object,offsetY:.50}));return room;
+ const room=k.finishRoom();room.viewHeight=9.1;room.residentIds=residents.map(a=>a.id);room.photoSubjects=residents.map(a=>({id:'barn-'+a.id,name:ANIMALS.find(h=>h.id===a.id).name,speciesId:'chicken',object:a.object,offsetY:.50*COOP_HEN_SIZE}));return room;
 }
