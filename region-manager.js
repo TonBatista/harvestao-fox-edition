@@ -1,7 +1,7 @@
 import {lotPoint} from './lot-layout.js?v=0.56.0';
 import {attachBirdEncounters} from './bird-encounters.js?v=0.55.0';
 import {prepareInteriorFurniture} from './interior-furniture.js?v=0.55.0';
-import {buildCoop} from './region-coop.js?v=0.58.0';
+import {buildCoop} from './region-coop.js?v=0.58.1';
 import {addVillageStreets} from './village-streets.js?v=0.55.0';
 import {SERVICES,addVillageServices,addHorseFacilities,buildAgro,buildVet,buildClothes,buildArt,buildBirdClub,buildMechanic,buildHaras,buildHarasOffice} from './village-services.js?v=0.56.0';
 import {addVillageExpansion} from './village-expansion.js?v=0.55.2';
@@ -22,7 +22,7 @@ import {buildLake,buildHomestead} from './region-homesteads.js?v=0.56.0';
 import {migrateHomesteads,lotState} from './homestead-rules.js?v=0.56.0';
 import {addMapFauna} from './fauna-art.js?v=0.47';
 import {createKit} from './region-kit.js?v=0.55.2';
-import {buildHouse,buildBarn} from './region-interiors.js?v=0.58.0';
+import {buildHouse,buildBarn} from './region-interiors.js?v=0.58.1';
 import {buildVillage} from './region-village.js?v=0.55.2';
 import {buildMountain,buildBeach} from './region-nature.js?v=0.55.2';
 import {buildMarket} from './region-market.js?v=0.56.0';

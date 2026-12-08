@@ -1,12 +1,13 @@
-import {dressCoop,coopNest,coopPot,coopCorn} from './coop-look.js?v=0.58.0';
+import {buildCoopHen} from './coop-hen-study.js?v=0.58.1';
+import {dressCoop,coopNest,coopPot,coopCorn} from './coop-look.js?v=0.58.1';
 import {createInteriorRoom,group} from './rural-room.js?v=0.55.2';
-import {chicken,barnCareDisplay} from './region-interiors.js?v=0.56.0';
+import {barnCareDisplay} from './region-interiors.js?v=0.58.1';
 import {LIVESTOCK as ANIMALS,animalStatus,migrateAnimalCare} from './animal-care.js?v=0.56.0';
 import {migrateTransport,indoorStall,transportRoster} from './transport-rules.js?v=0.56.0';
 import {availableEggs} from './simulation.js?v=0.56.0';
 export function buildCoop(state){
  migrateAnimalCare(state);migrateTransport(state);
- const k=createInteriorRoom({id:'coop',label:'Galinheiro',w:10,d:9,wall:'#8e603f',floor:'#a6895d',windows:false,floorKind:'earth',wallKind:'wood',returnTo:'farm',returnSpawn:[-12.85,24.3]}),F=k.fixed;
+ const k=createInteriorRoom({id:'coop',label:'Galinheiro',w:10,d:9,wall:'#694831',floor:'#967653',windows:false,floorKind:'earth',wallKind:'wood',returnTo:'farm',returnSpawn:[-12.85,24.3]}),F=k.fixed;
  dressCoop(k);
  const haySlots=[],residents=[],eggMeshes=[],assigned=new Set(transportRoster(state,'coop').map(a=>a.id));
  for(const [i,hen]of ANIMALS.filter(a=>a.species==='chicken'&&(!a.forSale||animalStatus(state,a.id).alive)).entries()){
@@ -20,7 +21,7 @@ export function buildCoop(state){
   const grain=coopCorn(cornAnchor,i);haySlots.push({id:hen.id,filled:grain});
   k.roundSolid(x,1.75,.36,{height:.24});
   if(assigned.has(hen.id))k.interact({x,z:2.4,type:'feed',radius:.95,label:'Ração de '+hen.name,data:{animalId:hen.id}});
-  if(state.animalLocations[hen.id]==='barn'&&!state.herdRoutes?.[hen.id]&&animalStatus(state,hen.id).alive){const p=indoorStall(hen.id),object=chicken(k,p.x,p.z,i*2,false,hen.id);object.scale.set(1.19,1.15,1.18);residents.push({id:hen.id,object,height:1.29})}
+  if(state.animalLocations[hen.id]==='barn'&&!state.herdRoutes?.[hen.id]&&animalStatus(state,hen.id).alive){const p=indoorStall(hen.id),object=buildCoopHen(k,p.x,p.z,i*2,hen.id);residents.push({id:hen.id,object,height:1.29})}
  }
  k.animate(()=>{const eggs=new Set(availableEggs(state,'farm').map(a=>a.id));for(const {hen,egg}of eggMeshes)egg.visible=eggs.has(hen)});
  // Barn status cards are shared, but its feed slot updater uses the barn roster.
@@ -39,5 +40,5 @@ export function buildCoop(state){
  k.solid(-4.15,3.1,1.12,1.13);
  k.interact({x:-3.1,z:3.05,type:'chickenSilo',radius:1.15,label:'Ração do silo · pegar uma porção'});
  const sign=k.sign(1.55,3.7,'Galinheiro');sign.userData.signPoint.type='barnBell';sign.userData.signPoint.data.area='coop';
- const room=k.finishRoom();room.residentIds=residents.map(a=>a.id);room.photoSubjects=residents.map(a=>({id:'barn-'+a.id,name:ANIMALS.find(h=>h.id===a.id).name,speciesId:'chicken',object:a.object,offsetY:.50}));return room;
+ const room=k.finishRoom();room.viewHeight=8.8;room.residentIds=residents.map(a=>a.id);room.photoSubjects=residents.map(a=>({id:'barn-'+a.id,name:ANIMALS.find(h=>h.id===a.id).name,speciesId:'chicken',object:a.object,offsetY:.50}));return room;
 }
