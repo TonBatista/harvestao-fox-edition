@@ -2,7 +2,7 @@ import {STARTER_TOOLS,packedTools,validPackedTools} from './tool-loadout.js?v=0.
 import {migrateFarmLayout,validFarmLayout,validateFarmLayout} from './farm-customization.js?v=0.56.0';
 import {MAIN_FIELD,LEGACY_FIELD,MAIN_PLOT_COUNT,LEGACY_PLOT_COUNT,migrateCultivation} from './cultivation-layout.js?v=0.56.0';
 import {migrateFarmStumps,validFarmStumps} from './farm-stumps.js?v=0.49';
-import {CROPS,ITEMS,TOOLS,validSave} from './simulation.js?v=0.56.0';
+import {CROPS,ITEMS,TOOLS,validSave} from './simulation.js?v=0.57.0';
 import {LIVESTOCK as ANIMALS} from './animal-care.js?v=0.56.0';
 
 // Network data has its own schema. Visual release numbers never participate in
@@ -101,7 +101,7 @@ function validPersonal(value){
  if(!Array.isArray(value.inventory)||value.inventory.length>24||!value.inventory.every(item)||(value.held!==null&&!item(value.held))||!counts(value.bags)||!crop(value.seed)||!TOOLS.includes(value.tool))return false;
  if(value.packedTools!==undefined&&!validPackedTools(value.packedTools))return false;
  if(typeof value.carryingHay!=='boolean'||value.carryingHay&&value.held)return false;
- return ['stamina','fatigue','water'].every(k=>number(value[k],0,100));
+ return number(value.stamina,0,247)&&number(value.fatigue,0,100)&&number(value.water,0,160);
 }
 export function capturePersonal(state){return clone({seedItemsVersion:1,inventory:state.inventory||[],held:state.held||null,bags:state.bags||{},seed:crop(state.seed)?state.seed:'turnip',tool:TOOLS.includes(state.tool)?state.tool:'hand',carryingHay:state.carryingHay===true,stamina:state.stamina??100,fatigue:state.fatigue??0,water:state.water??100,packedTools:packedTools(state)})}
 function withPackedTools(data){const {packedTools=[...STARTER_TOOLS],...rest}=data;return {...rest,packedTools}}

@@ -13,7 +13,7 @@ const element=(tag,className,text)=>{const el=document.createElement(tag);if(cla
 const button=(className,text,label)=>{const el=element('button',className,text);el.type='button';if(label)el.setAttribute('aria-label',label);return el;};
 const dateLabel=value=>{if(!value||typeof value!=='object')return 'Neste vale';const time=Number.isFinite(value.minutes)?' · '+String(Math.floor(value.minutes/60)).padStart(2,'0')+':'+String(Math.floor(value.minutes%60)).padStart(2,'0'):'';return 'Dia '+(value.day||1)+' · '+(seasons[value.season]||'Primavera')+' · Ano '+(value.year||1)+time;};
 
-export function mountPhotographyUI({state,world,notify=()=>{},save=()=>{},isPaused=()=>false,selectTool=()=>{},beforeOpen=()=>{}}){
+export function mountPhotographyUI({state,world,notify=()=>{},save=()=>{},onRecord=()=>{},isPaused=()=>false,selectTool=()=>{},beforeOpen=()=>{}}){
  migrateBirding(state);
  const albumButton=button('bird-album-button',undefined,'Abrir caderno de aves e animais');albumButton.id='birdAlbumButton';albumButton.title='Caderno de campo (P)';albumButton.innerHTML=bookIcon;
  const badge=element('span','photo-album-badge','0');badge.setAttribute('aria-hidden','true');albumButton.append(badge);document.querySelector('.top-actions')?.append(albumButton);
@@ -104,7 +104,7 @@ export function mountPhotographyUI({state,world,notify=()=>{},save=()=>{},isPaus
    const capture=world.capturePhoto?.(target);const image=photoSource(capture&&typeof capture.then==='function'?await capture:capture);
    if(!image){notify('A câmera não conseguiu guardar a imagem. Tente fotografar de novo.');return {changed:false};}
    const result=recordSighting(state,target,image);
-   if(result.changed){world.act?.('camera');save();notify(result.message||'Fotografia guardada no caderno.');flash.classList.remove('show');void flash.offsetWidth;flash.classList.add('show');refreshBadge();}
+   if(result.changed){world.act?.('camera');onRecord(result);save();notify(result.message||'Fotografia guardada no caderno.');flash.classList.remove('show');void flash.offsetWidth;flash.classList.add('show');refreshBadge();}
    else if(result.message)notify(result.message);
    return result;
   }catch(error){console.error('Não foi possível fotografar.',error);notify('Não foi possível guardar a fotografia. Tente novamente.');return {changed:false};}
