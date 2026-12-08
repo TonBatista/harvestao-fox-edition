@@ -1,7 +1,7 @@
-const label=(s)=>s.rank===0?'Ovo queimado':'Ovo cozido';
+import {friedEggTiming} from './player-skills.js?v=3';
+const label=(s)=>s.rank===0?'Ovo queimado':'Ovo frito';
 
-export function playEggCooking(dialog,dish){
- if(!dish?.changed||!dish.item)return;
+export function playEggCooking(dialog,complete){
  dialog.replaceChildren();
  const heading=document.createElement('h2');
  heading.id='ruralUtilityTitle';heading.textContent='Cozinha da fazenda';
@@ -21,8 +21,7 @@ export function playEggCooking(dialog,dish){
  <g data-egg><path data-white d="M110 102q-7-11 14-14 7-13 21-7 14-7 26 4 22 1 17 19-2 14-24 14-12 9-30 1-24-2-24-17Z" fill="#ffefcf" stroke="#d7b886" stroke-width="2"/><ellipse data-yolk cx="149" cy="99" rx="16" ry="10" fill="#edb451"/><path data-shine d="M143 95q5-4 10-2" fill="none" stroke="#ffe299" stroke-width="2" stroke-linecap="round"/></g>
  <g data-bag opacity="0" transform="translate(271 112)"><path d="M11 10V7a8 8 0 0 1 16 0v3" fill="none" stroke="#744e31" stroke-width="3"/><rect x="1" y="10" width="36" height="41" rx="9" fill="#bb8650" stroke="#744e31" stroke-width="3"/><rect x="7" y="28" width="24" height="16" rx="4" fill="#d8a76d" stroke="#744e31" stroke-width="2"/><path d="M17 29v7h4v-7" stroke="#734e33" fill="none"/></g></svg>`;
  const status=document.createElement('p');status.setAttribute('role','status'); status.style.minHeight='2.5em';status.textContent='O ovo está na frigideira…';
- const button=document.createElement('button');button.type='button';button.className='primary';button.textContent='Continuar';button.hidden=true;
- button.onclick=()=>dialog.close();
+ const button=document.createElement('button');button.type='button';button.className='primary';button.textContent='Retirar da frigideira (X)';
  dialog.append(heading,art,status,button);
  if(!dialog.open)dialog.showModal();
  const egg=art.querySelector('[data-egg]'),smoke=art.querySelector('[data-smoke]'),bag=art.querySelector('[data-bag]');
@@ -32,24 +31,39 @@ export function playEggCooking(dialog,dish){
  const schedule=(fn,ms)=>timers.push(setTimeout(fn,ms));
  const cleanup=()=>{timers.forEach(clearTimeout);timers=[]};
  dialog.addEventListener('close',cleanup,{once:true});
- const tint=()=>{
-  smoke.setAttribute('opacity',dish.rank===0?'.9':'.35');
-  if(!reduced)smoke.animate?.([{transform:'translateY(10px)',opacity:0},{transform:'translateY(-7px)',opacity:dish.rank===0?.9:.35}],{duration:370,fill:'forwards'});
-  if(dish.rank!==0) return;
-  art.querySelector('[data-white]').setAttribute('fill','#282421');
-  art.querySelector('[data-white]').setAttribute('stroke','#564333');
-  art.querySelector('[data-yolk]').setAttribute('fill','#4b372c');
-  art.querySelector('[data-shine]').setAttribute('stroke','#74533c');
-  status.textContent='Passou do ponto!';
- };
- function finish(){
-  egg.setAttribute('opacity','0');bag.setAttribute('opacity','1');
-  status.textContent=label(dish)+' → mochila';
-  button.hidden=false;button.focus();
+ const started=performance.now();
+ let finished=false;
+ function resolve(timing){
+  if(finished||!dialog.open||!dialog.contains(art))return;
+  finished=true;cleanup();
+  button.disabled=true;
+  const dish=complete(timing);
+  if(!dish?.changed){status.textContent=dish?.message||'O ovo não foi preparado.';next();return;}
+  smoke.setAttribute('opacity',dish.rank===0?'.9':'.42');
+  if(!reduced)smoke.animate?.([{transform:'translateY(10px)',opacity:0},{transform:'translateY(-7px)',opacity:dish.rank===0?.9:.42}],{duration:370,fill:'forwards'});
+  if(dish.rank===0){
+   art.querySelector('[data-white]').setAttribute('fill','#282421');
+   art.querySelector('[data-white]').setAttribute('stroke','#564333');
+   art.querySelector('[data-yolk]').setAttribute('fill','#4b372c');
+   art.querySelector('[data-shine]').setAttribute('stroke','#74533c');
+   status.textContent='Queimou!';
+  }
+  function deposit(){
+   egg.setAttribute('opacity','0');bag.setAttribute('opacity','1');
+   status.textContent=label(dish)+' → mochila';next();
+  }
+  if(reduced){deposit();return}
+  schedule(()=>{bag.setAttribute('opacity','1');egg.animate?.([{transform:'translate(0,0)',opacity:1},{transform:'translate(76px,-52px) scale(.73)',opacity:1},{transform:'translate(139px,34px) scale(.36)',opacity:0}],{duration:490,fill:'forwards',easing:'ease-in-out'})},610);
+  schedule(deposit,1100);
  }
- if(reduced){tint();finish();return}
- egg.animate?.([{transform:'translateY(-25px)',opacity:.2},{transform:'translateY(0)',opacity:1}],{duration:360,easing:'ease-in'});
- schedule(tint,730);
- schedule(()=>{bag.setAttribute('opacity','1');egg.animate?.([{transform:'translate(0,0)',opacity:1},{transform:'translate(76px,-52px) scale(.73)',opacity:1},{transform:'translate(139px,34px) scale(.36)',opacity:0}],{duration:490,fill:'forwards',easing:'ease-in-out'})},1250);
- schedule(finish,1735);
+ function next(){button.textContent='Continuar';button.disabled=false;button.onclick=()=>dialog.close();button.focus()}
+ button.onclick=()=>resolve(friedEggTiming(performance.now()-started));
+ button.focus();
+ if(!reduced)egg.animate?.([{transform:'translateY(-25px)',opacity:.2},{transform:'translateY(0)',opacity:1}],{duration:360,easing:'ease-in'});
+ schedule(()=>{
+  art.querySelector('[data-white]').setAttribute('stroke','#e2ad65');
+  smoke.setAttribute('opacity','.32');
+  if(!reduced)smoke.animate?.([{transform:'translateY(6px)',opacity:.12},{transform:'translateY(-5px)',opacity:.35}],{duration:420});
+ },5000);
+ schedule(()=>resolve('burnt'),6510);
 }

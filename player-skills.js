@@ -4,7 +4,7 @@ const integer=(n,max=1e6)=>Number.isFinite(n)?Math.max(0,Math.min(max,Math.floor
 const object=x=>x&&typeof x==='object'&&!Array.isArray(x);
 const groups={water:1,till:1,sow:2,harvest:4,forage:2,clear:2,care:3,product:4,ship:2,cook:8,photo:4,craft:5,axe:3,hammer:3,ride:3,workshop:6,cheese:5,mayo:5,sickle:2,snow:1};
 export const RECIPES={
-  boiledEgg:{name:'Ovo cozido',ingredients:['egg'],difficulty:0},
+  boiledEgg:{name:'Ovo frito',ingredients:['egg'],difficulty:0},
   potatoSoup:{name:'Sopa de batata',ingredients:['potato','milk'],difficulty:8},
   cornCream:{name:'Creme de milho',ingredients:['corn','milk'],difficulty:12},
 };
@@ -53,22 +53,27 @@ export function recipeAttempts(s,id){return integer(s.progression?.recipes?.[id]
 const foodQuality=(a,practice,difficulty)=>a===0?0:Math.min(100,Math.max(24,42+(a-1)*15+Math.min(16,Math.floor(practice/2))-difficulty));
 export const qualityRank=quality=>quality===0?0:quality<55?1:quality<74?2:quality<100?3:4;
 export function canCook(s,id){const r=Object.hasOwn(RECIPES,id)?RECIPES[id]:null;return !!r&&!s.held&&!s.carryingHay&&r.ingredients.every(x=>s.inventory?.includes(x))}
-export function cookRecipe(s,id){
+export function friedEggTiming(elapsed){
+ return !Number.isFinite(elapsed)||elapsed<5000||elapsed>6500?'burnt':'ready';
+}
+export function cookRecipe(s,id,timing){
  const r=Object.hasOwn(RECIPES,id)?RECIPES[id]:null;
  if(!r||!canCook(s,id))return {changed:false,message:'Deixe as mãos livres e coloque os ingredientes na mochila.'};
- const p=skillState(s),attempts=recipeAttempts(s,id),quality=foodQuality(attempts,p.cooking,r.difficulty),rank=qualityRank(quality);
+ const p=skillState(s),attempts=recipeAttempts(s,id);
+ const quality=id==='boiledEgg'&&timing==='burnt'?0:id==='boiledEgg'&&timing==='ready'?Math.max(42,foodQuality(attempts,p.cooking,r.difficulty)):foodQuality(attempts,p.cooking,r.difficulty);
+ const rank=qualityRank(quality);
  for(const ingredient of r.ingredients)s.inventory.splice(s.inventory.indexOf(ingredient),1);
  p.recipes[id]={attempts:attempts+1,best:Math.max(quality,p.recipes[id]?.best||0)};
  const item=rank>0?'dish:'+id+':'+rank:id==='boiledEgg'?'burntEgg':null;
  if(id==='boiledEgg')s.inventory.push(item);
  else if(item)s.held=item;
- const message=id==='boiledEgg'?(rank===0?'Ovo queimado':'Ovo cozido · '+DISH_LABELS[rank])+' guardado na mochila.':r.name+' · '+DISH_LABELS[rank]+(rank===0?'. Você ganhou prática.':'. O prato está nas suas mãos.');
+ const message=id==='boiledEgg'?(rank===0?'Ovo queimado':'Ovo frito · '+DISH_LABELS[rank])+' guardado na mochila.':r.name+' · '+DISH_LABELS[rank]+(rank===0?'. Você ganhou prática.':'. O prato está nas suas mãos.');
  return {changed:true,quality,rank,item,xpAction:'cook',message};
 }
-export function discardBurntEgg(s){
- if(s.held==='burntEgg')s.held=null;
- else{const i=s.inventory?.indexOf('burntEgg')??-1;if(i<0)return {changed:false,message:'Não há ovo queimado.'};s.inventory.splice(i,1)}
- return {changed:true,message:'Ovo queimado jogado no lixo.'};
+export function discardKitchenItem(s,name){
+ if(!s.held||!name)return {changed:false,message:'Tire um item da mochila e segure-o para descartar.'};
+ s.held=null;
+ return {changed:true,message:name+' no lixo.'};
 }
 // Scoring hook for a future contest, without introducing a calendar event.
 export function cookingContestScore(s,id){
