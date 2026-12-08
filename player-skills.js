@@ -59,8 +59,16 @@ export function cookRecipe(s,id){
  const p=skillState(s),attempts=recipeAttempts(s,id),quality=foodQuality(attempts,p.cooking,r.difficulty),rank=qualityRank(quality);
  for(const ingredient of r.ingredients)s.inventory.splice(s.inventory.indexOf(ingredient),1);
  p.recipes[id]={attempts:attempts+1,best:Math.max(quality,p.recipes[id]?.best||0)};
- if(rank>0)s.held='dish:'+id+':'+rank;
- return {changed:true,quality,rank,xpAction:'cook',message:r.name+' · '+DISH_LABELS[rank]+(rank===0?'. Você ganhou prática.':'. O prato está nas suas mãos.')};
+ const item=rank>0?'dish:'+id+':'+rank:id==='boiledEgg'?'burntEgg':null;
+ if(id==='boiledEgg')s.inventory.push(item);
+ else if(item)s.held=item;
+ const message=id==='boiledEgg'?(rank===0?'Ovo queimado':'Ovo cozido · '+DISH_LABELS[rank])+' guardado na mochila.':r.name+' · '+DISH_LABELS[rank]+(rank===0?'. Você ganhou prática.':'. O prato está nas suas mãos.');
+ return {changed:true,quality,rank,item,xpAction:'cook',message};
+}
+export function discardBurntEgg(s){
+ if(s.held==='burntEgg')s.held=null;
+ else{const i=s.inventory?.indexOf('burntEgg')??-1;if(i<0)return {changed:false,message:'Não há ovo queimado.'};s.inventory.splice(i,1)}
+ return {changed:true,message:'Ovo queimado jogado no lixo.'};
 }
 // Scoring hook for a future contest, without introducing a calendar event.
 export function cookingContestScore(s,id){

@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {freshState,validSave,ITEMS,ship,waterThree,sleep} from './simulation.js';
 import {processProduct,economyState} from './rural-economy.js';
-import {award,playerLevel,xpForLevel,maxEnergy,skillState,forgeCan,canStats,hoeChargeReady,hammerLargeReady,lumberHits,strikeResource,resourceCleared,cookRecipe,RECIPES,cookingContestScore,toolCondition,wearTool,restoreTool,moveVehicleWear,tractorCondition,cartCondition,serviceCart,serviceTractor} from './player-skills.js';
+import {award,playerLevel,xpForLevel,maxEnergy,skillState,forgeCan,canStats,hoeChargeReady,hammerLargeReady,lumberHits,strikeResource,resourceCleared,cookRecipe,discardBurntEgg,RECIPES,cookingContestScore,toolCondition,wearTool,restoreTool,moveVehicleWear,tractorCondition,cartCondition,serviceCart,serviceTractor} from './player-skills.js';
 import {fieldForState,TILE,canCultivate} from './cultivation-layout.js';
 test('old save survives and only player level rises, capped at 99',()=>{
  const s=freshState();s.money=5210;const old=structuredClone(s);
@@ -41,7 +41,7 @@ test('first dish burns, practice improves the same recipe to perfect, and dishes
  for(let attempt=0;attempt<7;attempt++){s.inventory=[...RECIPES.boiledEgg.ingredients];s.held=null;const r=cookRecipe(s,'boiledEgg');ranks.push(r.rank);assert.ok(r.changed);award(s,r.xpAction);if(s.held)assert.ok(ITEMS[s.held]);}
  assert.deepEqual(ranks.slice(0,2),[0,1]);assert.equal(ranks.at(-1),4);assert.ok(cookingContestScore(s,'boiledEgg').eligible);
  s.inventory=['milk','potato'];s.held=null;assert.equal(cookRecipe(s,'potatoSoup').rank,0);
- s.inventory=['egg'];s.held=null;cookRecipe(s,'boiledEgg');assert.ok(ship(s).changed);
+ s.inventory=['egg'];s.held=null;const r=cookRecipe(s,'boiledEgg');assert.equal(s.inventory[0],r.item);s.held=s.inventory.pop();assert.ok(ship(s).changed);
 });
 test('practiced cheese is priced higher; original product remains valid',()=>{
  const s=freshState();economyState(s).machines.cheese=true;s.held='milk';assert.equal(processProduct(s,'cheese').xpAction,'cheese');assert.equal(s.held,'cheese');
@@ -65,4 +65,19 @@ test('breakdown triggers once and calls Caio without changing condition or the s
  assert.ok(requestVehicleTow(s,'tractor'));assert.equal(s.tractor.condition,0);
  assert.equal(s.progression.breakdowns.tractor,'requested');assert.ok(serviceTractor(s).changed);
  assert.equal(s.tractor.condition,100);assert.equal(s.progression.breakdowns.tractor,undefined);
+});
+
+test('first egg uses one bag slot and reload keeps the charred result',()=>{
+ const s=freshState();s.inventory=['egg','egg'];
+ const first=cookRecipe(s,'boiledEgg');assert.equal(first.rank,0);assert.deepEqual(s.inventory,['egg','burntEgg']);assert.equal(ITEMS.burntEgg.name,'Ovo queimado');assert.ok(!s.held);
+ const reloaded=JSON.parse(JSON.stringify(s));assert.ok(validSave(reloaded));
+ const second=cookRecipe(reloaded,'boiledEgg');assert.equal(second.rank,1);assert.deepEqual(reloaded.inventory,['burntEgg','dish:boiledEgg:1']);
+ assert.equal(cookRecipe(reloaded,'boiledEgg').changed,false);
+});
+
+test('kitchen bin discards just one burnt egg and protects other ingredients',()=>{
+ const s=freshState();s.inventory=['burntEgg','egg','burntEgg'];
+ assert.ok(discardBurntEgg(s).changed);assert.deepEqual(s.inventory,['egg','burntEgg']);
+ s.held='burntEgg';assert.equal(ship(s).changed,false);assert.ok(discardBurntEgg(s).changed);assert.equal(s.held,null);
+ assert.ok(discardBurntEgg(s).changed);assert.equal(discardBurntEgg(s).changed,false);assert.deepEqual(s.inventory,['egg']);
 });
