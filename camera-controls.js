@@ -1,4 +1,4 @@
-const STORAGE_KEY='harvestao-camera-zoom';
+const STORAGE_KEY='harvestao-fox-edition-camera-zoom';
 export function mountZoomControls(canvas,world,isPaused){
  const out=document.getElementById('zoomOut'),reset=document.getElementById('zoomReset'),into=document.getElementById('zoomIn'),slider=document.getElementById('zoomSlider');
  const rail=slider?.closest('.zoom-rail');let idleTimer;const wake=()=>{rail?.classList.remove('zoom-idle');clearTimeout(idleTimer);idleTimer=setTimeout(()=>rail?.classList.add('zoom-idle'),1800)};
