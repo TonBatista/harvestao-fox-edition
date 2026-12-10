@@ -40,7 +40,7 @@ export function loadTonFarmer(){
  })().catch(e=>{console.warn('Modelo alternativo usado: o modelo original não pôde ser carregado.',e.message);return null;});
  return assets;
 }
-export function installTonFarmer(legacy,data){
+export function installTonFarmer(legacy,data,initialProfile=legacy.appearance){
  if(!data)return legacy;
  const old=legacy.setAppearance,group=new T.Group();group.name='fazendeiro-modelo-fbx-do-ton';
  const originalArt=[];
@@ -112,7 +112,7 @@ export function installTonFarmer(legacy,data){
    tool.position.set(T.MathUtils.clamp(grip.x,-.11,.11),T.MathUtils.clamp(grip.y+.35,-.12,.12),T.MathUtils.clamp(grip.z-.075,-.12,.12));
   }
  }
- setAppearance(legacy.appearance);
+ setAppearance(initialProfile);
  syncTonPose();
  return {...legacy,setAppearance,syncTonPose};
 }
