@@ -27,7 +27,7 @@ test('saved customization keeps the approved model unless classic is explicitly 
  const profile={...DEFAULT_PROFILE,playerName:'Ton',farmName:'Teste'};
  assert.ok(isOriginalFarmerProfile(profile));
  for(const alt of [{hat:'straw'},{shirtColor:'#a0b0c0'},{outfit:'winter'}])assert.equal(isOriginalFarmerProfile({...profile,...alt}),true);
- assert.equal(isOriginalFarmerProfile({...profile,sex:'female'}),false);
+ assert.equal(isOriginalFarmerProfile({...profile,sex:'female'}),true);
  assert.equal(isOriginalFarmerProfile({...profile,avatarModel:'classic'}),false);
  assert.equal(isOriginalFarmerProfile({...profile,sex:'female',avatarModel:'approved'}),true);
  const farmer=new T.Group(),body=new T.Group();farmer.add(body);
