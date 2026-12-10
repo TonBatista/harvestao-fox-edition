@@ -13,12 +13,12 @@ test('a máscara digital corresponde ao avatar inteiro, sem mudar uma coordenada
  assert.deepEqual(mesh.geometry.attributes.position.array,original);
  art.setAppearance({...DEFAULT_PROFILE,sex:'female',hat:'none',outfit:'dress',hairstyle:'braids'});
  assert.notDeepEqual(mesh.geometry.attributes.position.array,original);
- const hood=farmer.getObjectByName('cabelo-fox-braids');
- const braids=hood.children.filter(c=>c.name.startsWith('trança-'));
+ const hood=farmer.getObjectByName('fazendeira-cabelo-braids');
+ const braids=hood.children.filter(c=>c.name.startsWith('fazendeira-tranca-'));
  assert.equal(braids.length,2);
- assert.ok(braids.every(b=>b.children.filter(c=>c.name.startsWith('fita-entrelacada-')).length===3));
+ assert.ok(braids.every(b=>b.children[0].geometry.boundingBox.max.z<0));
  const a=braids.map(b=>b.rotation.x);art.syncTonPose(false,null,{time:.5,motion:1,gait:1.1});
- assert.ok(braids.every((b,i)=>Math.abs(b.rotation.x-a[i])>.014));
+ assert.ok(braids.every((b,i)=>Math.abs(b.rotation.x-a[i])>.010));
  for(const name of ['saia-com-gomos','avental-franzido','camisa-corpo-e-barra']){
   const garment=farmer.getObjectByName(name);assert.ok(garment.isSkinnedMesh);assert.equal(garment.skeleton,mesh.skeleton);
   const w=garment.geometry.attributes.skinWeight;

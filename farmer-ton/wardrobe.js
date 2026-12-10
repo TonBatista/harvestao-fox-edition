@@ -165,9 +165,9 @@ export function installTonWardrobe(group,mesh,headBone){
  const p=geometry.attributes.position,{material,colors}=tintedBase(mesh.material);mesh.material=material;
  const fit=tailoredWardrobe(group,mesh),headAnchor=new T.Group();headAnchor.name='fox-vestuario-cabeca';headAnchor.position.set(-REST.head[0],-REST.head[1],-REST.head[2]);headBone.add(headAnchor);
  const h=headArt(headAnchor);let signature='';
- function dress(profile={}){
+ function dress(profile={},femaleSculpt=false){
   const female=profile.sex==='female',hat=profile.hat||'cap',outfit=profile.outfit||'overalls',style=profile.hairstyle||'default',accessory=profile.avatarAccessory||'none',hairColor=profile.hairColor||DEFAULT_PROFILE.hairColor,shirtColor=profile.shirtColor||DEFAULT_PROFILE.shirtColor,clothesColor=profile.clothesColor||DEFAULT_PROFILE.clothesColor;
-  const next=[farmerAvatarModel(profile),female,hat,outfit,style,accessory,hairColor,shirtColor,clothesColor].join('/');
+  const next=[farmerAvatarModel(profile),femaleSculpt,hat,outfit,style,accessory,hairColor,shirtColor,clothesColor].join('/');
   if(next===signature)return;signature=next;
   const authoredHead=!female&&style==='default'&&hat==='cap', remodel=female||!authoredHead, sewn=outfit!=='overalls';
   for(let i=0;i<original.count;i++){
@@ -206,7 +206,7 @@ export function installTonWardrobe(group,mesh,headBone){
   fit.accessories.forEach(o=>{o.visible=o.name==='acessorio-'+accessory;});
   const picked=style==='default'?(female?'braids':'short'):style;
   for(const [id,o] of Object.entries(h.styles)){
-   o.visible=!authoredHead&&id===picked;
+   o.visible=!femaleSculpt&&!authoredHead&&id===picked;
    for(const part of o.children)if(part.userData.underHat)part.visible=hat==='none';
   }
   h.straw.visible=hat==='straw';h.beanie.visible=hat==='beanie';h.cap.visible=hat==='cap'&&!authoredHead;

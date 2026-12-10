@@ -1,7 +1,8 @@
 import * as T from '../three.module.js';
 import source from './mesh.js?v=ton-fbx-1';
 import {farmerAvatarModel} from '../profile-rules.js?v=0.59.0';
-import {installTonWardrobe} from './wardrobe.js?v=6';
+import {installTonWardrobe} from './wardrobe.js?v=7';
+import {installOriginalFemale} from './female-sculpt.js?v=1';
 
 const read=(x,t)=>new t(Uint8Array.from(atob(x),c=>c.charCodeAt(0)).buffer);
 export {makeTonWeights,REST} from './weights.js?v=3';
@@ -63,6 +64,7 @@ export function installTonFarmer(legacy,data,initialProfile=legacy.appearance){
  const skinned=new T.SkinnedMesh(data.geometry,data.material);skinned.name='Malha enviada pelo Ton';skinned.castShadow=true;skinned.receiveShadow=false;skinned.frustumCulled=false;group.add(skinned);
  const skeleton=new T.Skeleton([root,h,...arms,legs[0],knees[0],feet[0],legs[1],knees[1],feet[1],...elbows,...kneeSupports,...elbowSupports,...shoulderSupports,...hands,...fingers,...thumbs]);
  group.updateWorldMatrix(true,true);skinned.bind(skeleton);
+ const sculpt=installOriginalFemale(group,h,skeleton,skinned.bindMatrix);
  const updateWardrobe=installTonWardrobe(group,skinned,h);
  let enabled=false;
  const visibility=new Map(originalArt.map(x=>[x,x.visible]));
@@ -71,11 +73,14 @@ export function installTonFarmer(legacy,data,initialProfile=legacy.appearance){
   legacy.farmer.userData.tonModelActive=enabled;
   for(const mesh of originalArt)mesh.visible=visibility.get(mesh);
   const result=old(profile);
-  if(enabled){for(const mesh of originalArt)mesh.visible=false;updateWardrobe(profile);}
+  const female=enabled&&profile.sex==='female';
+  skinned.visible=!female;sculpt.apply(profile,female);
+  if(enabled){for(const mesh of originalArt)mesh.visible=false;updateWardrobe(profile,female);}
   return result;
  }
  const grip=new T.Vector3();
  function syncTonPose(holding=false,tool=null,{time=0,motion=0,gait=0,seated=false,carrying=false,action=0}={}){
+  sculpt.pose({time,motion,gait});
   if(tool)tool.position.set(0,0,0);
   if(!enabled)return;
   updateWardrobe.pose({time,motion,gait,seated});
