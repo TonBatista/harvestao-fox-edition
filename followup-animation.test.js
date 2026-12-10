@@ -18,10 +18,13 @@ test('rig novo move os vértices das duas mãos sem mexer na pose de repouso',()
  const art=installTonFarmer(legacy,{geometry:makeTonGeometry(),material:new T.MeshBasicMaterial()});
  const mesh=farmer.getObjectByName('Malha enviada pelo Ton');
  art.syncTonPose(false,null,{time:0,motion:1,gait:0});farmer.updateMatrixWorld(true);
- const ids=[BONES.leftHand,BONES.rightHand].map(i=>weightedVertex(mesh,i));assert.ok(ids.every(Number.isInteger));
- const rest=ids.map(i=>point(mesh,i));
+ const {skinIndex,skinWeight,position}=mesh.geometry.attributes;
+ const ids=[BONES.leftHand,BONES.rightHand].map(b=>Array.from({length:position.count},(_,i)=>i).filter(i=>
+  Array.from({length:4},(_,j)=>j).some(j=>skinIndex.getComponent(i,j)===b&&skinWeight.getComponent(i,j)>.68)));
+ assert.ok(ids.every(group=>group.length>=8));
+ const rest=ids.map(group=>group.map(i=>point(mesh,i)));
  art.syncTonPose(false,null,{time:.9,motion:1,gait:1.57});farmer.updateMatrixWorld(true);
- ids.forEach((i,j)=>assert.ok(point(mesh,i).distanceTo(rest[j])>.008));
+ ids.forEach((group,j)=>assert.ok(group.filter((i,k)=>point(mesh,i).distanceTo(rest[j][k])>.008).length>6));
  for(let i=0;i<mesh.geometry.attributes.skinWeight.count;i++){const a=mesh.geometry.attributes.skinWeight;assert.ok(Math.abs(a.getX(i)+a.getY(i)+a.getZ(i)+a.getW(i)-1)<1e-6);}
 });
 test('sela sobre dorso e quadril fica apoiado; cabeça e cauda movem a malha, pernas seguem a curva antiga',()=>{

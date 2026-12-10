@@ -1,8 +1,8 @@
 import {MathUtils} from '../three.module.js';
 const s=MathUtils.smoothstep;
-export const BONES=Object.freeze({torso:0,head:1,leftArm:2,rightArm:3,leftHip:4,leftShin:5,leftBoot:6,rightHip:7,rightShin:8,rightBoot:9,leftElbow:10,rightElbow:11,leftKneeSupport:12,rightKneeSupport:13,leftElbowSupport:14,rightElbowSupport:15,leftShoulderSupport:16,rightShoulderSupport:17,leftHand:18,rightHand:19});
-export const REST=Object.freeze({height:1.8,shoulder:[.225,.952,.035],elbow:[.388,.773,.066],grip:[.493,.638,.105],head:[0,1.102,.015],hip:[.153,.539,.037],thigh:.213,shin:.200,kneeShift:.038,ankleShift:-.020});
-const N=20,lim=(x,a,b)=>Math.max(a,Math.min(b,x));
+export const BONES=Object.freeze({torso:0,head:1,leftArm:2,rightArm:3,leftHip:4,leftShin:5,leftBoot:6,rightHip:7,rightShin:8,rightBoot:9,leftElbow:10,rightElbow:11,leftKneeSupport:12,rightKneeSupport:13,leftElbowSupport:14,rightElbowSupport:15,leftShoulderSupport:16,rightShoulderSupport:17,leftHand:18,rightHand:19,leftFingers:20,rightFingers:21,leftThumb:22,rightThumb:23});
+export const REST=Object.freeze({height:1.8,shoulder:[.225,.952,.035],elbow:[.388,.773,.066],grip:[.493,.638,.105],fingerPivot:[.515,.610,.094],thumbPivot:[.469,.636,.159],head:[0,1.102,.015],hip:[.153,.539,.037],thigh:.213,shin:.200,kneeShift:.038,ankleShift:-.020});
+const N=24,lim=(x,a,b)=>Math.max(a,Math.min(b,x));
 export function rawTonWeights(x,y,z){
  const row=new Float64Array(N),r=Math.abs(x),side=x>=0?1:0;
  // Paint a torso boundary that follows the shirt armhole. Only the backpack
@@ -29,6 +29,16 @@ export function rawTonWeights(x,y,z){
  row[10+side]=armShare*elbow*(1-elbowSupport)*(1-wrist);
  row[18+side]=armShare*elbow*(1-elbowSupport)*wrist;
  row[14+side]=armShare*elbowSupport;
+ // The stitched glove is already sculpted with four tips and a distinct thumb.
+ // Fit the bind envelopes to those actual mesh landmarks, not to the forearm.
+ // The fingers share a single knuckle joint across the palm width; the thumb
+ // swings from its own web. Move their complete distal weights out of the cuff.
+ const fingerDist=(r-.515)*.52-(y-.610)*.854,
+  fingerZone=s(fingerDist,-.020,.043)*s(r,.461,.511),
+  thumbZone=s(z,.126,.173)*(1-s(r,.456,.503))*(1-s(y,.628,.657))*s(r,.395,.419),
+  fingers=fingerZone*(1-thumbZone),handArt=fingers+thumbZone;
+ row[20+side]=armShare*fingers;row[22+side]=armShare*thumbZone;
+ for(const i of [2+side,10+side,14+side,18+side])row[i]*=1-handArt;
  // Above the crotch both hips share influence. Below it each leg owns its
  // inner seam, even where UV islands duplicate the same vertex.
  const blend=.022+.045*s(y,.390,.522),towardsRight=s(x,-blend,blend);
@@ -85,7 +95,8 @@ export function surfaceTonWeights(xyz,triangles){
  // painted prior after every pass prevents accidental bleeding into accessories.
  for(let k=0;k<5;k++)pass=sites.map((v,i)=>{
   if(v.locked||!v.links.length)return v.prior;
-  const next=new Float64Array(N),rate=.49;
+  const digits=v.prior[20]+v.prior[21]+v.prior[22]+v.prior[23];
+  const next=new Float64Array(N),rate=digits>.05?.24:.49;
   for(let b=0;b<N;b++){
    let val=0;for(const [j,w] of v.links)val+=pass[j][b]*w;
    next[b]=lim(val*rate+v.prior[b]*(1-rate),0,1);
