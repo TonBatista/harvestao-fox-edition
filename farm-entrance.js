@@ -1,5 +1,6 @@
+import {makeFarmArch} from './farm-arch-art.js?v=0.58.8';
 import * as T from './three.module.js';
-import {artisanMaterial} from './art-direction.js?v=0.55.2';
+import {artisanMaterial} from './art-direction.js?v=0.58.8';
 import {FARM_GATES} from './farm-customization.js?v=0.56.0';
 const noise=n=>{const v=Math.sin(n*127.1+53.8)*43758.5453;return v-Math.floor(v)};
 const GEO={box:new T.BoxGeometry(1,1,1),cyl:new T.CylinderGeometry(1,1,1,10),ball:new T.SphereGeometry(1,8,5)};
@@ -15,7 +16,7 @@ function mergeStatic(source){
 export function createFarmEntrance(){
  const gate=FARM_GATES.village,source=new T.Group(),colliders=[];source.position.set(gate.x,0,gate.z);
  for(const side of[-1,1]){
-  const z=side*2.25;box(source,'#9d8159',0,1.04,z,.29,2.08,.31);box(source,'#bea272',0,2.13,z,.39,.13,.40);box(source,'#8e977a',0,.13,z,.47,.18,.48,'stone');
+  const z=side*2.25;
   // Both hand-built leaves swing inward and leave the center open for the tractor.
   const leaf=new T.Group(),angle=side*1.22;leaf.position.set(0,0,z);leaf.rotation.y=angle;source.add(leaf);
   for(let i=0;i<5;i++){const board=box(leaf,['#b89c6b','#aa8d5f','#c4aa78'][i%3],0,.77,-side*(.18+i*.35),.12,1.02+(i%2)*.09,.29);board.rotation.x=(i%3-1)*.018;for(const y of[.46,1.08])ball(leaf,'#696e5a',.079,y,-side*(.18+i*.35),.018,.018,.018,'plain')}
@@ -29,5 +30,23 @@ export function createFarmEntrance(){
   // Loose grass and a few low flowers soften the edge of the dirt entrance.
   for(let i=0;i<7;i++){const x=-.2-noise(i+120)*2.3,zz=z+side*(.20+noise(i+220)*.28);for(let j=0;j<3;j++){const grass=ball(source,'#8da96c',x+(j-1)*.045,.12,zz,.025,.14,.019,'leaf');grass.rotation.z=(j-1)*.4}if(i%2)ball(source,i%3?'#d8c796':'#bba2b6',x,.25,zz,.043,.04,.043,'plain')}
  }
- return {root:mergeStatic(source),colliders};
+ const root=mergeStatic(source),archSource=new T.Group(),model=makeFarmArch();
+ archSource.position.set(gate.x,0,gate.z);archSource.add(model);
+ const arch=mergeStatic(archSource);arch.name='farm-reference-arch';root.add(arch);
+ for(const mesh of arch.children){mesh.userData.originalShadow=mesh.castShadow;mesh.material=mesh.material.clone();}
+ let current=1;
+ const updateArch=(x,z,isFarm)=>{
+  const d=Math.max(Math.abs(z-gate.z)/2.8,Math.abs(x-gate.x)/3.55);
+  const alpha=isFarm&&x<gate.x+.3?.32+.68*T.MathUtils.smoothstep(d,.49,1):1;
+  if(Math.abs(current-alpha)<.015&&!(alpha===1&&current!==1))return false;
+  current=alpha;
+  for(const m of arch.children){
+   m.material.opacity=alpha;
+   const transparent=alpha<.995;
+   if(m.material.transparent!==transparent){m.material.transparent=transparent;m.material.depthWrite=!transparent;m.material.needsUpdate=true;}
+   m.castShadow=alpha>=.57&&m.userData.originalShadow;
+  }
+  return true;
+ };
+ return {root,colliders,updateArch};
 }

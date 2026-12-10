@@ -3,11 +3,11 @@ import {SERVICES,SERVICE_BOUNDS} from './service-layout.js?v=0.50';
 import {serviceFrontage} from './service-signs.js?v=0.51.1';
 export {SERVICES} from './service-layout.js?v=0.50';
 import * as T from './three.module.js';
-import {artisanMaterial} from './art-direction.js?v=0.55.2';
-import {createKit} from './region-kit.js?v=0.55.2';
-import {createInteriorRoom,table,chair,shelf,rug,vase,npc,group} from './rural-room.js?v=0.55.2';
+import {artisanMaterial} from './art-direction.js?v=0.58.8';
+import {createKit} from './region-kit.js?v=0.58.8';
+import {createInteriorRoom,table,chair,shelf,rug,vase,npc,group} from './rural-room.js?v=0.58.8';
 import {addResident} from './new-residents.js?v=0.50';
-import {horseModel} from './horse-cart.js?v=0.58.6';
+import {horseModel} from './horse-cart.js?v=0.58.8';
 import {economyState} from './rural-economy.js?v=0.56.0';
 function salePen(k,shop){
  const x=shop.x-8.1,z=shop.z+.4,ground=-1.2,w=6.9,d=5.1;

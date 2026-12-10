@@ -28,7 +28,7 @@ export function miniatureTexture(kind,repeat=1){
  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.wrapS=map.wrapT=T.MirroredRepeatWrapping;map.repeat.set(repeat,repeat);map.anisotropy=8;maps.set(key,map);return map;
 }
 export function contactTexture(){const c=document.createElement('canvas');c.width=c.height=64;const q=c.getContext('2d'),g=q.createRadialGradient(32,32,2,32,32,32);g.addColorStop(0,'#202416b0');g.addColorStop(.38,'#20241670');g.addColorStop(1,'#20241600');q.fillStyle=g;q.fillRect(0,0,64,64);return new T.CanvasTexture(c)}
-export function soilEdgeTexture(){const c=document.createElement('canvas');c.width=c.height=128;const q=c.getContext('2d'),im=q.createImageData(128,128);for(let y=0;y<128;y++)for(let x=0;x<128;x++){const edge=Math.max(Math.abs(x/127*2-1),Math.abs(y/127*2-1)),jitter=Math.sin(x*.6+y*.4)*.017+Math.sin(y*.83-x*.2)*.015,v=255*T.MathUtils.smoothstep(1-edge+jitter,0,.22);const i=(y*128+x)*4;im.data[i]=im.data[i+1]=im.data[i+2]=v;im.data[i+3]=255}q.putImageData(im,0,0);return new T.CanvasTexture(c)}
+export function soilEdgeTexture(width=.22){const c=document.createElement('canvas');c.width=c.height=128;const q=c.getContext('2d'),im=q.createImageData(128,128);for(let y=0;y<128;y++)for(let x=0;x<128;x++){const edge=Math.max(Math.abs(x/127*2-1),Math.abs(y/127*2-1)),jitter=Math.sin(x*.6+y*.4)*.017+Math.sin(y*.83-x*.2)*.015,v=255*T.MathUtils.smoothstep(1-edge+jitter,0,width);const i=(y*128+x)*4;im.data[i]=im.data[i+1]=im.data[i+2]=v;im.data[i+3]=255}q.putImageData(im,0,0);return new T.CanvasTexture(c)}
 
 // The game and HUD remain sharp around the player; only the scene goes through the lens.
 export function miniatureLens(renderer){

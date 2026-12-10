@@ -1,6 +1,7 @@
+import {applyPastelTerrain} from './farm-lookdev.js?v=0.58.8';
 import {colliderContains,compactSceneColliders} from './scene-collisions.js?v=0.47';
 import {weatherStone,weatherSoil} from './ground-weathering.js?v=0.55.0';
-import * as T from './three.module.js';import {artisanMaterial,cottage} from './art-direction.js?v=0.55.2';const shared=g=>{g.userData.shared=true;return g},G={box:shared(new T.BoxGeometry(1,1,1)),ball:shared(new T.SphereGeometry(1,16,12)),cylinder:shared(new T.CylinderGeometry(1,1,1,14)),rock:shared(new T.IcosahedronGeometry(1,2))},materials=new Map();function material(color,kind='plain'){if(color?.isMaterial)return color;const key=kind+color;if(!materials.has(key)){const m=kind==='plain'?new T.MeshStandardMaterial({color,roughness:.85}):kind==='pine'?artisanMaterial(color,'leaf').clone():artisanMaterial(color,kind);if(kind==='pine')m.userData.seasonSurface='pine';if(kind==='plain'&&color==='#8fa762')m.userData.seasonSurface='grass';materials.set(key,m)};return materials.get(key)}
+import * as T from './three.module.js';import {artisanMaterial,cottage} from './art-direction.js?v=0.58.8';const shared=g=>{g.userData.shared=true;return g},G={box:shared(new T.BoxGeometry(1,1,1)),ball:shared(new T.SphereGeometry(1,16,12)),cylinder:shared(new T.CylinderGeometry(1,1,1,14)),rock:shared(new T.IcosahedronGeometry(1,2))},materials=new Map();function material(color,kind='plain'){if(color?.isMaterial)return color;const key=kind+color;if(!materials.has(key)){const m=kind==='plain'?new T.MeshStandardMaterial({color,roughness:.85}):kind==='pine'?artisanMaterial(color,'leaf').clone():artisanMaterial(color,kind);if(kind==='pine')m.userData.seasonSurface='pine';if(kind==='plain'&&color==='#8fa762')m.userData.seasonSurface='grass';materials.set(key,m)};return materials.get(key)}
 // Reusable leaf silhouettes: detailed crowns without individual leaf draw calls.
 const crownCache=new Map(),groundCache=new Map();
 const noise=n=>{const f=Math.sin(n*127.1+311.7)*43758.5453;return f-Math.floor(f)};
@@ -20,7 +21,10 @@ function groundMaterial(kind,color){const key=kind+color;if(groundCache.has(key)
  if(kind==='path'){for(let row=-1;row<10;row++)for(let col=-1;col<10;col++){const n=row*71+col*19,x=col*59+(row%2)*29+noise(n)*5,y=row*55+noise(n+3)*6;c.fillStyle=['#c1bda6','#d5ceb6','#aaa991','#c9c6b0'][Math.abs(row+col)%4];c.beginPath();c.roundRect(x+3,y+3,49+noise(n+1)*7,45+noise(n+2)*5,10);c.fill();c.strokeStyle='#f3e8ca55';c.lineWidth=2;c.stroke();weatherStone(c,x+1,y+1,55,51,n+417)}}
  for(let i=0;i<(kind==='moss'?14000:6500);i++){const x=noise(i+801)*512,y=noise(i+901)*512;c.fillStyle=kind==='moss'?(i%3?'#344c241d':'#f0e5a52b'):(i%2?'#69563e20':'#fff5d52e');if(kind==='moss'){c.beginPath();c.moveTo(x,y);c.lineTo(x+.5+noise(i)*1.6,y-2-noise(i+7)*4);c.lineWidth=.65;c.strokeStyle=c.fillStyle;c.stroke()}else c.fillRect(x,y,.5+noise(i+10)*1.8,.6)}
  if(kind!=='path')weatherSoil(c,512,kind);
- const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=4;const m=new T.MeshStandardMaterial({color:kind==='path'?'#ffffff':new T.Color(color).lerp(new T.Color('#ffffff'),.58),map,bumpMap:map,bumpScale:kind==='path'?.035:.016,roughness:.94});m.userData.seasonSurface=kind==='moss'?'ground':kind;groundCache.set(key,m);return m;
+ const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=4;const m=new T.MeshStandardMaterial({color:kind==='path'?'#ffffff':new T.Color(color).lerp(new T.Color('#ffffff'),.58),map,bumpMap:map,bumpScale:kind==='path'?.035:.016,roughness:.94});m.userData.seasonSurface=kind==='moss'?'ground':kind;// The same brush wash as the farm, with each biome's existing base pigment.
+ if(kind==='moss')applyPastelTerrain(m,'turf');
+ else if(kind==='path')applyPastelTerrain(m,'path');
+ groundCache.set(key,m);return m;
 }
 
 

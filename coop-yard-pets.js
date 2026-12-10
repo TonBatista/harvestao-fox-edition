@@ -1,6 +1,6 @@
 import * as T from './three.module.js';
 import {readCoopHen} from './coop-hen-asset.js?v=0.58.3';
-import {newCartoonFarmPet} from './pet-cartoon-art.js?v=0.58.7';
+import {newCartoonFarmPet} from './pet-cartoon-art.js?v=0.58.8';
 
 // Bound to the exact published asset Ton approved, not the experimental
 // indoor hen found in the development branch.

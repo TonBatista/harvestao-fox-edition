@@ -3,8 +3,8 @@ import source from './mesh.js?v=ton-fbx-1';
 import {DEFAULT_PROFILE} from '../profile-rules.js?v=0.47';
 
 const read=(x,t)=>new t(Uint8Array.from(atob(x),c=>c.charCodeAt(0)).buffer);
-export {makeTonWeights,REST} from './weights.js?v=1';
-import {REST,surfaceTonWeights} from './weights.js?v=1';
+export {makeTonWeights,REST} from './weights.js?v=2';
+import {REST,surfaceTonWeights} from './weights.js?v=2';
 
 export function isOriginalFarmerProfile(profile={}){
  return profile.sex!=='female'&&['hat','outfit','hairColor','shirtColor','clothesColor'].every(k=>
@@ -47,18 +47,19 @@ export function installTonFarmer(legacy,data){
  legacy.farmer.traverse(o=>{if(o.isMesh)originalArt.push(o)});
  legacy.body.add(group);
  const make=(name,parent,x=0,y=0,z=0)=>{const o=new T.Bone();o.name=name;o.position.set(x,y,z);parent.add(o);return o};
- const root=make('Pelve e tronco',group),h=make('Cabeça',root,...REST.head),arms=[],shoulderSupports=[],elbows=[],elbowSupports=[],legs=[],knees=[],kneeSupports=[],feet=[];
+ const root=make('Pelve e tronco',group),h=make('Cabeça',root,...REST.head),arms=[],shoulderSupports=[],elbows=[],elbowSupports=[],hands=[],legs=[],knees=[],kneeSupports=[],feet=[];
  for(const dir of [-1,1]){
   const a=make('Braço '+dir,root,REST.shoulder[0]*dir,REST.shoulder[1],REST.shoulder[2]);
   const local=[(REST.elbow[0]-REST.shoulder[0])*dir,REST.elbow[1]-REST.shoulder[1],REST.elbow[2]-REST.shoulder[2]];
   arms.push(a);shoulderSupports.push(make('Apoio do ombro '+dir,root,REST.shoulder[0]*dir,REST.shoulder[1],REST.shoulder[2]));elbows.push(make('Antebraço '+dir,a,...local));elbowSupports.push(make('Apoio do cotovelo '+dir,a,...local));
+  hands.push(make('Mão '+dir,elbows.at(-1),(REST.grip[0]-REST.elbow[0])*dir,REST.grip[1]-REST.elbow[1],REST.grip[2]-REST.elbow[2]));
  }
  for(const dir of [-1,1]){
   const hip=make('Quadril '+dir,root,REST.hip[0]*dir,REST.hip[1],REST.hip[2]);
   const knee=make('Joelho '+dir,hip,dir*.001,-REST.thigh,REST.kneeShift),foot=make('Pé '+dir,knee,dir*.003,-REST.shin,REST.ankleShift);legs.push(hip);knees.push(knee);feet.push(foot);kneeSupports.push(make('Apoio do joelho '+dir,hip,dir*.001,-REST.thigh,REST.kneeShift));
  }
  const skinned=new T.SkinnedMesh(data.geometry,data.material);skinned.name='Malha enviada pelo Ton';skinned.castShadow=true;skinned.receiveShadow=false;skinned.frustumCulled=false;group.add(skinned);
- const skeleton=new T.Skeleton([root,h,...arms,legs[0],knees[0],feet[0],legs[1],knees[1],feet[1],...elbows,...kneeSupports,...elbowSupports,...shoulderSupports]);
+ const skeleton=new T.Skeleton([root,h,...arms,legs[0],knees[0],feet[0],legs[1],knees[1],feet[1],...elbows,...kneeSupports,...elbowSupports,...shoulderSupports,...hands]);
  group.updateWorldMatrix(true,true);skinned.bind(skeleton);
  let enabled=false;
  const visibility=new Map(originalArt.map(x=>[x,x.visible]));
@@ -70,8 +71,8 @@ export function installTonFarmer(legacy,data){
   if(enabled)for(const mesh of originalArt)mesh.visible=false;
   return result;
  }
- const grip=new T.Vector3(),gripBind=new T.Vector3(...REST.grip).sub(new T.Vector3(...REST.elbow));
- function syncTonPose(holding=false,tool=null){
+ const grip=new T.Vector3();
+ function syncTonPose(holding=false,tool=null,{time=0,motion=0,gait=0,seated=false,action=0}={}){
   if(tool)tool.position.set(0,0,0);
   if(!enabled)return;
   h.rotation.copy(legacy.head.rotation);
@@ -83,14 +84,17 @@ export function installTonFarmer(legacy,data){
    arms[i].rotation.z-=dir*(holding?.50:.47);
    shoulderSupports[i].rotation.set(arms[i].rotation.x*.51,arms[i].rotation.y*.51,arms[i].rotation.z*.51);
    elbows[i].rotation.set(-flex,0,-dir*(holding?.085:.046));elbowSupports[i].rotation.copy(elbows[i].rotation);elbowSupports[i].rotation.x*=.5;elbowSupports[i].rotation.z*=.5;
+   const wristSwing=Math.sin(gait+i*Math.PI-.56),rest=Math.sin(time*1.9+i*1.8)*(1-motion);
+   hands[i].rotation.set(seated?-.14+rest*.045:holding?-.07-action*.12+wristSwing*.07*motion:rest*.07+wristSwing*.23*motion,dir*(holding?.035:rest*.036+wristSwing*.092*motion),dir*(holding?.065:.07+wristSwing*.08*motion));
    legs[i].rotation.copy(legacy.legs[i].rotation);
+   if(seated)legs[i].rotation.z=dir*.36;
    knees[i].rotation.copy(legacy.knees[i].rotation);
    kneeSupports[i].rotation.copy(knees[i].rotation);kneeSupports[i].rotation.x*=.5;
    feet[i].rotation.copy(legacy.feet[i].rotation);
   }
   if(tool?.visible&&tool.parent){
-   elbows[1].updateWorldMatrix(true,false);
-   grip.copy(gripBind).applyMatrix4(elbows[1].matrixWorld);
+   hands[1].updateWorldMatrix(true,false);
+   grip.setFromMatrixPosition(hands[1].matrixWorld);
    tool.parent.worldToLocal(grip);
    // Keep existing tool meshes and logic; align the legacy grip pivot to the
    // weighted wrist. Bound corrections so accessory bounds remain stable.

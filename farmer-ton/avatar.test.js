@@ -15,8 +15,8 @@ test('the authored mesh keeps its source triangles, UVs and normalized skin',()=
 });
 test('wrists, face, boots and torso go on distinct joints without binding thigh to arm',()=>{
  const at=(...p)=>makeTonWeights(...p).bones[0];
- assert.equal(at(.54,.63,.07),11);
- assert.equal(at(-.55,.63,.07),10);
+ assert.equal(at(.54,.63,.07),19);
+ assert.equal(at(-.55,.63,.07),18);
  assert.equal(at(.10,1.35,.24),1);
  assert.equal(at(.17,.06,.22),9);
  assert.equal(at(.22,.46,.11),7);

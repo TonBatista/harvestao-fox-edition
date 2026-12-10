@@ -35,6 +35,13 @@ const muzzlePaint={
   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.782,.447,.355),softInk(slit-vec2(-.015,-.021),vec2(.026,.008))*rim*.45);
  `,
  horse:`
+  // Layered warm chestnut wash follows the sculpture, not the camera.
+  float tawny=.39+.25*sin(B.y*10.3+B.z*4.5)+.10*sin(B.z*21.2-B.x*19.0)+.05*sin(B.y*89.0+B.z*46.0);
+  float horseLuma=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722));
+  float hair=1.0-smoothstep(.052,.176,horseLuma);
+  vec3 coat=mix(vec3(.34,.147,.065),vec3(.69,.395,.207),clamp(tawny,0.0,1.0));
+  diffuseColor.rgb=mix(diffuseColor.rgb,coat,.25*(1.0-hair));
+  diffuseColor.rgb*=1.0+(sin(B.y*28.0+B.z*7.0)*.032+sin(B.z*55.0-B.x*43.0)*.026)*hair;
   vec2 slit=vec2(abs(B.x)-.136,B.y-1.585);
   slit.y+=slit.x*.34;
   float pit=softInk(slit,vec2(.038,.024))*smoothstep(1.225,1.393,B.z);
@@ -43,7 +50,7 @@ const muzzlePaint={
 };
 export function applyLivestockPortrait(material,species){
  const data=poses[species];
- material.customProgramCacheKey=()=> 'livestock-finished-face-r8-'+species;
+ material.customProgramCacheKey=()=> 'livestock-finished-face-r9-'+species;
  material.onBeforeCompile=shader=>{
   shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vAnimalBind;').replace('#include <begin_vertex>','#include <begin_vertex>\nvAnimalBind=position;');
   shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>

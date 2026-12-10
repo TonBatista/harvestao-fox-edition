@@ -1,5 +1,8 @@
+import {makeSunflowerCottage} from "./farm-homestead-art.js?v=0.58.8";
+import {makeFieldWell} from './farm-masonry-art.js?v=0.58.8';
 import * as T from './three.module.js';
-import {cottage,artisanMaterial,treeCrown} from './art-direction.js?v=0.55.2';
+import {finishFarmStructurePaint,addFarmFoundationPatches} from './farm-paintwork.js?v=0.58.7';
+import {cottage,artisanMaterial,treeCrown} from './art-direction.js?v=0.58.8';
 import {farmObject,farmPoint,farmFootprints,migrateFarmLayout} from './farm-customization.js?v=0.56.0';
 const g={box:new T.BoxGeometry(1,1,1),ball:new T.SphereGeometry(1,12,8),cyl:new T.CylinderGeometry(1,1,1,12)},mats=new Map();
 function mat(c,kind='wood'){const key=c+kind;if(!mats.has(key))mats.set(key,artisanMaterial(c,kind));return mats.get(key)}
@@ -12,14 +15,14 @@ function hammock(){const p=new T.Group();for(const x of[-2.7,2.7]){cyl(p,'#9a866
 }
 export function createFarmStructures(state,bake){
  migrateFarmLayout(state);const root=new T.Group();root.name='farm-structures';const objects=new Map();
- function add(id,build){const local=new T.Group();build(local);const art=bake(local);art.name=id+'-static';root.add(art);objects.set(id,art)}
- add('house',p=>p.add(cottage(0,0,4.5,3.6,'#e1c79c','#a76b4e')));
- add('barn',p=>p.add(cottage(0,0,3.8,3.2,'#b4966b','#617575')));
+ function add(id,build){const local=new T.Group();build(local);const art=bake(finishFarmStructurePaint(local));art.name=id+'-static';root.add(art);objects.set(id,art)}
+ add('house',p=>{p.add(makeSunflowerCottage());});
+ add('barn',p=>{p.add(cottage(0,0,3.8,3.2,'#b4966b','#648387'));addFarmFoundationPatches(p,3.8,3.2);});
  add('toolroom',p=>{p.add(cottage(0,0,3,2.9,'#d8bb83','#9a7848'));box(p,'#897b59',-1.18,.55,1.56,.25,1.1,.22);beam(p,[-1.2,.2,1.7],[-1.3,1.4,1.7],.027,'#b79769');box(p,'#768882',-1.3,1.4,1.7,.25,.18,.07,'plain');box(p,'#8c7958',1.25,.5,1.55,.46,1,.18);for(let i=0;i<3;i++)box(p,'#c4ab7a',1.25,.2+i*.28,1.68,.50,.06,.44)});
  add('shipping',p=>{box(p,'#857456',0,.52,0,1.6,1.04,1.1);for(let j=0;j<4;j++){box(p,'#c0a679',0,.15+j*.24,.57,1.7,.21,.08);box(p,'#ae946b',.86,.15+j*.24,0,.08,.21,1.12)}box(p,'#c5b287',0,1.08,0,1.85,.14,1.28);box(p,'#483b26',0,1.16,0,1.3,.025,.7,'plain');box(p,'#edd29c',0,.63,.625,.8,.36,.025,'plain')});
- add('well',p=>{for(let j=0;j<3;j++)for(let i=0;i<12;i++){const a=(i+(j%2)*.5)*Math.PI/6,b=box(p,['#a4a693','#b2af9b','#beb9a3'][i%3],Math.sin(a)*.72,.16+j*.24,Math.cos(a)*.72,.4,.22,.31,'stone');b.rotation.y=a}for(const x of[-.9,.9])box(p,'#755438',x,1.12,0,.13,2.24,.16);for(const side of[-1,1]){const roof=box(p,'#9d6747',side*.5,2.35,0,1.15,.12,1.7);roof.rotation.z=-side*.45}cyl(p,'#6baca5',0,.18,0,.61,.04,'plain')});
+ add('well',p=>p.add(makeFieldWell()));
  add('coop',p=>{
-  const house=cottage(-1.35,0,4.4,3.55,'#eee9d8','#638f91');p.add(house);
+  const house=cottage(-1.35,0,4.4,3.55,'#eee9d8','#638f91');p.add(house);addFarmFoundationPatches(house,4.4,3.55);
   for(let i=0;i<10;i++)box(p,i%2?'#eee9d8':'#ded9c8',-1.35,.23+i*.21,1.80,4.42,.033,.06);
   box(p,'#86704f',-1.35,1.1,1.87,1.05,1.65,.10);box(p,'#dcd3b9',-1.35,1.1,1.94,.82,1.42,.04);
   ball(p,'#ddc894',-1.32,1.30,1.98,.13,.16,.02,'plain');ball(p,'#b48448',-1.22,1.36,2.0,.05,.06,.02,'plain');

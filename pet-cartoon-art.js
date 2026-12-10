@@ -45,7 +45,10 @@ function makePet(id){
  const eyes=new T.Object3D();eyes.name=id+'-eyes';head.add(eyes);
  const tail=bone('tail',0,dog?.43:pig?.45:.39,dog?-.37:pig?-.49:-.21);
  const legs=[],ears=[];
- for(const side of [-1,1])for(const z of four?[.211,-.291]:[.03])legs.push(bone('leg',side*(dog?.18:pig?.229:.105),four?.244:.165,z));
+ for(const side of [-1,1])for(const z of dog?[.249,-.336]:four?[.211,-.291]:[.03]){
+ const part=bone('leg',side*(dog?.208:pig?.229:.105),dog?.274:four?.244:.165,z);
+ part.userData.restY=part.position.y;part.userData.legIndex=legs.length;legs.push(part);
+}
  if(dog)for(const side of [-1,1])ears.push(bone('ear',side*.239,.21,-.085,head));
  const g=geometry(id),p=g.attributes.position,colors=g.attributes.color,baseColors=colors.array.slice();
  const inds=new Uint16Array(p.count*4),weights=new Float32Array(p.count*4),eyeData=new Float32Array(p.count*2),fur=new Uint8Array(p.count);
@@ -53,7 +56,7 @@ function makePet(id){
   const x=p.getX(i),y=p.getY(i),z=p.getZ(i),ax=Math.abs(x);
   const h=smooth(four?.13:.12,four?.44:.33,z)*smooth(four?.31:.33,four?.57:.59,y);
   const wag=1-smooth(dog?-.52:pig?-.62:-.52,dog?-.36:pig?-.49:-.21,z);
-  const foot=(1-smooth(four?.11:.079,four?.345:.218,y))*(four?smooth(.075,.18,ax):1);
+  const foot=dog?(1-smooth(.145,.365,y))*smooth(.061,.141,ax)*(1-smooth(.32,.45,z)):(1-smooth(four?.11:.079,four?.345:.218,y))*(four?smooth(.075,.18,ax):1);
   let ear=dog?smooth(.216,.341,ax)*smooth(.50,.62,y)*smooth(.13,.24,z)*(1-smooth(.435,.57,z))*.93:0;
   const leg=x<0?(four?(z>-.03?0:1):0):(four?(z>-.03?2:3):1);
   const ranked=[[0,Math.max(.025,(1-h)*(1-wag)*(1-foot))],[1,h*(1-ear)*(1-foot)],[2,wag*(1-foot)],[3+leg,foot],[7+(x>0?1:0),ear]].filter((a)=>a[1]>.0001).sort((a,b)=>b[1]-a[1]).slice(0,4);

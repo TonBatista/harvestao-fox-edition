@@ -1,15 +1,31 @@
-import {makeCartoonLivestock} from './approved-yard-assets/horse-rig.js?v=1';
-import {pastureModel} from './pasture-models.js?v=0.58.6';
+import {makeCartoonLivestock} from './approved-yard-assets/horse-rig.js?v=2';
 import {solveHorseCart,cartSamples,cartWorldPose} from './horse-cart-physics.js?v=0.50';
 import * as T from './three.module.js';
 import {economyState} from './rural-economy.js?v=0.56.0';
-import {terrainHeight} from './valley-terrain.js?v=0.55.2';
+import {terrainHeight} from './valley-terrain.js?v=0.58.8';
 export const OWNED_HORSE_SCALE=.70;
-export function horseModel(scale=1){const root=new T.Group(),rig=scale===1?pastureModel('horse'):makeCartoonLivestock('horse'),horse=rig.root,cart=new T.Group(),legs=rig.legs,wheels=[],mats=new Map(),sphere=new T.SphereGeometry(1,12,8),box=new T.BoxGeometry(1,1,1),cyl=new T.CylinderGeometry(1,1,1,12);root.add(horse,cart);horse.scale.multiplyScalar(scale);
+export const HORSE_SEAT=Object.freeze({z:-.39,y:1.565,pelvis:.525});
+export function saddleDriverPose({x,z,angle},scale,bob=0){
+ return {x:x+Math.sin(angle)*HORSE_SEAT.z*scale,z:z+Math.cos(angle)*HORSE_SEAT.z*scale,angle,y:HORSE_SEAT.y*scale-HORSE_SEAT.pelvis+bob};
+}
+export function horseModel(scale=1){const root=new T.Group(),rig=makeCartoonLivestock('horse'),horse=rig.root,cart=new T.Group(),legs=rig.legs,wheels=[],mats=new Map(),sphere=new T.SphereGeometry(1,12,8),box=new T.BoxGeometry(1,1,1),cyl=new T.CylinderGeometry(1,1,1,12);root.add(horse,cart);horse.scale.multiplyScalar(scale);
  function part(p,g,c,x,y,z,sx,sy,sz){let m=mats.get(c);if(!m){m=new T.MeshStandardMaterial({color:c,roughness:.85});mats.set(c,m)}const o=new T.Mesh(g,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=o.receiveShadow=true;p.add(o);return o}
  const oval=(p,c,x,y,z,a,b,d)=>part(p,sphere,c,x,y,z,a,b,d),beam=(p,c,x,y,z,w,h,d)=>part(p,box,c,x,y,z,w,h,d);
+ if(scale!==1){
+  const saddle=new T.Group();saddle.name='sela-do-cavalo';saddle.position.set(0,HORSE_SEAT.y-.074,HORSE_SEAT.z);horse.add(saddle);
+  oval(saddle,'#76513b',0,.023,0,.325,.08,.35);
+  oval(saddle,'#4b3224',0,.075,-.025,.255,.064,.257);
+  oval(saddle,'#906345',0,.115,.17,.18,.065,.087);
+  for(const s of [-1,1]){
+   const flap=oval(saddle,'#56382b',s*.247,-.052,-.018,.070,.175,.241);flap.rotation.z=s*.28;
+  }
+ }
  cart.position.z=-2.05;beam(cart,'#8f7654',0,.78,0,1.75,.17,2.2);for(let i=0;i<8;i++)beam(cart,i%2?'#af9066':'#b99b70',0,.90,-.93+i*.27,1.75,.06,.24);for(const s of[-1,1]){beam(cart,'#957851',s*.83,1.08,0,.11,.47,2.22);beam(cart,'#b69b70',s*.83,1.35,0,.14,.09,2.3);beam(cart,'#a68961',s*.60,.68,1.70+(1-scale)*.33,.08,.10,2.3+(1-scale)*.66);const wheelRig=new T.Group();wheelRig.position.set(s*1.02,.52,-.16);cart.add(wheelRig);const wheel=part(wheelRig,cyl,'#5e5c4a',0,0,0,.50,.16,.50);wheel.rotation.z=Math.PI/2;wheels.push(wheelRig);for(let i=0;i<8;i++){const a=i*Math.PI/4,spoke=beam(wheelRig,'#b69b70',s*.10,Math.cos(a)*.21,Math.sin(a)*.21,.04,.46,.045);spoke.rotation.x=-a}}beam(cart,'#785d45',0,.52,-.16,2.25,.12,.12);beam(cart,'#79644f',0,1.17,.52,1.36,.15,.47);beam(cart,'#ac9069',0,1.47,.29,1.36,.45,.08);
- return {root,horse,cart,wheels,animate(distance,time=0){for(let i=0;i<legs.length;i++)legs[i].rotation.x=Math.sin(time*8+(i%2)*Math.PI+(i>1?Math.PI:0))*Math.min(.55,distance*10);rig.head.rotation.x=.032*Math.sin(time*(distance?5:1.2));rig.head.rotation.y=.044*Math.sin(time*.83);horse.position.y=distance?Math.abs(Math.sin(time*8))*.035*scale:0;for(const w of wheels)w.rotation.x+=distance/.50}};
+ return {root,horse,cart,wheels,animate(distance,time=0){for(let i=0;i<legs.length;i++)legs[i].rotation.x=Math.sin(time*8+(i%2)*Math.PI+(i>1?Math.PI:0))*Math.min(.55,distance*10);const walking=distance>0;
+ rig.head.rotation.x=.038*Math.sin(time*1.65)+Math.sin(time*8-.65)*(walking?.056:0)-.028*Math.pow(Math.max(0,Math.sin(time*.77)),6);
+ rig.head.rotation.y=.066*Math.sin(time*.89)+.016*Math.sin(time*2.21);
+ rig.head.rotation.z=.020*Math.sin(time*1.36);
+ if(rig.tail){const flick=Math.pow(Math.max(0,Math.sin(time*1.55)),4);rig.tail.rotation.y=.095*Math.sin(time*2.75)+.21*flick*Math.cos(time*6.8);rig.tail.rotation.x=.055*Math.sin(time*1.88)+(walking?.075*Math.sin(time*7.4):0);rig.tail.rotation.z=.16*Math.sin(time*3.2+.56)+.17*flick;}horse.position.y=distance?Math.abs(Math.sin(time*8))*.035*scale:0;for(const w of wheels)w.rotation.x+=distance/.50}};
 }
 const attached=h=>h.cart===true&&h.cartAttached===true&&h.owned;
 const savedPose=h=>[h.cartPose?.x,h.cartPose?.z,h.cartPose?.angle].every(Number.isFinite);
@@ -112,7 +128,7 @@ export function createHorseCart(scene,state,allowsStep){
   get driverPose(){
    const h=horseState(),p=pose(h);
    return attached(h)?{x:p.rootX+Math.sin(p.angle)*.52,z:p.rootZ+Math.cos(p.angle)*.52,angle:p.angle,y:1.05}:
-    {x:h.x+Math.sin(h.angle)*.22*OWNED_HORSE_SCALE,z:h.z+Math.cos(h.angle)*.22*OWNED_HORSE_SCALE,angle:h.angle,y:1.55*OWNED_HORSE_SCALE+art.horse.position.y};
+    saddleDriverPose(h,OWNED_HORSE_SCALE,art.horse.position.y);
   },
   point(area){
    const h=horseState();

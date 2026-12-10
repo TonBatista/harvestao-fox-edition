@@ -18,12 +18,12 @@
   const box=loading();box.style.cssText='position:fixed;inset:0;z-index:100000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;background:#eee3c7;color:#493725;text-align:center;overflow:auto';box.replaceChildren();
   const title=document.createElement('strong');title.textContent='Não foi possível abrir a fazenda';
   const hint=document.createElement('span');hint.textContent='Seu progresso não foi apagado. Envie uma foto deste erro para identificarmos a causa.';
-  const details=document.createElement('code');details.style.cssText='font-size:12px;max-width:95%;overflow-wrap:anywhere;white-space:pre-wrap';details.textContent='0.58.7 · '+String(error?.message||error||'Falha desconhecida').slice(0,500);
+  const details=document.createElement('code');details.style.cssText='font-size:12px;max-width:95%;overflow-wrap:anywhere;white-space:pre-wrap';details.textContent='0.58.8 · '+String(error?.message||error||'Falha desconhecida').slice(0,500);
   box.append(title,hint,details);
  }
  window.addEventListener('error',event=>{if(!window.farmReady&&event.error)failure(event.error)});
  window.addEventListener('unhandledrejection',event=>{if(!window.farmReady)failure(event.reason)});
  document.getElementById('farm').addEventListener('webglcontextlost',event=>{event.preventDefault();failure(new Error('O navegador interrompeu os gráficos (WebGL).'))});
  setTimeout(()=>{if(!window.farmReady&&!failed){const strong=document.querySelector('#loading strong'),span=document.querySelector('#loading span');if(strong)strong.textContent='Carregando a fazenda…';if(span)span.textContent='A primeira abertura pode levar mais tempo na conexão móvel.'}},15000);
- import('./game.js?v=0.58.7-fox').catch(failure);
+ import('./game.js?v=0.58.8').catch(failure);
 })();

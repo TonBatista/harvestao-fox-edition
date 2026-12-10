@@ -1,6 +1,6 @@
 import {registerReferenceHero} from './avatar-reference.js?v=0.58.7';
 import * as T from './three.module.js';
-import {miniatureTexture} from './miniature-materials.js?v=0.55.2';
+import {miniatureTexture} from './miniature-materials.js?v=0.58.8';
 
 // The original movement controller animates the same articulated hierarchy.
 // The portrait and shoulders are repositioned to match the miniature proportions.

@@ -1,5 +1,5 @@
-import {makeCoopStylePet} from './coop-yard-pets.js?v=published-hen-2';
-import {newCartoonFarmPet} from './pet-cartoon-art.js?v=0.58.7';
+import {makeCoopStylePet} from './coop-yard-pets.js?v=0.58.8';
+import {newCartoonFarmPet} from './pet-cartoon-art.js?v=0.58.8';
 import * as T from './three.module.js';
 const TAU=Math.PI*2,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const DEFAULTS=[{id:'chicken',name:'Galinha Cacau',speed:.68},{id:'duck',name:'Pato Pingo',speed:.72},{id:'pig',name:'Porquinho Rubi',speed:.61},{id:'rooster',name:'Galo Dourado',speed:.80}];

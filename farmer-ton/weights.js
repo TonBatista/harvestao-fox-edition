@@ -1,8 +1,8 @@
 import {MathUtils} from '../three.module.js';
 const s=MathUtils.smoothstep;
-export const BONES=Object.freeze({torso:0,head:1,leftArm:2,rightArm:3,leftHip:4,leftShin:5,leftBoot:6,rightHip:7,rightShin:8,rightBoot:9,leftElbow:10,rightElbow:11,leftKneeSupport:12,rightKneeSupport:13,leftElbowSupport:14,rightElbowSupport:15,leftShoulderSupport:16,rightShoulderSupport:17});
+export const BONES=Object.freeze({torso:0,head:1,leftArm:2,rightArm:3,leftHip:4,leftShin:5,leftBoot:6,rightHip:7,rightShin:8,rightBoot:9,leftElbow:10,rightElbow:11,leftKneeSupport:12,rightKneeSupport:13,leftElbowSupport:14,rightElbowSupport:15,leftShoulderSupport:16,rightShoulderSupport:17,leftHand:18,rightHand:19});
 export const REST=Object.freeze({height:1.8,shoulder:[.225,.952,.035],elbow:[.388,.773,.066],grip:[.493,.638,.105],head:[0,1.102,.015],hip:[.153,.539,.037],thigh:.213,shin:.200,kneeShift:.038,ankleShift:-.020});
-const N=18,lim=(x,a,b)=>Math.max(a,Math.min(b,x));
+const N=20,lim=(x,a,b)=>Math.max(a,Math.min(b,x));
 export function rawTonWeights(x,y,z){
  const row=new Float64Array(N),r=Math.abs(x),side=x>=0?1:0;
  // Paint a torso boundary that follows the shirt armhole. Only the backpack
@@ -24,7 +24,10 @@ export function rawTonWeights(x,y,z){
  const tangent=(r-.388)*.675+(y-.773)*(-.738)+(z-.066)*.084,
   elbow=s(tangent,-.103,.112),elbowSupport=.74*(1-s(Math.abs(tangent),.009,.098));
  row[2+side]=armShare*(1-elbow)*(1-elbowSupport);
- row[10+side]=armShare*elbow*(1-elbowSupport);
+ const wristDistance=(r-.493)*.63+(y-.638)*(-.75)+(z-.105)*.18;
+ const wrist=s(wristDistance,-.052,.046);
+ row[10+side]=armShare*elbow*(1-elbowSupport)*(1-wrist);
+ row[18+side]=armShare*elbow*(1-elbowSupport)*wrist;
  row[14+side]=armShare*elbowSupport;
  // Above the crotch both hips share influence. Below it each leg owns its
  // inner seam, even where UV islands duplicate the same vertex.

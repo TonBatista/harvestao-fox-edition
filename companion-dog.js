@@ -1,5 +1,5 @@
 import * as T from './three.module.js';
-import {newCartoonDog} from './pet-cartoon-art.js?v=0.58.7';
+import {newCartoonDog} from './pet-cartoon-art.js?v=0.58.8';
 import {migrateCompanion} from './profile-rules.js?v=0.47';
 const DOG_OUTDOORS=new Set(['haras','farm','village','mountain','beach','lake','homestead','valleyTrail']);
 const dogAllowed=area=>area==='house'||DOG_OUTDOORS.has(area);
@@ -38,15 +38,19 @@ export function createCompanionDog(scene,state={}){
  function roamPoint(blocked){const b=lastBounds||[lastPlayer.x-10,lastPlayer.x+10,lastPlayer.z-10,lastPlayer.z+10];for(let i=0;i<24;i++){const x=b[0]+.8+Math.random()*Math.max(.1,b[1]-b[0]-1.6),z=b[2]+.8+Math.random()*Math.max(.1,b[3]-b[2]-1.6);if(!blocked(x,z)&&Math.hypot(x-root.position.x,z-root.position.z)>1)return{x,z}}return safeNear(lastPlayer,blocked)}
  function leaveTrailer(player,blocked){riding=false;jump=0;const point=lastDriving&&lastTrailer?.attached&&!lastTrailer.empty?tractorSide(player,blocked,escortSide):safeNear({x:root.position.x,z:root.position.z,angle},blocked,true)||safeNear(player,blocked);if(point)root.position.set(point.x,0,point.z);path=[];lastGoal=null;repath=0}
  function animatePose(dt,moved=0){
-  phase+=moved*11;moving=moved>.0008;
-  const targetStride=moving?Math.min(1,speed/3.1):0;
+  phase+=moved*18;moving=moved>.0008;
+  const targetStride=moving?Math.max(.54,Math.min(1,speed/2.5)):0;
   strideBlend+=(targetStride-strideBlend)*(1-Math.exp(-dt*12));
   const breath=Math.sin(time*2.1)*.006*(1-strideBlend);
   const bounce=Math.sin(phase*2)*.014*strideBlend+breath;
   body.position.y=bounce;head.position.y=.59+bounce;
   head.rotation.x=guard?-.07:Math.sin(time*.8)*.035;
   head.rotation.y=guard?0:Math.sin(time*.6)*.05;
-  legs.forEach((leg,i)=>{leg.rotation.x=Math.sin(phase+[0,Math.PI,Math.PI,0][i])*.49*strideBlend});
+  legs.forEach((leg,i)=>{
+   const cycle=phase+[0,Math.PI,Math.PI,0][i], swing=Math.sin(cycle);
+   leg.rotation.x=swing*.78*strideBlend;
+   leg.position.y=leg.userData.restY+Math.max(0,Math.cos(cycle))*.073*strideBlend;
+  });
   ears.forEach((ear,i)=>{ear.rotation.z=(i?1:-1)*(.12+Math.sin(phase*2+i)*.05*strideBlend)});
   tail.rotation.y=Math.sin(time*(guard?11:6))*(guard ? .22 : .53);
   tail.rotation.x=-.10+Math.sin(time*3)*.045;
@@ -77,7 +81,7 @@ export function createCompanionDog(scene,state={}){
  let sleepPath=null,sleepStage='',chairTime=0;
  function sleepPose(dt,stage,map=(x,z)=>({x,z})){root.visible=true;heart.visible=false;mode='sleeping';if(sleepStage!==stage){sleepStage=stage;if(stage==='settle'){chairTime=0;sleepPath=findDogPath(root.position,map(-3.8,2.05),lastBlocked)}if(stage==='wake')chairTime=0}
  if(stage==='settle'&&sleepPath?.length){const p=sleepPath[0],dx=p.x-root.position.x,dz=p.z-root.position.z,d=Math.hypot(dx,dz),step=Math.min(d,dt*3.4);if(d>.01){root.position.x+=dx/d*step;root.position.z+=dz/d*step;root.rotation.y=Math.atan2(dx,dz)}phase+=step*11;legs.forEach((leg,i)=>leg.rotation.x=Math.sin(phase+i*Math.PI)*.4);if(d<.12)sleepPath.shift();return}
- chairTime=Math.min(1,chairTime+dt*2);if(stage==='wake'){const p=map(-3.8,1.1+chairTime*1.1);root.position.set(p.x,.65*(1-chairTime),p.z);avatar.rotation.z=(1-chairTime)*Math.PI/2;legs.forEach(l=>l.rotation.x=0);body.position.y=0;head.rotation.x=0;return}
+ chairTime=Math.min(1,chairTime+dt*2);if(stage==='wake'){const p=map(-3.8,1.1+chairTime*1.1);root.position.set(p.x,.65*(1-chairTime),p.z);avatar.rotation.z=(1-chairTime)*Math.PI/2;legs.forEach(l=>{l.rotation.x=0;l.position.y=l.userData.restY});body.position.y=0;head.rotation.x=0;return}
  const p=map(-3.77,1.20);root.position.lerp(new T.Vector3(p.x,.83,p.z),1-Math.exp(-dt*5));root.rotation.y=.10+(p.angle||0);avatar.rotation.z=Math.PI/2;avatar.scale.setScalar(.78);body.position.y=-.05+Math.sin(performance.now()*.002)*.008;head.rotation.x=-.2;legs.forEach(l=>l.rotation.x=-.6);eyes.scale.y=.06;
  }
  function endSleep(){avatar.scale.setScalar(1);sleepPath=null;sleepStage='';avatar.rotation.z=0;body.position.y=0;head.rotation.x=0;eyes.scale.y=1;root.position.y=0;followUntil=time+7;mode='following'}

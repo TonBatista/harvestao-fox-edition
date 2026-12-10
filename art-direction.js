@@ -1,5 +1,5 @@
 import * as T from './three.module.js';
-import {miniatureTexture} from './miniature-materials.js?v=0.55.2';
+import {miniatureTexture} from './miniature-materials.js?v=0.58.8';
 
 const random=n=>{const v=Math.sin(n*127.1+34.2)*43758.5453;return v-Math.floor(v)};
 const textures=new Map(),materials=new Map();
@@ -59,7 +59,7 @@ export function cottage(x,z,w,d,color,roof){
   const mossPalette=['#829363','#9ca66b'].map(c=>artisanMaterial(c,'moss'));
   for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
    const n=row*31+col+side*173,u=(row+.5)/rows,xx=side*half*u,zz=-depth/2+(col+.5)*depth/cols+(random(n+20)-.5)*.025;
-   const moss=Math.sin(col*.76+row*.53+houseSeed)*.42+Math.cos(col*.39-row*.61+houseSeed*.4)*.35,tileMaterial=moss>.24+(side>0?.08:-.06)?mossPalette[(col+row)%2]:roofPalette[Math.floor(random(n)*roofPalette.length)];
+   const moss=Math.sin(col*.76+row*.53+houseSeed)*.42+Math.cos(col*.39-row*.61+houseSeed*.4)*.35,tileMaterial=moss>.57+(side>0?.06:-.045)?mossPalette[(col+row)%2]:roofPalette[Math.floor(random(n)*roofPalette.length)];
    const tile=add(g,roofTile,tileMaterial,xx,3.69-rise*u+.06+(random(n+10)-.5)*.032,zz,length/rows*1.16,.075,depth/cols-.012);tile.rotation.z=-side*(angle+.045)+(random(n+9)-.5)*.02;tile.rotation.x=(random(n+14)-.5)*.025;
   }
   for(const sz of [-1,1]){const fascia=block(g,'#795b3c',side*half/2,3.1,sz*(depth/2+.025),length+.08,.14,.11);fascia.rotation.z=-side*angle}
