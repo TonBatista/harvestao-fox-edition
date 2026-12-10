@@ -23,10 +23,13 @@ test('wrists, face, boots and torso go on distinct joints without binding thigh 
  assert.equal(at(.19,.79,-.23),0);
  assert.equal(at(.36,.55,.125),11);
 });
-test('saved avatar options still select the prior rig without losing state',()=>{
+test('saved customization keeps the approved model unless classic is explicitly selected',()=>{
  const profile={...DEFAULT_PROFILE,playerName:'Ton',farmName:'Teste'};
  assert.ok(isOriginalFarmerProfile(profile));
- for(const alt of [{hat:'straw'},{sex:'female'},{shirtColor:'#a0b0c0'},{outfit:'winter'}])assert.equal(isOriginalFarmerProfile({...profile,...alt}),false);
+ for(const alt of [{hat:'straw'},{shirtColor:'#a0b0c0'},{outfit:'winter'}])assert.equal(isOriginalFarmerProfile({...profile,...alt}),true);
+ assert.equal(isOriginalFarmerProfile({...profile,sex:'female'}),false);
+ assert.equal(isOriginalFarmerProfile({...profile,avatarModel:'classic'}),false);
+ assert.equal(isOriginalFarmerProfile({...profile,sex:'female',avatarModel:'approved'}),true);
  const farmer=new T.Group(),body=new T.Group();farmer.add(body);
  const prior=new T.Mesh(new T.BoxGeometry(),new T.MeshBasicMaterial());body.add(prior);
  const motion={farmer,body,head:new T.Group(),arms:[new T.Group(),new T.Group()],legs:[new T.Group(),new T.Group()],knees:[new T.Group(),new T.Group()],feet:[new T.Group(),new T.Group()],appearance:profile,setAppearance:p=>p};
@@ -34,6 +37,6 @@ test('saved avatar options still select the prior rig without losing state',()=>
  const group=farmer.getObjectByName('fazendeiro-modelo-fbx-do-ton'),mesh=group.getObjectByName('Malha enviada pelo Ton');
  assert.equal(prior.visible,false);assert.equal(group.visible,true);
  motion.legs[0].rotation.x=.5;imported.syncTonPose();assert.equal(mesh.skeleton.bones[4].rotation.x,.5);
- assert.equal(imported.setAppearance({...profile,hat:'straw'}).hat,'straw');assert.equal(prior.visible,true);assert.equal(group.visible,false);
+ assert.equal(imported.setAppearance({...profile,hat:'straw',avatarModel:'classic'}).hat,'straw');assert.equal(prior.visible,true);assert.equal(group.visible,false);
  imported.setAppearance(profile);assert.equal(group.visible,true);assert.equal(prior.visible,false);
 });

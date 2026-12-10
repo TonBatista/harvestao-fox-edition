@@ -1,14 +1,13 @@
 import * as T from '../three.module.js';
 import source from './mesh.js?v=ton-fbx-1';
-import {DEFAULT_PROFILE} from '../profile-rules.js?v=0.47';
+import {farmerAvatarModel} from '../profile-rules.js?v=0.58.9';
 
 const read=(x,t)=>new t(Uint8Array.from(atob(x),c=>c.charCodeAt(0)).buffer);
 export {makeTonWeights,REST} from './weights.js?v=2';
 import {REST,surfaceTonWeights} from './weights.js?v=2';
 
 export function isOriginalFarmerProfile(profile={}){
- return profile.sex!=='female'&&['hat','outfit','hairColor','shirtColor','clothesColor'].every(k=>
-  profile[k]==null||String(profile[k]).toLowerCase()===DEFAULT_PROFILE[k]);
+ return farmerAvatarModel(profile)==='approved';
 }
 export function makeTonGeometry(){
  const g=new T.BufferGeometry(),arr=read(source.xyz,Float32Array),triangles=read(source.idx,Uint16Array),{indices,weights}=surfaceTonWeights(arr,triangles);
