@@ -1,6 +1,7 @@
 import * as T from '../three.module.js';
 import {REST} from './weights.js?v=3';
-import {tailoredWardrobe} from './tailored-pattern.js?v=2';
+import {tailoredWardrobe} from './tailored-pattern.js?v=3';
+import {nativeSleeveCage} from './native-sleeve.js?v=1';
 import {braidGroom} from './braided-groom.js?v=3';
 import {nativeHeadSeams} from './native-head-seams.js?v=1';
 const headSeams=Uint8Array.from(atob(nativeHeadSeams),x=>x.charCodeAt(0));
@@ -125,9 +126,9 @@ function tintedBase(original){
  material.customProgramCacheKey=()=>original.customProgramCacheKey()+'-wardrobe-tint-r1';
  material.onBeforeCompile=(shader,renderer)=>{
   original.onBeforeCompile.call(original,shader,renderer);Object.assign(shader.uniforms,colors);
-  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vFoxBind;varying float vFoxCapMask;attribute vec3 foxNativeBind;attribute float foxOldCap;').replace('#include <begin_vertex>','#include <begin_vertex>\nvFoxBind=foxNativeBind;vFoxCapMask=foxOldCap;');
+  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vFoxBind;varying float vFoxCapMask;varying vec2 vArmCloth;attribute vec3 foxNativeBind;attribute float foxOldCap;attribute vec2 foxNativeSleeve;').replace('#include <begin_vertex>','#include <begin_vertex>\nvFoxBind=foxNativeBind;vFoxCapMask=foxOldCap;vArmCloth=foxNativeSleeve;');
   shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>
- varying vec3 vFoxBind;varying float vFoxCapMask;
+ varying vec3 vFoxBind;varying float vFoxCapMask;varying vec2 vArmCloth;
  uniform vec3 vFoxHair,vFoxTop,vFoxClothes;uniform vec4 foxWardrobeModes;uniform float foxHideTrousers,foxWinter;
  `).replace('#include <color_fragment>',`#include <color_fragment>
  vec3 foxPaint=diffuseColor.rgb;vec3 pFox=vFoxBind;
@@ -140,8 +141,13 @@ function tintedBase(original){
  diffuseColor.rgb=mix(foxPaint,vFoxHair*(.44+1.65*foxLight),max(foxHair*foxWardrobeModes.x,foxCap));
  diffuseColor.rgb=mix(diffuseColor.rgb,vFoxTop*(.48+.65*foxLight),foxShirt*foxWardrobeModes.y);
  diffuseColor.rgb=mix(diffuseColor.rgb,vFoxClothes*(.58+1.4*foxLight),max(foxPants,foxBib)*foxWardrobeModes.z);
- float foxCoatMask=smoothstep(.216,.281,abs(pFox.x))*smoothstep(.653,.699,pFox.y)*(1.0-smoothstep(.987,1.024,pFox.y))*smoothstep(.188,.537,foxLight);
- diffuseColor.rgb=mix(diffuseColor.rgb,vFoxClothes*(.70+.64*foxLight),foxWinter*foxCoatMask);
+ float sleeve=smoothstep(.055,.68,vArmCloth.x)*foxWinter;
+ float yarn=sin(pFox.y*420.0+14.0*pFox.z)*sin(pFox.x*365.0+pFox.z*290.0);
+ float yarnEdge=1.0-smoothstep(.004,.018,max(fwidth(pFox.x),fwidth(pFox.y)));
+ float clothForm=.565+.28*foxLight+.034*yarn*yarnEdge+.037*sin(28.0*pFox.y-13.0*pFox.z);
+ float cuff=foxWinter*smoothstep(.13,.63,vArmCloth.y);
+ diffuseColor.rgb=mix(diffuseColor.rgb,vFoxClothes*clothForm,sleeve);
+ diffuseColor.rgb=mix(diffuseColor.rgb,vFoxClothes*(.665+.37*foxLight),cuff);
  // The dress has fitted stockings underneath the skirt. Preserve even the
  // occluded lower legs, so no open gap can appear during boots/hem flex.
  float foxStocking=foxHideTrousers*smoothstep(.153,.227,pFox.y)*(1.0-smoothstep(.523,.573,pFox.y))*(1.0-smoothstep(.293,.312,abs(pFox.x)));
@@ -153,8 +159,9 @@ function tintedBase(original){
 /** All wardrobe variants keep the approved base weights and pose setup. */
 export function installTonWardrobe(group,mesh,headBone){
  const source=mesh.geometry,original=source.attributes.position;
- const geometry=source.clone(),mask=Float32Array.from({length:original.count},(_,i)=>headSeams[2*i]/255);
- geometry.setAttribute('foxNativeBind',original);geometry.setAttribute('foxOldCap',new T.Float32BufferAttribute(mask,1));mesh.geometry=geometry;
+ const sleeveCage=nativeSleeveCage(source),nativeHeadMask=original.count*2===headSeams.length?headSeams:null;
+ const geometry=source.clone(),mask=Float32Array.from({length:original.count},(_,i)=>(nativeHeadMask?.[2*i]||0)/255);
+ geometry.setAttribute('foxNativeBind',original);geometry.setAttribute('foxNativeSleeve',sleeveCage.attribute);geometry.setAttribute('foxOldCap',new T.Float32BufferAttribute(mask,1));mesh.geometry=geometry;
  const p=geometry.attributes.position,{material,colors}=tintedBase(mesh.material);mesh.material=material;
  const fit=tailoredWardrobe(group,mesh),headAnchor=new T.Group();headAnchor.name='fox-vestuario-cabeca';headAnchor.position.set(-REST.head[0],-REST.head[1],-REST.head[2]);headBone.add(headAnchor);
  const h=headArt(headAnchor);let signature='';
@@ -170,7 +177,7 @@ export function installTonWardrobe(group,mesh,headBone){
     x*=1-waist*.13-neck*.105-jaw*.10+face*.018;z+=face*sm(z,.16,.28)*.008-jaw*sm(z,.16,.30)*.017;
    }
    if(remodel){
-    const cap=mask[i], oldHair= headSeams[2*i+1]/255;
+    const cap=mask[i], oldHair=(nativeHeadMask?.[2*i+1]||0)/255;
     x*=1-cap*.30-oldHair*.065; y=mix(y,1.429+(y-1.429)*.61,cap);
     z=mix(z,.069+(z-.069)*.53,cap);
     z=mix(z,.063+(z-.063)*.73,oldHair*.89);
@@ -183,11 +190,11 @@ export function installTonWardrobe(group,mesh,headBone){
     // Give the layered cloth depth: bring the integrated seams, bib and
     // shirt sleeves just inside the replacement fabric. No change to boots,
     // fingers, backpack or face; the original rig keeps the same positions.
-    const body=sm(y,.43,.64)*(1-sm(y,.985,1.077))*(1-sm(Math.abs(x),.254,.332));
+    const body=sm(y,.43,.64)*(1-sm(y,.985,1.077))*(1-sm(Math.abs(x),.254,.332))*(1-sm(sleeveCage.attribute.getX(i),.16,.56));
     x*=1-.085*body;z-=sm(z,.12,.185)*body*.059;
-    const side=Math.sign(x), shoulder=sm(Math.abs(x),.20,.337)*(1-sm(Math.abs(x),.434,.481))*sm(y,.656,.733)*(1-sm(y,.948,.999));
-    const amount=outfit==='winter'?.45:.0, center=mix(.398,.244,sm(y,.76,.94));
-    x=mix(x,side*center,shoulder*amount);z=mix(z,.054,shoulder*amount);
+    if(outfit==='winter'){
+     x+=sleeveCage.offset[3*i];y+=sleeveCage.offset[3*i+1];z+=sleeveCage.offset[3*i+2];
+    }
    }
    p.setXYZ(i,x,y,z);
   }

@@ -1,7 +1,7 @@
 import * as T from '../three.module.js';
 import source from './mesh.js?v=ton-fbx-1';
 import {farmerAvatarModel} from '../profile-rules.js?v=0.59.0';
-import {installTonWardrobe} from './wardrobe.js?v=4';
+import {installTonWardrobe} from './wardrobe.js?v=6';
 
 const read=(x,t)=>new t(Uint8Array.from(atob(x),c=>c.charCodeAt(0)).buffer);
 export {makeTonWeights,REST} from './weights.js?v=3';

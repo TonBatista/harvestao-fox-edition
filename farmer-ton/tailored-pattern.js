@@ -32,7 +32,7 @@ export function stitchedFabric(color,kind='linen'){
  return m;
 }
 const trim=(kind)=>{if(!materials.has(kind))materials.set(kind,stitchedFabric(materialPalette[kind]||kind,kind==='antiqued'?'button':kind));return materials.get(kind);};
-function sourceIntersections(source,profile,steps){
+function sourceIntersections(source,profile,steps,clearance=.012){
  // Sample the supplied sculpt itself. Exclude backpack and sleeve geometry;
  // the shell drapes just outside native cloth instead of replacing it with
  // a cylinder or leaving baked overalls buried inside a rigid primitive.
@@ -56,7 +56,7 @@ function sourceIntersections(source,profile,steps){
     if((Math.abs(q.x)>.272&&Math.abs(sin)>.60)||q.z<-.191&&c<-.27||r>ideal+.048||r<ideal*.63)continue;
     scan=Math.max(scan,r);
    }
-   const rad=clamp(mix(ideal,Math.max(ideal,scan+.012),.74),ideal,ideal+.044);
+   const rad=clamp(mix(ideal,Math.max(ideal,scan+clearance),.74),ideal,ideal+.044);
    return rad;
   });
  });
@@ -76,8 +76,8 @@ function colorFor(a,u,piece,i,j){
 function buffered(p,col,uv,indices){
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(indices);g.computeVertexNormals();return g;
 }
-function panel(source,profile,{sectors=52,fold=.0,sample=true,a0=-Math.PI,a1=Math.PI,clothOffset=0,id='body'}={}){
- const p=[],col=[],uv=[],ix=[],curves=sample?sourceIntersections(source,profile,sectors):null;
+function panel(source,profile,{sectors=52,fold=.0,sample=true,a0=-Math.PI,a1=Math.PI,clothOffset=0,id='body',clearance=.012}={}){
+ const p=[],col=[],uv=[],ix=[],curves=sample?sourceIntersections(source,profile,sectors,clearance):null;
  const arcs=[];
  for(let j=0;j<profile.length;j++){
   const [y,rx,rf,rb,cz=.018]=profile[j],progress=j/(profile.length-1),loop=[];
@@ -133,12 +133,6 @@ function skirt(x,y,z){
  r[5]=r[4]*sh;r[4]-=r[5];r[8]=r[7]*sh;r[7]-=r[8];
  return r;
 }
-function sleeveWeights(x,y,z){
- const r=rawTonWeights(x,y,z),left=x<0,arm=left?2:3,elbow=left?10:11,guide=left?14:15,shoulder=left?16:17;
- r.fill(0);const u=s(y,.651,.867),shoulderJoin=s(y,.872,1.01)*(1-s(Math.abs(x),.23,.42)),guideMix=(1-s(Math.abs(y-.789),.010,.079))*.52;
- r[0]=shoulderJoin*.42;r[shoulder]=shoulderJoin*.58;r[guide]=(1-shoulderJoin)*guideMix;
- r[arm]=u*(1-shoulderJoin)*(1-guideMix);r[elbow]=(1-u)*(1-shoulderJoin)*(1-guideMix);return r;
-}
 const SHIRT=[
  [.576,.220,.213,.148,.029],[.590,.245,.232,.152,.027],[.615,.255,.244,.169,.022],[.651,.254,.238,.167,.028],[.689,.253,.246,.171,.028],[.733,.250,.249,.181,.022],[.775,.248,.256,.186,.017],[.827,.245,.246,.187,.018],[.881,.242,.240,.187,.019],[.930,.235,.222,.173,.023],[.984,.212,.198,.156,.031],[1.019,.184,.174,.133,.032],[1.058,.144,.144,.107,.034],[1.087,.116,.125,.101,.034]];
 const COAT=[
@@ -191,9 +185,9 @@ export function tailoredWardrobe(parent,mesh) {
  const fit=(g,geo,mat,n,w)=>fitted(g,geo,mat,n,mesh.skeleton,mesh.bindMatrix,w), origin=mesh.geometry;
  const fabrics={shirt:stitchedFabric('#e8d3ae','linho cru'),winter:stitchedFabric('#4f6760','sarja pesada'),dress:stitchedFabric('#ab727d','algodão tingido'),apron:stitchedFabric('#e3ca9f','avental'),rag:stitchedFabric('#aa8867','lona cozida')};
  const [shirt,winter,dress]=['camisa-camponesa-com-pregas','casaco-de-inverno-forrado','vestido-de-campo-com-avental'].map(name=>{const g=new T.Group();g.name=name;root.add(g);return g;});
- const makeBody=(g,name,material,p,f)=>fit(g,panel(origin,p,{fold:f,id:name}).geometry,material,name,torso);
+ const makeBody=(g,name,material,p,f,clearance)=>fit(g,panel(origin,p,{fold:f,id:name,clearance}).geometry,material,name,torso);
  makeBody(shirt,'camisa-corpo-e-barra',fabrics.shirt,SHIRT,.009);
- makeBody(winter,'casaco-quadril-e-capuz',fabrics.winter,COAT,.011);
+ makeBody(winter,'casaco-quadril-e-capuz',fabrics.winter,COAT.map(([y,x,f,b,z])=>[y,x*(.968+.013*s(y,.69,.92)),f*.955,b*.974,z]),.007,.007);
  makeBody(dress,'vestido-fitted-bodice',fabrics.dress,BODICE,.006);
  const skirtArt=panel(origin,HEM,{fold:.024,sample:false,id:'saia'});
  fit(dress,skirtArt.geometry,fabrics.dress,'saia-com-gomos',skirt);
@@ -207,17 +201,8 @@ export function tailoredWardrobe(parent,mesh) {
  fit(dress,pipe([[.040,.671,.280],[.016,.629,.29],[.029,.58,.290]],t=>.013-t*.004,.007),fabrics.apron,'fita-solta-na-cintura',skirt);
  collar(shirt,fit,'shirt');collar(winter,fit,'winter');collar(dress,fit,'dress');
  entries(shirt,fit,SHIRT,fabrics,'shirt');entries(winter,fit,COAT,fabrics,'winter');entries(dress,fit,BODICE,fabrics,'dress');
- for(const [g,mat,long,name] of [[winter,fabrics.winter,true,'sarja']]){
-  for(const side of [-1,1]){
-   const loc=path=>path.map(([x,y,z])=>[x*side,y,z]);
-   const points=loc([[.191,1.012,.051],[.247,.947,.042],[.289,.887,.052],[.342,.829,.066],[.378,.786,.079],...(long?[[.417,.741,.078],[.461,.688,.099],[.489,.655,.112]]:[[.402,.762,.083]])]);
-   const r=t=>mix(.112,.083,t)*(.98+.049*Math.sin(t*16)+.026*Math.sin(t*29));
-   // Cuff ends overlap the baked shirt half a centimeter. The shaped sleeve
-   // is skinned across the elbow; it meets the torso inside a single saddle.
-   fit(g,pipe(points,r,t=>r(t)*.90,{segments:30,sides:16,crease:.035}),mat,'manga-esculpida-'+name+'-'+side,sleeveWeights);
-
-  }
- }
+ // The long sleeves are now part of the same topology and skin weights as
+ // the arms; separate tubes cannot keep the shoulder/cuff attached in a pose.
  // Accessories share the garment's joints, including the shoulder seam of the satchel.
  const accessories=['bandana','pendant','satchel'].map(id=>{const g=new T.Group();g.name='acessorio-'+id;root.add(g);return g;});
  const [bandana,pendant,satchel]=accessories;
