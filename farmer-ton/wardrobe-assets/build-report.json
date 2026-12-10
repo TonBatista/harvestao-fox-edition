@@ -1,0 +1,260 @@
+{
+  "summer-female": {
+    "trianglesSource": 33372,
+    "triangles": 8872,
+    "vertices": 4582,
+    "bytes": 181904,
+    "groups": [
+      {
+        "role": "fixed",
+        "start": 0,
+        "count": 15786
+      },
+      {
+        "role": "cloth",
+        "start": 15786,
+        "count": 3966
+      },
+      {
+        "role": "shirt",
+        "start": 19752,
+        "count": 3150
+      },
+      {
+        "role": "hat",
+        "start": 22902,
+        "count": 3714
+      }
+    ]
+  },
+  "summer-male": {
+    "trianglesSource": 32664,
+    "triangles": 9756,
+    "vertices": 5054,
+    "bytes": 200424,
+    "groups": [
+      {
+        "role": "fixed",
+        "start": 0,
+        "count": 17034
+      },
+      {
+        "role": "cloth",
+        "start": 17034,
+        "count": 3966
+      },
+      {
+        "role": "shirt",
+        "start": 21000,
+        "count": 4110
+      },
+      {
+        "role": "hat",
+        "start": 25110,
+        "count": 4158
+      }
+    ]
+  },
+  "winter-female": {
+    "trianglesSource": 46852,
+    "triangles": 15014,
+    "vertices": 7809,
+    "bytes": 309068,
+    "groups": [
+      {
+        "role": "fixed",
+        "start": 0,
+        "count": 16662
+      },
+      {
+        "role": "cloth",
+        "start": 16662,
+        "count": 9822
+      },
+      {
+        "role": "hat",
+        "start": 26484,
+        "count": 18558
+      }
+    ]
+  },
+  "winter-male": {
+    "trianglesSource": 31820,
+    "triangles": 8904,
+    "vertices": 4602,
+    "bytes": 182612,
+    "groups": [
+      {
+        "role": "fixed",
+        "start": 0,
+        "count": 17472
+      },
+      {
+        "role": "cloth",
+        "start": 17472,
+        "count": 6480
+      },
+      {
+        "role": "hat",
+        "start": 23952,
+        "count": 2760
+      }
+    ]
+  },
+  "rain-female": {
+    "trianglesSource": 29984,
+    "triangles": 8006,
+    "vertices": 4121,
+    "bytes": 163756,
+    "groups": [
+      {
+        "role": "fixed",
+        "start": 0,
+        "count": 11016
+      },
+      {
+        "role": "cloth",
+        "start": 11016,
+        "count": 9486
+      },
+      {
+        "role": "hat",
+        "start": 20502,
+        "count": 3516
+      }
+    ]
+  },
+  "rain-male": {
+    "trianglesSource": 32160,
+    "triangles": 7932,
+    "vertices": 4152,
+    "bytes": 164180,
+    "groups": [
+      {
+        "role": "fixed",
+        "start": 0,
+        "count": 9852
+      },
+      {
+        "role": "cloth",
+        "start": 9852,
+        "count": 10428
+      },
+      {
+        "role": "hat",
+        "start": 20280,
+        "count": 3516
+      }
+    ]
+  },
+  "camping-female": {
+    "trianglesSource": 31525,
+    "triangles": 10763,
+    "vertices": 5590,
+    "bytes": 221430,
+    "groups": [
+      {
+        "role": "fixed",
+        "start": 0,
+        "count": 20091
+      },
+      {
+        "role": "cloth",
+        "start": 20091,
+        "count": 9540
+      },
+      {
+        "role": "hat",
+        "start": 29631,
+        "count": 2658
+      }
+    ]
+  },
+  "camping-male": {
+    "trianglesSource": 27844,
+    "triangles": 10304,
+    "vertices": 5358,
+    "bytes": 212180,
+    "groups": [
+      {
+        "role": "fixed",
+        "start": 0,
+        "count": 19002
+      },
+      {
+        "role": "cloth",
+        "start": 19002,
+        "count": 9252
+      },
+      {
+        "role": "hat",
+        "start": 28254,
+        "count": 2658
+      }
+    ]
+  },
+  "head-female-bare": {
+    "trianglesSource": 79710,
+    "triangles": 14017,
+    "vertices": 7853,
+    "bytes": 304274,
+    "groups": [
+      {
+        "role": "fixed",
+        "start": 0,
+        "count": 10818
+      },
+      {
+        "role": "hair",
+        "start": 10818,
+        "count": 31233
+      }
+    ]
+  },
+  "head-female-cap": {
+    "trianglesSource": 107080,
+    "triangles": 15733,
+    "vertices": 8693,
+    "bytes": 338090,
+    "groups": [
+      {
+        "role": "fixed",
+        "start": 0,
+        "count": 18840
+      },
+      {
+        "role": "hair",
+        "start": 18840,
+        "count": 28359
+      }
+    ]
+  },
+  "head-male-bare": {
+    "trianglesSource": 3402,
+    "triangles": 3402,
+    "vertices": 2672,
+    "bytes": 116996,
+    "groups": [
+      {
+        "role": "fixed",
+        "start": 0,
+        "count": 3648
+      },
+      {
+        "role": "hair",
+        "start": 3648,
+        "count": 3264
+      },
+      {
+        "role": "atlas-fixed",
+        "start": 6912,
+        "count": 2697
+      },
+      {
+        "role": "atlas-hair",
+        "start": 9609,
+        "count": 597
+      }
+    ]
+  }
+}

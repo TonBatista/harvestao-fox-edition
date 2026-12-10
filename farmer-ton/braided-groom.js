@@ -124,9 +124,12 @@ export function braidGroom(anchor){
   mesh(g,'ponta-esculpida',sculptedLock(end,{radius:.020,flat:.78,length:24,paint:.91}),matHair);
  }
  root.userData.setBraidsColor=color=>{matHair.color.set(color);rendererColors.copy(matHair.color).multiplyScalar(.71).lerp(hairColor,.04);matUnder.color.copy(rendererColors);};
- root.userData.poseBraids=({time=0,motion=0,gait=0,seated=false}={})=>{
-  for(const g of sideRigs){const s=g.userData.restSign;g.rotation.x=.028*Math.sin(time*2.3+s*.32)+(.065*motion+.022*(seated?1:0))*Math.sin(gait+.4+s*.52);
-   g.rotation.z=s*(.028*Math.sin(time*1.81)+motion*.043*Math.cos(gait+s*.8));}
+ root.userData.poseBraids=({secondary}={})=>{
+  if(!secondary)return;
+  for(let i=0;i<sideRigs.length;i++){
+   const u=secondary.hair[i*2],tip=secondary.hair[i*2+1];
+   sideRigs[i].rotation.set(u.x+.34*tip.x,u.y+.30*tip.y,u.z+.33*tip.z);
+  }
  };
  return root;
 }

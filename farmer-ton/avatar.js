@@ -1,12 +1,15 @@
 import * as T from '../three.module.js';
 import source from './mesh.js?v=ton-fbx-1';
 import {farmerAvatarModel} from '../profile-rules.js?v=0.59.0';
-import {installTonWardrobe} from './wardrobe.js?v=7';
-import {installOriginalFemale} from './female-sculpt.js?v=1';
+import {installTonWardrobe} from './wardrobe.js?v=0600-groom';
+import {installOriginalFemale} from './female-sculpt.js?v=2-motion';
+import {installConceptWardrobe} from './concept-wardrobe.js?v=0601';
 
 const read=(x,t)=>new t(Uint8Array.from(atob(x),c=>c.charCodeAt(0)).buffer);
 export {makeTonWeights,REST} from './weights.js?v=3';
 import {REST,surfaceTonWeights} from './weights.js?v=3';
+import {createAvatarMotion,applyHairMotion,HAIR_BONE_REST} from './avatar-motion.js?v=0601';
+export {HAIR_BONE_REST} from './avatar-motion.js?v=0601';
 
 export function isOriginalFarmerProfile(profile={}){
  return farmerAvatarModel(profile)==='approved';
@@ -22,7 +25,7 @@ let assets;
 export function loadTonFarmer(){
  if(!assets)assets=(async()=>{
   const loader=new T.TextureLoader();
-  const [map,normalMap]=await Promise.all(['albedo.webp','normal.webp'].map(i=>loader.loadAsync(new URL(i+'?v=ton-opt-2',import.meta.url).href)));
+  const [map,normalMap]=await Promise.all(['albedo.webp','normal-mobile.webp'].map(i=>loader.loadAsync(new URL(i+'?v=ton-opt-3',import.meta.url).href)));
   map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;normalMap.anisotropy=4;
   const material=new T.MeshStandardMaterial({map,normalMap,normalScale:new T.Vector2(.35,.35),roughness:.88,metalness:0});
   // The supplied atlas already includes soft shadow detail. Let the material
@@ -41,7 +44,26 @@ export function loadTonFarmer(){
  })().catch(e=>{console.warn('Modelo alternativo usado: o modelo original não pôde ser carregado.',e.message);return null;});
  return assets;
 }
-export function installTonFarmer(legacy,data,initialProfile=legacy.appearance){
+const avatarSlices=new WeakMap();
+function avatarPiece(geometry,region){
+ let slices=avatarSlices.get(geometry);
+ if(!slices){slices={};avatarSlices.set(geometry,slices);}
+ if(slices[region])return slices[region];
+ const indices=geometry.index?.array;
+ if(!indices)return geometry;
+ const positions=geometry.getAttribute('position'),y=1.103,indicesOut=[];
+ for(let n=0;n<indices.length;n+=3){
+  const u=indices[n],v=indices[n+1],w=indices[n+2];
+  const above=(positions.getY(u)+positions.getY(v)+positions.getY(w))/3>=y;
+  if(above===(region==='top'))indicesOut.push(u,v,w);
+ }
+ const g=new T.BufferGeometry();
+ for(const [key,attr] of Object.entries(geometry.attributes))g.setAttribute(key,attr);
+ g.setIndex(indicesOut);
+ g.boundingBox=geometry.boundingBox;g.boundingSphere=geometry.boundingSphere;
+ return slices[region]=g;
+}
+export function installTonFarmer(legacy,data,initialProfile=legacy.appearance,onVisualChange=()=>{}){
  if(!data)return legacy;
  const old=legacy.setAppearance,group=new T.Group();group.name='fazendeiro-modelo-fbx-do-ton';
  const originalArt=[];
@@ -62,37 +84,68 @@ export function installTonFarmer(legacy,data,initialProfile=legacy.appearance){
   const knee=make('Joelho '+dir,hip,dir*.001,-REST.thigh,REST.kneeShift),foot=make('Pé '+dir,knee,dir*.003,-REST.shin,REST.ankleShift);legs.push(hip);knees.push(knee);feet.push(foot);kneeSupports.push(make('Apoio do joelho '+dir,hip,dir*.001,-REST.thigh,REST.kneeShift));
  }
  const skinned=new T.SkinnedMesh(data.geometry,data.material);skinned.name='Malha enviada pelo Ton';skinned.castShadow=true;skinned.receiveShadow=false;skinned.frustumCulled=false;group.add(skinned);
- const skeleton=new T.Skeleton([root,h,...arms,legs[0],knees[0],feet[0],legs[1],knees[1],feet[1],...elbows,...kneeSupports,...elbowSupports,...shoulderSupports,...hands,...fingers,...thumbs]);
+ const hairBones=[];
+ for(const joint of HAIR_BONE_REST){
+  const rest=joint.parent===1?REST.head:HAIR_BONE_REST[joint.parent-24].position;
+  const parent=joint.parent===1?h:hairBones[joint.parent-24];
+  hairBones.push(make(joint.name,parent,joint.position[0]-rest[0],joint.position[1]-rest[1],joint.position[2]-rest[2]));
+ }
+ const skeleton=new T.Skeleton([root,h,...arms,legs[0],knees[0],feet[0],legs[1],knees[1],feet[1],...elbows,...kneeSupports,...elbowSupports,...shoulderSupports,...hands,...fingers,...thumbs,...hairBones]);
  group.updateWorldMatrix(true,true);skinned.bind(skeleton);
  const sculpt=installOriginalFemale(group,h,skeleton,skinned.bindMatrix);
  const updateWardrobe=installTonWardrobe(group,skinned,h);
- let enabled=false;
+ const nativeGeometry=skinned.geometry,femaleGeometry=sculpt.mesh.geometry;
+ let enabled=false,female=false;
+ const concept=installConceptWardrobe(group,skeleton,skinned.bindMatrix,{atlas:data.material.map,onReady:({outfit,head,matchingHat})=>{
+  if(!enabled)return;
+  skinned.geometry=outfit&&!head?avatarPiece(nativeGeometry,'top'):nativeGeometry;
+  skinned.visible=!female&&(!outfit||!head);
+  sculpt.mesh.geometry=outfit&&!head?avatarPiece(femaleGeometry,'top'):!outfit&&head?avatarPiece(femaleGeometry,'bottom'):femaleGeometry;
+  sculpt.mesh.visible=female&&(!outfit||!head);
+  sculpt.headAnchor.visible=female&&!head;
+  updateWardrobe.setConceptReplacement({head,matchingHat});
+  onVisualChange();
+ }});
  const visibility=new Map(originalArt.map(x=>[x,x.visible]));
  function setAppearance(profile={}){
   enabled=isOriginalFarmerProfile(profile);group.visible=enabled;
   legacy.farmer.userData.tonModelActive=enabled;
   for(const mesh of originalArt)mesh.visible=visibility.get(mesh);
   const result=old(profile);
-  const female=enabled&&profile.sex==='female';
+  female=enabled&&profile.sex==='female';
   skinned.visible=!female;sculpt.apply(profile,female);
   if(enabled){for(const mesh of originalArt)mesh.visible=false;updateWardrobe(profile,female);}
+  concept.apply(profile,enabled);
   return result;
  }
- const grip=new T.Vector3();
- function syncTonPose(holding=false,tool=null,{time=0,motion=0,gait=0,seated=false,carrying=false,action=0}={}){
-  sculpt.pose({time,motion,gait});
+ const grip=new T.Vector3(),anim=createAvatarMotion(),groomInput={time:0,motion:0,gait:0,seated:false,secondary:null};
+ function syncTonPose(holding=false,tool=null,pose={}){
+  const {time=0,motion=0,gait=0,seated=false,carrying=false,action=0}=pose;
   if(tool)tool.position.set(0,0,0);
   if(!enabled)return;
-  updateWardrobe.pose({time,motion,gait,seated});
+  const secondary=anim.update(pose);
+  group.scale.set(secondary.scaleX,secondary.scaleY,secondary.scaleZ);
+  group.position.x=secondary.hipSway;
+  // Kept as lightweight inspection channels for the preview and QA.
+  group.userData.motionChannels=secondary;
+  applyHairMotion(hairBones,secondary);
+  groomInput.time=time;groomInput.motion=motion;groomInput.gait=gait;groomInput.seated=seated;groomInput.secondary=secondary;
+  sculpt.pose(groomInput);updateWardrobe.pose(groomInput);
   h.rotation.copy(legacy.head.rotation);
+  h.rotation.x+=secondary.headPitch;h.rotation.z+=secondary.headRoll;
   for(let i=0;i<2;i++){
    const src=legacy.arms[i].rotation,dir=i===0?-1:1;
-   const flex=.11+Math.max(0,-src.x)*.20+Math.max(0,src.x)*.10;
+   const gesture=secondary.arm[i], free=(i===1&&holding)?.23:1;
+   const flex=.11+Math.max(0,-src.x)*.20+Math.max(0,src.x)*.10+gesture.flex*free;
+   const q=gesture.shoulder;
+   arms[i].position.set(REST.shoulder[0]*dir+q.x*free,REST.shoulder[1]+q.y*free,REST.shoulder[2]+q.z*free);
+   shoulderSupports[i].position.set(REST.shoulder[0]*dir+q.x*.51*free,REST.shoulder[1]+q.y*.51*free,REST.shoulder[2]+q.z*.51*free);
    arms[i].rotation.copy(src);
-   arms[i].rotation.x+=flex*.27; // distribute the swing over shoulder and elbow
-   arms[i].rotation.z-=dir*(holding?.50:.47);
+   arms[i].rotation.x+=(gesture.swing+gesture.flex*.35)*free+dir*secondary.armFollow*.22+flex*.12;
+   arms[i].rotation.y+=gesture.yaw*free;
+   arms[i].rotation.z+=gesture.roll*free-dir*(holding?.50:.47);
    shoulderSupports[i].rotation.set(arms[i].rotation.x*.51,arms[i].rotation.y*.51,arms[i].rotation.z*.51);
-   elbows[i].rotation.set(-flex,0,-dir*(holding?.085:.046));elbowSupports[i].rotation.copy(elbows[i].rotation);elbowSupports[i].rotation.x*=.5;elbowSupports[i].rotation.z*=.5;
+   elbows[i].rotation.set(-flex,gesture.yaw*free*.30,-dir*(holding?.085:.046)+gesture.roll*free*.20);elbowSupports[i].rotation.copy(elbows[i].rotation);elbowSupports[i].rotation.x*=.5;elbowSupports[i].rotation.z*=.5;
    const wristSwing=Math.sin(gait+i*Math.PI-.56),rest=Math.sin(time*1.9+i*1.8)*(1-motion);
    hands[i].rotation.set(seated?-.14+rest*.045:holding?-.07-action*.12+wristSwing*.07*motion:rest*.07+wristSwing*.23*motion,dir*(holding?.035:rest*.036+wristSwing*.092*motion),dir*(holding?.065:.07+wristSwing*.08*motion));
    // Curl inside the palm when gripping, and keep a slower independent,
