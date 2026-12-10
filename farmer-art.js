@@ -1,4 +1,4 @@
-import {registerReferenceHero} from './avatar-reference.js?v=0.58.6';
+import {registerReferenceHero} from './avatar-reference.js?v=0.58.7';
 import * as T from './three.module.js';
 import {miniatureTexture} from './miniature-materials.js?v=0.55.2';
 

@@ -1,21 +1,23 @@
+import {makeCartoonLivestock} from './approved-yard-assets/horse-rig.js?v=1';
 import {pastureModel} from './pasture-models.js?v=0.58.6';
 import {solveHorseCart,cartSamples,cartWorldPose} from './horse-cart-physics.js?v=0.50';
 import * as T from './three.module.js';
 import {economyState} from './rural-economy.js?v=0.56.0';
 import {terrainHeight} from './valley-terrain.js?v=0.55.2';
-export function horseModel(){const root=new T.Group(),rig=pastureModel('horse'),horse=rig.root,cart=new T.Group(),legs=rig.legs,wheels=[],mats=new Map(),sphere=new T.SphereGeometry(1,12,8),box=new T.BoxGeometry(1,1,1),cyl=new T.CylinderGeometry(1,1,1,12);root.add(horse,cart);
+export const OWNED_HORSE_SCALE=.70;
+export function horseModel(scale=1){const root=new T.Group(),rig=scale===1?pastureModel('horse'):makeCartoonLivestock('horse'),horse=rig.root,cart=new T.Group(),legs=rig.legs,wheels=[],mats=new Map(),sphere=new T.SphereGeometry(1,12,8),box=new T.BoxGeometry(1,1,1),cyl=new T.CylinderGeometry(1,1,1,12);root.add(horse,cart);horse.scale.multiplyScalar(scale);
  function part(p,g,c,x,y,z,sx,sy,sz){let m=mats.get(c);if(!m){m=new T.MeshStandardMaterial({color:c,roughness:.85});mats.set(c,m)}const o=new T.Mesh(g,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=o.receiveShadow=true;p.add(o);return o}
  const oval=(p,c,x,y,z,a,b,d)=>part(p,sphere,c,x,y,z,a,b,d),beam=(p,c,x,y,z,w,h,d)=>part(p,box,c,x,y,z,w,h,d);
- cart.position.z=-2.05;beam(cart,'#8f7654',0,.78,0,1.75,.17,2.2);for(let i=0;i<8;i++)beam(cart,i%2?'#af9066':'#b99b70',0,.90,-.93+i*.27,1.75,.06,.24);for(const s of[-1,1]){beam(cart,'#957851',s*.83,1.08,0,.11,.47,2.22);beam(cart,'#b69b70',s*.83,1.35,0,.14,.09,2.3);beam(cart,'#a68961',s*.60,.68,1.70,.08,.10,2.3);const wheelRig=new T.Group();wheelRig.position.set(s*1.02,.52,-.16);cart.add(wheelRig);const wheel=part(wheelRig,cyl,'#5e5c4a',0,0,0,.50,.16,.50);wheel.rotation.z=Math.PI/2;wheels.push(wheelRig);for(let i=0;i<8;i++){const a=i*Math.PI/4,spoke=beam(wheelRig,'#b69b70',s*.10,Math.cos(a)*.21,Math.sin(a)*.21,.04,.46,.045);spoke.rotation.x=-a}}beam(cart,'#785d45',0,.52,-.16,2.25,.12,.12);beam(cart,'#79644f',0,1.17,.52,1.36,.15,.47);beam(cart,'#ac9069',0,1.47,.29,1.36,.45,.08);
- return {root,horse,cart,wheels,animate(distance,time=0){for(let i=0;i<legs.length;i++)legs[i].rotation.x=Math.sin(time*8+(i%2)*Math.PI+(i>1?Math.PI:0))*Math.min(.55,distance*10);rig.head.rotation.x=.032*Math.sin(time*(distance?5:1.2));rig.head.rotation.y=.044*Math.sin(time*.83);horse.position.y=distance?Math.abs(Math.sin(time*8))*.035:0;for(const w of wheels)w.rotation.x+=distance/.50}};
+ cart.position.z=-2.05;beam(cart,'#8f7654',0,.78,0,1.75,.17,2.2);for(let i=0;i<8;i++)beam(cart,i%2?'#af9066':'#b99b70',0,.90,-.93+i*.27,1.75,.06,.24);for(const s of[-1,1]){beam(cart,'#957851',s*.83,1.08,0,.11,.47,2.22);beam(cart,'#b69b70',s*.83,1.35,0,.14,.09,2.3);beam(cart,'#a68961',s*.60,.68,1.70+(1-scale)*.33,.08,.10,2.3+(1-scale)*.66);const wheelRig=new T.Group();wheelRig.position.set(s*1.02,.52,-.16);cart.add(wheelRig);const wheel=part(wheelRig,cyl,'#5e5c4a',0,0,0,.50,.16,.50);wheel.rotation.z=Math.PI/2;wheels.push(wheelRig);for(let i=0;i<8;i++){const a=i*Math.PI/4,spoke=beam(wheelRig,'#b69b70',s*.10,Math.cos(a)*.21,Math.sin(a)*.21,.04,.46,.045);spoke.rotation.x=-a}}beam(cart,'#785d45',0,.52,-.16,2.25,.12,.12);beam(cart,'#79644f',0,1.17,.52,1.36,.15,.47);beam(cart,'#ac9069',0,1.47,.29,1.36,.45,.08);
+ return {root,horse,cart,wheels,animate(distance,time=0){for(let i=0;i<legs.length;i++)legs[i].rotation.x=Math.sin(time*8+(i%2)*Math.PI+(i>1?Math.PI:0))*Math.min(.55,distance*10);rig.head.rotation.x=.032*Math.sin(time*(distance?5:1.2));rig.head.rotation.y=.044*Math.sin(time*.83);horse.position.y=distance?Math.abs(Math.sin(time*8))*.035*scale:0;for(const w of wheels)w.rotation.x+=distance/.50}};
 }
 const attached=h=>h.cart===true&&h.cartAttached===true&&h.owned;
 const savedPose=h=>[h.cartPose?.x,h.cartPose?.z,h.cartPose?.angle].every(Number.isFinite);
 const horseSamples=h=>[-.26,.44,1.13,1.66].map((offset,i)=>({
- x:h.x+Math.sin(h.angle)*offset,z:h.z+Math.cos(h.angle)*offset,r:i===3?.24:.37
+ x:h.x+Math.sin(h.angle)*offset*OWNED_HORSE_SCALE,z:h.z+Math.cos(h.angle)*offset*OWNED_HORSE_SCALE,r:(i===3?.24:.37)*OWNED_HORSE_SCALE
 }));
 export function createHorseCart(scene,state,allowsStep){
- const art=horseModel();
+ const art=horseModel(OWNED_HORSE_SCALE);art.root.name='owned-horse-cart';art.horse.name='owned-horse-model';art.cart.name='owned-horse-wagon';
  scene.add(art.root,art.cart);
  let wheelPhase=0,cartTravel=0,wait=1.8,destination=null,stepClock=0;
  // Use the same footprint and solid geometry as riding. Bound collision work to 20 Hz.
@@ -43,7 +45,7 @@ export function createHorseCart(scene,state,allowsStep){
  function savePose(h,p){h.cartPose={x:p.x,z:p.z,angle:p.angle};h.cartArea=h.area}
  function colliders(area){
   const h=horseState(),p=pose(h),result=[];
-  if(h.owned&&h.area===area)result.push({x:h.x+Math.sin(h.angle)*.5,z:h.z+Math.cos(h.angle)*.5,w:.92,d:2.28,angle:h.angle});
+  if(h.owned&&h.area===area)result.push({x:h.x+Math.sin(h.angle)*.5*OWNED_HORSE_SCALE,z:h.z+Math.cos(h.angle)*.5*OWNED_HORSE_SCALE,w:.92*OWNED_HORSE_SCALE,d:2.28*OWNED_HORSE_SCALE,angle:h.angle});
   if(h.cart&&(attached(h)?h.area:parkArea(h))===area)result.push({x:p.rootX,z:p.rootZ,w:2.2,d:2.25,angle:p.angle});
   return result;
  }
@@ -110,7 +112,7 @@ export function createHorseCart(scene,state,allowsStep){
   get driverPose(){
    const h=horseState(),p=pose(h);
    return attached(h)?{x:p.rootX+Math.sin(p.angle)*.52,z:p.rootZ+Math.cos(p.angle)*.52,angle:p.angle,y:1.05}:
-    {x:h.x+Math.sin(h.angle)*.22,z:h.z+Math.cos(h.angle)*.22,angle:h.angle,y:1.55};
+    {x:h.x+Math.sin(h.angle)*.22*OWNED_HORSE_SCALE,z:h.z+Math.cos(h.angle)*.22*OWNED_HORSE_SCALE,angle:h.angle,y:1.55*OWNED_HORSE_SCALE+art.horse.position.y};
   },
   point(area){
    const h=horseState();

@@ -1,3 +1,6 @@
+import {loadTonFarmer,installTonFarmer,REST as TON_REST} from './farmer-ton/avatar.js?v=ton-rig-3';
+import {preloadPublishedPets} from './coop-yard-pets.js?v=published-hen-2';
+import {preloadReferenceHero} from './avatar-reference.js?v=0.58.7';
 import {COOP_WINDOW_X} from './coop-look.js?v=0.58.6';
 import {farmExteriorTextures,farmDaylight,coopDaylight,dressFarmReference} from './farm-lookdev.js?v=0.58.6';
 import {pickHouseBed} from './bed-interaction.js?v=0.58.0';
@@ -7,7 +10,7 @@ import {collisionField,tractorFootprint} from './vehicle-collisions.js?v=0.52.0'
 import {bedPose} from './sleep-pose.js?v=0.48';
 import {economyState} from './rural-economy.js?v=0.57.0';
 import {axeGrade,rideBonus,tractorCondition,markTractorWork,tractorEfficiency,cartEfficiency,cartCondition} from './player-skills.js?v=5';
-import {createHorseCart} from './horse-cart.js?v=0.58.6';
+import {createHorseCart} from './horse-cart.js?v=0.58.7';
 import {clearSnow} from './snow-rules.js?v=0.56.0';
 import {terrainHeight} from './valley-terrain.js?v=0.55.2';
 import {createActivityArt} from './valley-life.js?v=0.56.0';
@@ -22,9 +25,9 @@ import {createRemoteFarmer,validRemotePose} from './remote-farmer.js?v=0.58.6';
 import {vehicleAccess} from './vehicle-access.js?v=0.56.0';
 import {buildHomestead} from './region-homesteads.js?v=0.56.0';
 import {colliderContains,planAutoHop,hopPosition} from './collision-rules.js?v=0.47';
-import {createFarmPets} from './farm-pets.js?v=0.58.6';
+import {createFarmPets} from './farm-pets.js?v=0.58.7';
 import {createNightVisitors} from './night-visitors.js?v=0.58.6';
-import {createCompanionDog} from './companion-dog.js?v=0.58.6';
+import {createCompanionDog} from './companion-dog.js?v=0.58.7';
 import {createWildlifeDefense} from './companion-threats.js?v=0.47';
 import {createTractorTracks} from './tractor-tracks.js?v=0.47';
 import {createSeasonalScenery} from './seasonal-scenery.js?v=0.56.0';
@@ -80,7 +83,7 @@ function bake(group,cellSize=Infinity){
  }
  for(const {object,matrix} of preservedInstances){result.add(object);object.matrix.copy(matrix);matrix.decompose(object.position,object.quaternion,object.scale);object.matrixAutoUpdate=false;}result.updateMatrixWorld(true);result.matrixAutoUpdate=false;return result;
 }
-export async function createWorld(canvas,state){migrateCultivation(state);migrateFarmLayout(state);await loadMiniatureMaterials();const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});const maximumPixelRatio=Math.min(devicePixelRatio,matchMedia('(pointer: coarse)').matches?1.25:1.5);renderer.setPixelRatio(maximumPixelRatio);renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;let renderDirty=true,shadowElapsed=0;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;const lens=miniatureLens(renderer);
+export async function createWorld(canvas,state){migrateCultivation(state);migrateFarmLayout(state);const [,tonArt]=await Promise.all([loadMiniatureMaterials(),loadTonFarmer(),preloadPublishedPets(),preloadReferenceHero()]);const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});const maximumPixelRatio=Math.min(devicePixelRatio,matchMedia('(pointer: coarse)').matches?1.25:1.5);renderer.setPixelRatio(maximumPixelRatio);renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;let renderDirty=true,shadowElapsed=0;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;const lens=miniatureLens(renderer);
 const scene=new T.Scene();scene.background=new T.Color('#a9b798');scene.fog=new T.FogExp2('#a9b798',.012);const camera=new T.OrthographicCamera(-10,10,10,-10,.1,100);const ambient=new T.HemisphereLight('#f5f2e8','#667657',1.18);scene.add(ambient);const sun=new T.DirectionalLight('#fff3df',3.25);sun.position.set(-10,19,9);sun.castShadow=true;const shadowSize=matchMedia('(pointer: coarse)').matches?1024:2048;sun.shadow.mapSize.set(shadowSize,shadowSize);Object.assign(sun.shadow.camera,{left:-14,right:14,top:14,bottom:-14,near:1,far:65});sun.shadow.normalBias=.025;sun.shadow.bias=-.0001;sun.shadow.radius=4;sun.shadow.blurSamples=8;scene.add(sun);scene.add(sun.target);
 const coopFill=new T.SpotLight('#ffdcaa',5.9,10,Math.PI*.24,.80,1.68);
 const coopRim=new T.SpotLight('#ffd196',5.35,10,Math.PI*.25,.78,1.68);
@@ -186,7 +189,7 @@ const seasonalSkies=['#b6c6a1','#aec5ad','#c9b796','#d8e4e9'],seasonalSun=['#fff
 function seasonalMesh(object){if(object.isInstancedMesh)return !!object.material.userData.seasonSurface;for(let p=object;p&&p!==seasonalArea;p=p.parent)if(p.name==='static-art'||p.name==='forest-regions'||p.name==='meadow-regions'||p.name==='farm-destinations'||p.name==='farm-stumps'||p.name.endsWith('-static'))return true;return false}
 function setSeasonalArea(next){if(next.id==='farm')next.label=state.profile?.farmName||'Sua fazenda';seasonalScenery.updateSnowMask(state);seasonalScenery.setSeason(state.season);seasonalScenery.setIndoors(!!next.indoors);seasonalArea=next.id==='farm'?farmArt:next.root;if(!next.indoors)seasonalScenery.bind(seasonalArea,{filter:seasonalMesh});seasonalParticles.setArea({bounds:next.bounds,treePositions:next.id==='farm'?farmTrees:next.treePositions||[]});renderDirty=true}
 // Refined art uses the same joint hierarchy and animation pivots.
-const {farmer,body,head,eyes,scarf,tail,arms,legs,knees,feet,setAppearance}=createFarmer(scene,state.profile);
+const {farmer,body,head,eyes,scarf,tail,arms,legs,knees,feet,setAppearance,syncTonPose}=installTonFarmer(createFarmer(scene,state.profile),tonArt);
 const remoteFarmer=createRemoteFarmer(scene);let networkRole='solo',vehiclePermission=()=>true;
 function networkLocation(){const area=regions?.active.id||'farm';return {region:area,routeKey:area==='residentHome'?String(state.residentHomeArea||'valleyTrail')+':'+String(state.residentHome||''):area==='valleyTrail'?[state.valleyRoute?.from,state.valleyRoute?.to].sort().join(':'):null,lotId:area==='homestead'?state.homesteads?.selected||null:['house','barn'].includes(area)&&state.buildingReturn?.area==='homestead'?state.buildingReturn.lotId||null:null}}
 function setRemotePose(p){if(!validRemotePose(p))return false;const changed=remoteFarmer.set(p);if(changed)renderDirty=true;return changed}
@@ -417,7 +420,8 @@ for(let i=0;i<2;i++){const cycle=((gait/(Math.PI*2)+i*.5)%1+1)%1,stance=.62-runB
  const swing=-1+6*u*u-4*u*u*u+m*(2*u*u*u-3*u*u+u);
  const footZ=stride*(cycle<stance?1-2*stancePhase:swing)*motion;
  const lift=(cycle<stance?0:Math.sin(swingPhase*Math.PI)**2*(.10+runBlend*.07))*motion;
- const fy=-.43-bounce+lift,fz=footZ-.015,L1=.22,L2=.23,dist=Math.min(.449,Math.hypot(fy,fz));
+ const tonMesh=farmer.userData.tonModelActive,L1=tonMesh?TON_REST.thigh:.22,L2=tonMesh?TON_REST.shin:.23;
+ const fy=-(tonMesh?L1+L2-.006:.43)-bounce+lift,fz=footZ-.015,dist=Math.min(L1+L2-.001,Math.hypot(fy,fz));
  const bend=Math.acos(Math.max(-1,Math.min(1,(dist*dist-L1*L1-L2*L2)/(2*L1*L2))));
  const hip=Math.atan2(-fz,-fy)-Math.atan2(L2*Math.sin(bend),L1+L2*Math.cos(bend));
  legs[i].rotation.x=hip;knees[i].rotation.x=bend;feet[i].rotation.x=-hip-bend-body.rotation.x;
@@ -429,6 +433,7 @@ else{const keys=actionKeys;let at=keys.findIndex(k=>k[0]>=actionProgress);at=Mat
 arms[i].rotation.x=state.held?-2.3:state.carryingHay||stumpSelection?-1.12:state.tool==='camera'?Math.min(-.82,arm):arm;
  arms[i].rotation.z=(i===0?1:-1)*.06;if(hop){const tuck=Math.sin(hop.progress*Math.PI);legs[i].rotation.x=-.34*tuck;knees[i].rotation.x=.78*tuck;feet[i].rotation.x=-.44*tuck;arms[i].rotation.x=-.42*tuck;arms[i].rotation.z=(i===0?1:-1)*(.06+.14*tuck)}}
 if(hammockTime>0){const pose=farmObject(state,'hammock');farmer.position.set(pose.x,.92,pose.z);farmer.rotation.set(0,pose.angle,-Math.PI/2);body.position.y=0;body.rotation.x=0;for(let i=0;i<2;i++){legs[i].rotation.x=-.10;knees[i].rotation.x=.22;feet[i].rotation.x=-.12;arms[i].rotation.x=-.65;arms[i].rotation.z=(i===0?1:-1)*.13}playerShadow.material.opacity=0;}else{farmer.rotation.z=0;farmer.rotation.x=0;}if(horseRiding){const h=economyState(state).horse,p=horseCart.driverPose;farmer.position.set(p.x,p.y+terrainHeight(h.area,p.x,p.z),p.z);farmer.rotation.y=p.angle;equipment.visible=false}if(driving||horseRiding){body.position.y=0;body.rotation.x=0;for(let i=0;i<2;i++){legs[i].rotation.x=-1.25;knees[i].rotation.x=1.45;feet[i].rotation.x=-.20;arms[i].rotation.x=-.95;arms[i].rotation.z=(i===0?1:-1)*-.07}}
+syncTonPose?.(!!state.held||state.tool!=='hand',equipment);
 scarf.rotation.y=Math.sin(gait-.4)*.07*motion;tail.rotation.x=Math.sin(gait-.5)*.15*motion;
 if(lastHeld!==state.held)heldModel();let p=(!driving&&(!regions||regions.isFarm||regions.active.id==='homestead'))?frontTile(state):null;target.visible=border.visible=!!p;if(p){const field=fieldForState(state);target.position.x=border.position.x=field.x+p.x*TILE;target.position.z=border.position.z=field.z+p.z*TILE}for(let i=particles.length-1;i>=0;i--){const q=particles[i];q.life-=dt;q.v.y-=dt*3;q.m.position.addScaledVector(q.v,dt);q.m.scale.multiplyScalar(.97);if(q.life<0){scene.remove(q.m);particles.splice(i,1)}}if(Math.abs(zoomValue-zoomTarget)>.0001){zoomValue+=(zoomTarget-zoomValue)*(1-Math.exp(-dt*10));if(Math.abs(zoomValue-zoomTarget)<.001)zoomValue=zoomTarget;camera.zoom=zoomValue;camera.updateProjectionMatrix()}follow.lerp(playerTarget.set(state.player.x,0,state.player.z),1-Math.exp(-dt*8));const closeView=T.MathUtils.smoothstep(zoomValue,1,2.8);look.copy(follow);if(regions?.isFarm){const overview=1-T.MathUtils.smoothstep(zoomValue,.18,.65);look.lerp(playerTarget.set(2,0,0),overview)}look.y+=terrainHeight(regions?.active.id,state.player.x,state.player.z)+.2+.55*closeView;look.z-=.9*(1-closeView);const inCoop=regions?.active.id==='coop';
 if(inCoop){const weight=.21*(1-.72*closeView);look.x*=1-weight;look.z=look.z*(1-weight)-.48*weight;look.y+=.24*(1-closeView)}

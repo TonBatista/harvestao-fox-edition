@@ -92,6 +92,7 @@ export function registerReferenceHero(rig,profile){
  const old=[];farmer.traverse(o=>{if(o.isMesh)old.push([o,o.visible])});
  const styleApply=p=>{
   style=p;
+  if(farmer.userData.tonModelActive){if(skin)skin.visible=false;return;}
   const enabled=ready&&!!skin&&supportsReferenceProfile(style);
   if(skin)skin.visible=enabled;
   for(const [o,was] of old)o.visible=enabled?false:was;

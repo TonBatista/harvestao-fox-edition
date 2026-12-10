@@ -1,5 +1,10 @@
 # Harvestão · atualização 0.55.0
 
+### Fox Edition 0.58.7
+
+O fazendeiro padrão usa o modelo do Ton e o novo rig. Animais de companhia e o cavalo da fazenda estão menores; galinha, galo e pato de pátio partem do modelo branco do galinheiro. Preserva os saves e os visuais personalizados existentes.
+
+
 Apenas os interiores da casa, celeiro, galinheiro e quarto de ferramentas da fazenda podem ser reorganizados. Interiores públicos e casas de NPCs voltam à organização original.
 
 Pisos com rachaduras, musgo, pedras soltas e falhas; vegetação mais variada nas bordas. Detalhes pintados em texturas compartilhadas, sem acrescentar obstáculos.
