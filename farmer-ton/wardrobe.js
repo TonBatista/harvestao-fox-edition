@@ -1,5 +1,9 @@
 import * as T from '../three.module.js';
-import {packWeights,rawTonWeights,REST} from './weights.js?v=2';
+import {REST} from './weights.js?v=3';
+import {tailoredWardrobe} from './tailored-pattern.js?v=2';
+import {braidGroom} from './braided-groom.js?v=3';
+import {nativeHeadSeams} from './native-head-seams.js?v=1';
+const headSeams=Uint8Array.from(atob(nativeHeadSeams),x=>x.charCodeAt(0));
 import {DEFAULT_PROFILE,farmerAvatarModel} from '../profile-rules.js?v=0.59.0';
 
 // Character-sized coordinates, measured in the approved FBX bind pose. The
@@ -41,95 +45,6 @@ function surface(rings,segments=36,fold=0){
  }
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(indices);g.computeVertexNormals();return g;
 }
-function fitted(parent,skeleton,bind,source,material,name,policy){
- const p=source.attributes.position,ids=new Uint16Array(p.count*4),values=new Float32Array(p.count*4);
- for(let i=0;i<p.count;i++){
-  const x=p.getX(i),y=p.getY(i),z=p.getZ(i),row=policy?.(x,y,z)??rawTonWeights(x,y,z),packed=packWeights(row);
-  ids.set(packed.bones,i*4);values.set(packed.weights,i*4);
- }
- source.setAttribute('skinIndex',new T.Uint16BufferAttribute(ids,4));source.setAttribute('skinWeight',new T.Float32BufferAttribute(values,4));
- const mesh=new T.SkinnedMesh(source,material);mesh.name=name;mesh.castShadow=true;mesh.frustumCulled=false;parent.add(mesh);mesh.bind(skeleton,bind);return mesh;
-}
-function tailoredWeights(kind,x,y,z){
- const row=rawTonWeights(x,y,z);
- if(kind==='hem'){
-  // Base follows the pelvis; each half follows a fraction of its own walking
-  // step so the skirt stays over the legs, without splitting the front seam.
-  row.fill(0);const stride=(1-sm(y,.24,.70))*.58,right=sm(x,-.19,.19);
-  row[0]=1-stride;row[4]=stride*(1-right);row[7]=stride*right;
- }else if(kind==='torso'){
-  row.fill(0);row[0]=1;
- }
- return row;
-}
-function garments(group,mesh){
- const art=new T.Group();art.name='fox-novo-guarda-roupa';group.add(art);
- const bind=mesh.bindMatrix,skeleton=mesh.skeleton;
- const fabrics={shell:cloth('#647b68','sarja escovada'),trim:cloth(palette.paper,'lã de forro',.96),shirt:cloth('#dfc9a5','camisa de linho'),skirt:cloth('#9a738c','vestido tramado'),apron:cloth('#e3c9a2','avental cru'),seam:cloth(palette.stitch,'costura fina'),button:cloth(palette.hardware,'latão envelhecido',.47)};
- const shell=(name,c,m,rings,fold=0,p='torso')=>fitted(c,skeleton,bind,surface(rings,40,fold),m,name,tailoredWeights.bind(null,p));
- const shirt=new T.Group();shirt.name='camisa-camponesa-com-pregas';art.add(shirt);
- const winter=new T.Group();winter.name='casaco-de-inverno-forrado';art.add(winter);
- const dress=new T.Group();dress.name='vestido-de-campo-com-avental';art.add(dress);
- shell('camisa-corpo-e-barra',shirt,fabrics.shirt,[[.591,.262,.234,.025],[.625,.273,.248,.026],[.70,.275,.256,.020],[.77,.264,.252,.007],[.89,.251,.235,.004],[.99,.232,.201,.008],[1.071,.161,.123,.027],[1.095,.102,.105,.033]],.016);
- shell('casaco-quadril-e-capuz',winter,fabrics.shell,[[.475,.281,.237,.042],[.56,.278,.256,.044],[.66,.278,.254,.026],[.78,.278,.266,.006],[.92,.271,.253,.005],[1.015,.226,.222,.005],[1.075,.185,.167,.010],[1.111,.116,.127,.025]],.023);
- shell('vestido-fitted-bodice',dress,fabrics.skirt,[[.61,.248,.224,.022],[.70,.234,.218,.014],[.78,.229,.232,.008],[.87,.244,.233,.008],[.98,.220,.189,.019],[1.068,.153,.125,.027],[1.092,.105,.105,.030]],.018);
- shell('saia-com-gomos',dress,fabrics.skirt,[[.24,.377,.315,.080],[.28,.359,.303,.075],[.39,.327,.280,.064],[.52,.285,.252,.050],[.63,.255,.233,.034],[.69,.238,.221,.025]],.049,'hem');
- shell('barra-bordada',dress,fabrics.trim,[[.244,.392,.328,.080],[.267,.380,.322,.076],[.288,.369,.314,.074]],.048,'hem');
- // An apron is a separate curved panel, not a recoloured region of the base mesh.
- const apronP=[],apronI=[],span=20;
- const apronProfile=[[.306,.363,.304,.074,.55],[.390,.328,.282,.065,.58],[.497,.294,.260,.053,.60],[.598,.267,.244,.041,.58],[.673,.246,.229,.028,.51]];
- for(let j=0;j<apronProfile.length;j++)for(let k=0;k<=span;k++){
-  const [y,rx,rz,cz,width]=apronProfile[j],a=(2*k/span-1)*width,wrinkle=1+.023*Math.sin(k*.91+j);
-  apronP.push(Math.sin(a)*rx*wrinkle,y+(j===0?.013*Math.cos(a*5):0),cz+Math.cos(a)*(rz+.039)*wrinkle);
-  if(j&&k){const b=j*(span+1)+k;apronI.push(b-span-2,b-span-1,b,b-span-2,b,b-1);}
- }
- const apronGeo=new T.BufferGeometry();apronGeo.setAttribute('position',new T.Float32BufferAttribute(apronP,3));apronGeo.setIndex(apronI);apronGeo.computeVertexNormals();
- fabrics.apron.side=T.DoubleSide;
- fitted(dress,skeleton,bind,apronGeo,fabrics.apron,'avental-franzido',tailoredWeights.bind(null,'hem'));
- const sleeves=(outfit,mat,length,r0,r1)=>{
-  for(const s of [-1,1]){
-   const shoulder=new T.Vector3(s*.240,.944,.041),elbow=new T.Vector3(s*.393,.770,.068),wrist=new T.Vector3(s*.486,.653,.10),end=elbow.clone().lerp(wrist,length);
-   const axis=end.clone().sub(shoulder).normalize(),b=new T.Vector3(0,0,1),a=b.clone().cross(axis).normalize();b.copy(axis).cross(a).normalize();
-   const geometry=surface([[0,0,0],[.08,r0*.8,r0*.82],[.18,r0,r0],[.46,r0*.93,r0*.90],[.77,r1*1.11,r1*1.08],[.92,r1,r1],[1,r1*.92,r1*.91]],26,.07);
-   const pp=geometry.attributes.position;
-   for(let i=0;i<pp.count;i++){
-    const v=shoulder.clone().lerp(end,pp.getY(i)).addScaledVector(a,pp.getX(i)).addScaledVector(b,pp.getZ(i));
-    pp.setXYZ(i,v.x,v.y,v.z);
-   }
-   geometry.computeVertexNormals();
-   fitted(outfit,skeleton,bind,geometry,mat, 'manga-costurada-'+s);
-  }
- };
- sleeves(winter,fabrics.shell,.76,.123,.093);sleeves(shirt,fabrics.shirt,.12,.117,.091);sleeves(dress,fabrics.trim,.04,.113,.078);
- const seams=(g,m,z,y0,y1,count)=>{curve(g,fabrics.seam,[[0,y0,z],[.008,(y0+y1)*.5,z+.009],[.006,y1,z-.035]],.0048,18);for(let i=0;i<count;i++){const f=(i+.2)/count;orb(g,m,.019,mix(y0,y1,f),z+.006-.035*f,.013,.013,.007);}};
- seams(shirt,fabrics.button,.273,.650,.994,5);seams(winter,fabrics.button,.281,.549,1.020,6);
- for(const s of [-1,1]){
-  // collar, gusset and contrasting stitches give each outfit a different read at play scale.
-  curve(shirt,fabrics.seam,[[s*.117,1.075,.141],[s*.09,1.031,.195],[s*.023,1.01,.220]],.012);
-  curve(winter,fabrics.trim,[[s*.118,1.101,.138],[s*.168,1.065,.182],[s*.18,.985,.239],[s*.080,.929,.260]],.023,22);
-  curve(winter,fabrics.seam,[[s*.156,.699,.239],[s*.191,.738,.234],[s*.225,.752,.218]],.008);
-  curve(dress,fabrics.seam,[[s*.124,.667,.255],[s*.181,.681,.199],[s*.239,.687,.017],[s*.144,.690,-.147]],.007);
- }
- orb(winter,fabrics.shell,0,1.016,-.179,.196,.132,.119);
- orb(winter,fabrics.trim,0,1.064,-.171,.142,.093,.081);
- const buckle=orb(dress,fabrics.trim,0,.688,.258,.043,.028,.014);buckle.rotation.z=.14;
- const accessoryRig=new T.Group();accessoryRig.name='fox-acessorios-do-corpo';art.add(accessoryRig);
- const equipment=[
-  ['bandana',cloth('#de805d','lenço terracota'),(.0)],
-  ['pendant',cloth('#c2a070','medalhão',.47),0],
-  ['satchel',cloth('#aa7651','couro de bolsa'),0]
- ].map(([id,material])=>{const g=new T.Group();g.name='acessorio-'+id;accessoryRig.add(g);return[g,material]});
- const [[bandana,band],[pendant,pend],[satchel,bag]]=equipment;
- curve(bandana,band,[[-.127,1.08,.117],[0,1.05,.186],[.127,1.08,.117]],.027);
- orb(bandana,band,.024,1.003,.189,.053,.070,.017).rotation.z=.43;
- curve(pendant,pend,[[-.111,1.076,.155],[0,.967,.256],[.109,1.076,.158]],.008);
- orb(pendant,pend,0,.953,.270,.028,.033,.011);
- curve(satchel,bag,[[-.205,1.072,.124],[-.142,.966,.241],[.087,.819,.256],[.217,.683,.180]],.017,24);
- orb(satchel,bag,.252,.687,.090,.092,.128,.094);
- orb(satchel,fabrics.button,.276,.713,.165,.018,.018,.010);
- return {shirt,winter,dress,accessories:[bandana,pendant,satchel],fabrics};
-}
-
 function headArt(anchor){
  const hair=cloth('#5b392b','cabelo esculpido',.68),hairShade=cloth('#4b2d23','mechas inferiores',.74),hairLight=cloth('#795241','mechas iluminadas',.68);
  const fabrics={straw:cloth(palette.straw,'palha trançada'),rim:cloth('#d0b573','borda de palha'),ribbon:cloth('#ad786f','fita têxtil'),wool:cloth('#778b75','lã canelada'),seam:cloth('#8da489','linha da touca'),tie:cloth('#cb8c76','laço de tecido')};
@@ -172,15 +87,6 @@ function headArt(anchor){
    for(const s of [-1,1])for(let k=0;k<4;k++){
     const o=orb(g,k%2?hairShade:hair,s*(.243+.015*(k%2)),1.344-.035*k,.091-.079*k,.079,.170+.017*k,.090);o.rotation.z=s*.16;o.rotation.x=.10*k;
    }
-  }else if(style==='braids'){
-   locks(6,1.573,1.510,.238,.036);
-   for(const s of [-1,1]){
-    const braid=new T.Group();braid.name='trança-'+s;braid.rotation.z=s*.13;braid.position.set(s*.226,1.368,-.015);g.add(braid);
-    for(let k=0;k<6;k++)for(let l=0;l<2;l++){
-     const o=orb(braid,(k+l)%2?hair:hairShade,(l?1:-1)*(.028-k*.002),-.048*k,Math.sin((k+l)*1.7)*.010,.037-k*.002,.056-k*.003,.044-k*.004);o.rotation.z=(l?1:-1)*.43;
-    }
-    orb(braid,fabrics.tie,0,-.254,0,.034,.025,.032);orb(braid,hair,0,-.298,0,.032,.055,.029);
-   }
   }else{
    locks(6,1.589,1.533,.236,.036);
    orb(g,hairShade,0,1.374,-.250,.224,.195,.088);
@@ -190,7 +96,7 @@ function headArt(anchor){
   }
   return g;
  }
- const styles=Object.fromEntries(['short','bob','braids','ponytail'].map(s=>[s,haircut(s)]));
+ const styles=Object.fromEntries(['short','bob','ponytail'].map(s=>[s,haircut(s)]));styles.braids=braidGroom(anchor);
  const straw=new T.Group();straw.name='chapeu-de-palha-trancado';anchor.add(straw);
  add(straw,surface([[1.502,.396,.382,.054],[1.514,.410,.390,.054],[1.535,.401,.369,.054],[1.561,.333,.327,.054],[1.578,.270,.267,.049]],58,.026),fabrics.rim);
  add(straw,surface([[1.554,.280,.270,.052],[1.588,.280,.271,.052],[1.651,.266,.258,.057],[1.760,.231,.221,.060],[1.813,.153,.152,.069],[1.821,.001,.001,.071]],52,.019),fabrics.straw);
@@ -210,31 +116,36 @@ function headArt(anchor){
  orb(barrette,fabrics.ribbon,.228,1.514,.294,.011,.008,.005);
  return {styles,straw,beanie,cap,barrette,setColor(color){
   hair.color.set(color);dark.copy(hair.color).multiplyScalar(.72);light.copy(hair.color).lerp(new T.Color('#c5a689'),.2);
-  hairShade.color.copy(dark);hairLight.color.copy(light);
+  hairShade.color.copy(dark);hairLight.color.copy(light);styles.braids.userData.setBraidsColor(color);
  }};
 }
 
 function tintedBase(original){
- const material=original.clone(),colors={vFoxHair:{value:new T.Color(DEFAULT_PROFILE.hairColor)},vFoxTop:{value:new T.Color(DEFAULT_PROFILE.shirtColor)},vFoxClothes:{value:new T.Color(DEFAULT_PROFILE.clothesColor)},foxWardrobeModes:{value:new T.Vector4()},foxHideTrousers:{value:0}};
+ const material=original.clone(),colors={vFoxHair:{value:new T.Color(DEFAULT_PROFILE.hairColor)},vFoxTop:{value:new T.Color(DEFAULT_PROFILE.shirtColor)},vFoxClothes:{value:new T.Color(DEFAULT_PROFILE.clothesColor)},foxWardrobeModes:{value:new T.Vector4()},foxHideTrousers:{value:0},foxWinter:{value:0}};
  material.customProgramCacheKey=()=>original.customProgramCacheKey()+'-wardrobe-tint-r1';
  material.onBeforeCompile=(shader,renderer)=>{
   original.onBeforeCompile.call(original,shader,renderer);Object.assign(shader.uniforms,colors);
-  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vFoxBind;').replace('#include <begin_vertex>','#include <begin_vertex>\nvFoxBind=position;');
+  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vFoxBind;varying float vFoxCapMask;attribute vec3 foxNativeBind;attribute float foxOldCap;').replace('#include <begin_vertex>','#include <begin_vertex>\nvFoxBind=foxNativeBind;vFoxCapMask=foxOldCap;');
   shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>
- varying vec3 vFoxBind;
- uniform vec3 vFoxHair,vFoxTop,vFoxClothes;uniform vec4 foxWardrobeModes;uniform float foxHideTrousers;
+ varying vec3 vFoxBind;varying float vFoxCapMask;
+ uniform vec3 vFoxHair,vFoxTop,vFoxClothes;uniform vec4 foxWardrobeModes;uniform float foxHideTrousers,foxWinter;
  `).replace('#include <color_fragment>',`#include <color_fragment>
  vec3 foxPaint=diffuseColor.rgb;vec3 pFox=vFoxBind;
- if(foxHideTrousers>0.5 && vFoxBind.y>.205 && vFoxBind.y<.535 && abs(vFoxBind.x)<.29) discard;
- float foxLight=dot(foxPaint,vec3(.2126,.7152,.0722));
+  float foxLight=dot(foxPaint,vec3(.2126,.7152,.0722));
  float foxHair=(1.0-smoothstep(.036,.145,foxLight))*smoothstep(1.145,1.30,pFox.y)*(1.0-smoothstep(.225,.30,pFox.z));
  float foxPants=(1.0-smoothstep(.70,.84,pFox.y))*smoothstep(.125,.21,pFox.y)*(1.0-smoothstep(.25,.39,abs(pFox.x)))*smoothstep(-.16,-.03,pFox.z);
  float foxShirt=smoothstep(.59,.72,pFox.y)*(1.0-smoothstep(1.02,1.13,pFox.y))*smoothstep(.39,.65,foxLight);
  float foxBib=smoothstep(.54,.62,pFox.y)*(1.0-smoothstep(.93,1.04,pFox.y))*smoothstep(.14,.25,pFox.z)*(1.0-smoothstep(.20,.29,abs(pFox.x)))*(1.0-smoothstep(.18,.31,foxLight));
- float foxCap=foxWardrobeModes.w*smoothstep(1.447,1.550,pFox.y);
+ float foxCap=foxWardrobeModes.w*smoothstep(.07,.72,vFoxCapMask);
  diffuseColor.rgb=mix(foxPaint,vFoxHair*(.44+1.65*foxLight),max(foxHair*foxWardrobeModes.x,foxCap));
  diffuseColor.rgb=mix(diffuseColor.rgb,vFoxTop*(.48+.65*foxLight),foxShirt*foxWardrobeModes.y);
  diffuseColor.rgb=mix(diffuseColor.rgb,vFoxClothes*(.58+1.4*foxLight),max(foxPants,foxBib)*foxWardrobeModes.z);
+ float foxCoatMask=smoothstep(.216,.281,abs(pFox.x))*smoothstep(.653,.699,pFox.y)*(1.0-smoothstep(.987,1.024,pFox.y))*smoothstep(.188,.537,foxLight);
+ diffuseColor.rgb=mix(diffuseColor.rgb,vFoxClothes*(.70+.64*foxLight),foxWinter*foxCoatMask);
+ // The dress has fitted stockings underneath the skirt. Preserve even the
+ // occluded lower legs, so no open gap can appear during boots/hem flex.
+ float foxStocking=foxHideTrousers*smoothstep(.153,.227,pFox.y)*(1.0-smoothstep(.523,.573,pFox.y))*(1.0-smoothstep(.293,.312,abs(pFox.x)));
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.22,.169,.131)*(.87+.75*foxLight),foxStocking);
  `);
  };
  return {material,colors};
@@ -242,11 +153,12 @@ function tintedBase(original){
 /** All wardrobe variants keep the approved base weights and pose setup. */
 export function installTonWardrobe(group,mesh,headBone){
  const source=mesh.geometry,original=source.attributes.position;
- const geometry=source.clone();mesh.geometry=geometry;
+ const geometry=source.clone(),mask=Float32Array.from({length:original.count},(_,i)=>headSeams[2*i]/255);
+ geometry.setAttribute('foxNativeBind',original);geometry.setAttribute('foxOldCap',new T.Float32BufferAttribute(mask,1));mesh.geometry=geometry;
  const p=geometry.attributes.position,{material,colors}=tintedBase(mesh.material);mesh.material=material;
- const fit=garments(group,mesh),headAnchor=new T.Group();headAnchor.name='fox-vestuario-cabeca';headAnchor.position.set(-REST.head[0],-REST.head[1],-REST.head[2]);headBone.add(headAnchor);
+ const fit=tailoredWardrobe(group,mesh),headAnchor=new T.Group();headAnchor.name='fox-vestuario-cabeca';headAnchor.position.set(-REST.head[0],-REST.head[1],-REST.head[2]);headBone.add(headAnchor);
  const h=headArt(headAnchor);let signature='';
- return function dress(profile={}){
+ function dress(profile={}){
   const female=profile.sex==='female',hat=profile.hat||'cap',outfit=profile.outfit||'overalls',style=profile.hairstyle||'default',accessory=profile.avatarAccessory||'none',hairColor=profile.hairColor||DEFAULT_PROFILE.hairColor,shirtColor=profile.shirtColor||DEFAULT_PROFILE.shirtColor,clothesColor=profile.clothesColor||DEFAULT_PROFILE.clothesColor;
   const next=[farmerAvatarModel(profile),female,hat,outfit,style,accessory,hairColor,shirtColor,clothesColor].join('/');
   if(next===signature)return;signature=next;
@@ -258,8 +170,14 @@ export function installTonWardrobe(group,mesh,headBone){
     x*=1-waist*.13-neck*.105-jaw*.10+face*.018;z+=face*sm(z,.16,.28)*.008-jaw*sm(z,.16,.30)*.017;
    }
    if(remodel){
-    const cap=sm(y,1.43,1.51),brim=(1-sm(z,-.24,-.185))*sm(y,1.29,1.43);
-    x*=1-cap*.09;y-=cap*.085+brim*.035;z=mix(z,.059+(z-.059)*.84,cap);z=mix(z,-.176,brim*.95);
+    const cap=mask[i], oldHair= headSeams[2*i+1]/255;
+    x*=1-cap*.30-oldHair*.065; y=mix(y,1.429+(y-1.429)*.61,cap);
+    z=mix(z,.069+(z-.069)*.53,cap);
+    z=mix(z,.063+(z-.063)*.73,oldHair*.89);
+   }
+   if(outfit==='dress'){
+    const taper=sm(y,.151,.244)*(1-sm(y,.452,.562))*(1-sm(Math.abs(x),.275,.310))*.43;
+    x=mix(x,Math.sign(x)*.151,taper);z=mix(z,.081,taper);
    }
    if(sewn){
     // Give the layered cloth depth: bring the integrated seams, bib and
@@ -268,7 +186,7 @@ export function installTonWardrobe(group,mesh,headBone){
     const body=sm(y,.43,.64)*(1-sm(y,.985,1.077))*(1-sm(Math.abs(x),.254,.332));
     x*=1-.085*body;z-=sm(z,.12,.185)*body*.059;
     const side=Math.sign(x), shoulder=sm(Math.abs(x),.20,.337)*(1-sm(Math.abs(x),.434,.481))*sm(y,.656,.733)*(1-sm(y,.948,.999));
-    const amount=outfit==='winter'?.28:.24, center=mix(.398,.244,sm(y,.76,.94));
+    const amount=outfit==='winter'?.45:.0, center=mix(.398,.244,sm(y,.76,.94));
     x=mix(x,side*center,shoulder*amount);z=mix(z,.054,shoulder*amount);
    }
    p.setXYZ(i,x,y,z);
@@ -279,7 +197,7 @@ export function installTonWardrobe(group,mesh,headBone){
   fit.shirt.visible=outfit==='workshirt';fit.winter.visible=outfit==='winter';fit.dress.visible=outfit==='dress';
   fit.fabrics.shirt.color.set(shirtColor);fit.fabrics.shell.color.set(clothesColor);fit.fabrics.skirt.color.set(clothesColor);
   fit.accessories.forEach(o=>{o.visible=o.name==='acessorio-'+accessory;});
-  const picked=style==='default'?(female?'bob':'short'):style;
+  const picked=style==='default'?(female?'braids':'short'):style;
   for(const [id,o] of Object.entries(h.styles)){
    o.visible=!authoredHead&&id===picked;
    for(const part of o.children)if(part.userData.underHat)part.visible=hat==='none';
@@ -288,7 +206,10 @@ export function installTonWardrobe(group,mesh,headBone){
   h.barrette.visible=accessory==='barrette'&&(hat==='none'||female);
   h.setColor(hairColor);
   colors.vFoxHair.value.set(hairColor);colors.vFoxTop.value.set(outfit==='winter'?clothesColor:shirtColor);colors.vFoxClothes.value.set(clothesColor);
-  colors.foxHideTrousers.value=outfit==='dress'?1:0;
+  colors.foxHideTrousers.value=outfit==='dress'?1:0;colors.foxWinter.value=outfit==='winter'?1:0;
  colors.foxWardrobeModes.value.set(hairColor!==DEFAULT_PROFILE.hairColor?1:0,outfit==='winter'||shirtColor!==DEFAULT_PROFILE.shirtColor?1:0,clothesColor!==DEFAULT_PROFILE.clothesColor?1:0,remodel?1:0);
- };
+ }
+ dress.pose=(pose)=>{if(h.styles.braids.visible)h.styles.braids.userData.poseBraids(pose);};
+ return dress;
+
 }

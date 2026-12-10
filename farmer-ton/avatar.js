@@ -1,7 +1,7 @@
 import * as T from '../three.module.js';
 import source from './mesh.js?v=ton-fbx-1';
 import {farmerAvatarModel} from '../profile-rules.js?v=0.59.0';
-import {installTonWardrobe} from './wardrobe.js?v=1';
+import {installTonWardrobe} from './wardrobe.js?v=4';
 
 const read=(x,t)=>new t(Uint8Array.from(atob(x),c=>c.charCodeAt(0)).buffer);
 export {makeTonWeights,REST} from './weights.js?v=3';
@@ -78,6 +78,7 @@ export function installTonFarmer(legacy,data,initialProfile=legacy.appearance){
  function syncTonPose(holding=false,tool=null,{time=0,motion=0,gait=0,seated=false,carrying=false,action=0}={}){
   if(tool)tool.position.set(0,0,0);
   if(!enabled)return;
+  updateWardrobe.pose({time,motion,gait,seated});
   h.rotation.copy(legacy.head.rotation);
   for(let i=0;i<2;i++){
    const src=legacy.arms[i].rotation,dir=i===0?-1:1;
