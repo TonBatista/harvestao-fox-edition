@@ -211,7 +211,7 @@ function knitMat(name){
  return {m,uniform};
 }
 const brunette=(x,y,z)=>gradient(...color.hair,.62+(y-1.24)*.72+z*.09+.067*Math.sin(69*x+33*y+43*z));
-function groomGeometry(style,braidSide=0){
+function groomGeometry(style,braidSide=0,looseTail=false){
  const b=newBuild();
  const base=(u,t)=>{
   const front=sm(Math.cos(t),.06,.87),outer=(.292+.003*Math.sin(7*t))*Math.sin(Math.PI*u/2)**.66,sh=.99+.05*front,skirtY=style==='bob'?.088:style==='short'?.005:.038;
@@ -220,7 +220,7 @@ function groomGeometry(style,braidSide=0){
   const nape=1.298+front*.24-skirtY*(1-front),sideBias=.010*Math.sin(t)*Math.cos(u*Math.PI*.7)+Math.sin(t*7+.5)*.014*u**5*(1-front);
   return [.002+Math.sin(t)*outer*sh,nape+(1.791-nape)*Math.cos(u*Math.PI/2)**.81+sideBias,.057+Math.cos(t)*outer*(1.06-front*.10)];
  };
- if(!braidSide){
+ if(!braidSide&&!looseTail){
   b.put(section(base,27,64,false),(x,y,z)=>rgba(brunette(x,y,z)).lerp(rgba('#986c51'),(.5+.5*Math.sin(Math.atan2(x,z-.056)*43+y*17))*.092),BONES.head,3);
   // Lay small sweeping locks over the main surface from the crown down into
   // the gathered nape; never touch the silhouette of the approved male.
@@ -235,7 +235,7 @@ function groomGeometry(style,braidSide=0){
   }
  }
  const sweep=[[[-.040,1.774,.109],[-.096,1.734,.196],[-.170,1.664,.251],[-.219,1.598,.226],[-.232,1.537,.173],[-.234,1.493,.121]],[[.012,1.778,.123],[.065,1.754,.191],[.124,1.692,.242],[.164,1.641,.239],[.205,1.547,.179],[.230,1.496,.114]]];
- for(let i=0;!braidSide&&i<sweep.length;i++){
+ for(let i=0;!braidSide&&!looseTail&&i<sweep.length;i++){
   const rails=sweep[i];
   const tuck=(u)=>.012+Math.sin(Math.PI*u)**.69*(i===0?.056:.044);
   b.put(pipe(rails,tuck,u=>tuck(u)*1.18,26,14),brunette,BONES.head,3);
@@ -268,7 +268,7 @@ function groomGeometry(style,braidSide=0){
    b.put(pipe(end,u=>.027*(1-.93*sm(u,.38,1)),u=>.025*(1-.93*sm(u,.44,1)),14,12),brunette,BONES.head,3);
   }
  }
- if(style==='ponytail'){
+ if(style==='ponytail'&&looseTail){
   const p=[[.014,1.485,-.219],[.014,1.444,-.263],[.043,1.367,-.279],[.079,1.258,-.239],[.069,1.119,-.184],[.053,1.034,-.157]];
   b.put(ell([.020,1.450,-.255],[.043,.030,.026],-.2),'#bf9668',BONES.head);
   b.put(pipe(p,u=>.031+.031*Math.sin(Math.PI*u)-.028*sm(u,.75,1),u=>.037+.031*Math.sin(Math.PI*u)-.033*sm(u,.75,1),40,14),brunette,BONES.head,3);
@@ -279,17 +279,21 @@ function groomGeometry(style,braidSide=0){
  }
  return b.finish();
 }
-let asset,stylesCache;
+let asset,stylesCache,looseTailGeometry;
 export function buildOriginalFemaleGeometry(){return asset||(asset=bodyGeometry());}
 export function femaleScalpGeometry(style){const cache=stylesCache||(stylesCache=new Map());if(!cache.has(style))cache.set(style,groomGeometry(style));return cache.get(style);}
 export function installOriginalFemale(group,headBone,skeleton,bindMatrix){
  const {m,uniform}=knitMat('Fazendeira · rosto, corpo e roupa autorais');
  const mesh=new T.SkinnedMesh(buildOriginalFemaleGeometry(),m);mesh.castShadow=true;mesh.frustumCulled=false;mesh.name='fazendeira-fox-malha-original';group.add(mesh);mesh.bind(skeleton,bindMatrix);
  const headAnchor=new T.Group();headAnchor.name='fazendeira-groom-preso-ao-cranio';headAnchor.position.set(-REST.head[0],-REST.head[1],-REST.head[2]);headBone.add(headAnchor);
- const styles={},braids=[];
+ const styles={},braids=[];let pony=null;
  function ensureStyle(s){
   if(styles[s])return;
   const item=new T.Mesh(femaleScalpGeometry(s),m);item.name='fazendeira-cabelo-'+s;item.visible=false;item.castShadow=true;headAnchor.add(item);styles[s]=item;
+  if(s==='ponytail'){
+   pony=new T.Group();pony.name='fazendeira-rabo-de-cavalo-dinamico';pony.position.set(.016,1.451,-.238);
+   const tail=new T.Mesh(looseTailGeometry||(looseTailGeometry=groomGeometry(s,0,true)),m);tail.position.copy(pony.position).negate();tail.castShadow=true;pony.add(tail);item.add(pony);
+  }
   if(s==='braids')for(const side of [-1,1]){
    const anchor=new T.Group();anchor.name='fazendeira-tranca-'+(side<0?'esquerda':'direita');anchor.position.set(side*.176,1.420,-.206);
    const lock=new T.Mesh(groomGeometry(s,side),m);lock.position.copy(anchor.position).negate();lock.castShadow=true;anchor.add(lock);item.add(anchor);braids.push(anchor);
@@ -304,10 +308,15 @@ export function installOriginalFemale(group,headBone,skeleton,bindMatrix){
   uniform.foxHairColor.value.set(profile.hairColor||'#6c492d');uniform.foxShirtColor.value.set(profile.outfit==='winter'?(profile.clothesColor||'#777181'):(profile.shirtColor||'#eee7d3'));uniform.foxClothesColor.value.set(profile.clothesColor||'#777181');
   mesh.userData.activeStyle=selected;
  }
- function pose({time=0,motion=0,gait=0}={}){
-  for(let i=0;i<braids.length;i++){
-   braids[i].rotation.x=.023*Math.sin(time*3.2+i*.8)+.044*motion*Math.sin(time*8.0+i*1.3);
-   braids[i].rotation.z=(i===0?-1:1)*(.016+.038*motion*Math.cos(time*7.8+i*.9+gait));
+ function pose({secondary}={}){
+  if(!headAnchor.visible||!secondary)return;
+  const selected=mesh.userData.activeStyle;
+  if(selected==='braids')for(let i=0;i<braids.length;i++){
+   const upper=secondary.hair[i*2],tip=secondary.hair[i*2+1];
+   braids[i].rotation.set(upper.x+.36*tip.x,upper.y+.31*tip.y,upper.z+.36*tip.z);
+  }
+  if(selected==='ponytail'&&pony){
+   const a=secondary.pony;pony.rotation.set(a.x,a.y,a.z);
   }
  }
  return {mesh,apply,pose,headAnchor};

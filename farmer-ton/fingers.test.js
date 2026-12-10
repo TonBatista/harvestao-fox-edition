@@ -30,7 +30,7 @@ function measure({farmer,art,mesh},options,holding=false,tool=null){
 function deviation(a,b){assert.equal(a.length,b.length);return Math.max(...a.map((x,i)=>x.distanceTo(b[i])))}
 test('the thumb and grouped four fingers are real weighted child joints on each palm',()=>{
  const f=fixture(),m=f.mesh,b=m.skeleton.bones;
- assert.equal(b.length,24);
+ assert.equal(b.length,28);
  for(const [hand,k,t] of pair){
   assert.equal(b[k].parent,b[hand]);assert.equal(b[t].parent,b[hand]);
   assert.notEqual(b[k].position.distanceTo(b[t].position),0);

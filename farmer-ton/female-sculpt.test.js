@@ -28,7 +28,7 @@ test('the new sculpt has independent authored topology and full finger skinning'
  art.setAppearance({...DEFAULT_PROFILE,sex:'female',hat:'none',hairstyle:'braids'});
  const female=farmer.getObjectByName('fazendeira-fox-malha-original'),male=farmer.getObjectByName('Malha enviada pelo Ton');
  assert.equal(female.skeleton,male.skeleton);
- assert.equal(female.skeleton.bones.length,24);
+ assert.equal(female.skeleton.bones.length,28);
  assert.ok(female.visible&&!male.visible);
  function sample(gripping){
   art.syncTonPose(gripping,null,{time:.43,motion:0,carrying:gripping});
