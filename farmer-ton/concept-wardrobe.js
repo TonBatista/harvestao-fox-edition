@@ -55,10 +55,12 @@ export function parseHfxAvatar(buffer){
 export function selectConceptAssets(profile={}){
  const sex=profile.sex==='female'?'female':'male';
  const outfit=CONCEPT_OUTFITS.find(([id])=>id===profile.outfit)?.[2];
- const style=profile.hairstyle||'default';
- const matchingHat=Boolean(outfit&&(profile.hat||'cap')==='cap');
+ const style=profile.hairstyle||'default',hat=profile.hat||'cap';
+ const matchingHat=Boolean(outfit&&hat==='cap');
  const conceptHead=sex==='female'?(style==='braids'||style==='default'):(Boolean(outfit)&&(style==='short'||style==='default'));
- const head=conceptHead?(sex==='female'&&!outfit&&(profile.hat||'cap')==='cap'?'head-female-cap':'head-'+sex+'-bare'):null;
+ const head=conceptHead
+  ? (sex==='female'?(hat==='none'?'head-female-bare':!outfit&&hat==='cap'?'head-female-cap':'head-female-hat'):'head-male-bare')
+  : null;
  return {outfit:outfit?outfit+'-'+sex:null,head,matchingHat};
 }
 
@@ -91,7 +93,7 @@ const MAX_BUFFERS=5;
 async function requestConceptBuffer(name){
  const existing=fetched.get(name);
  if(existing){fetched.delete(name);fetched.set(name,existing);return existing;}
- const url=new URL('./wardrobe-assets/'+name+'.bin?v=0601',import.meta.url);
+ const url=new URL('./wardrobe-assets/'+name+'.bin?v=0603',import.meta.url);
  const pending=fetch(url).then(r=>{if(!r.ok)throw Error('Modelo não encontrado.');return r.arrayBuffer();});
  fetched.set(name,pending);
  if(fetched.size>MAX_BUFFERS)fetched.delete(fetched.keys().next().value);
@@ -114,7 +116,7 @@ export function installConceptWardrobe(group,skeleton,bindMatrix,{onReady=()=>{}
    }
   }
   const outfit=active.get('outfit')?.mesh.visible||false,head=active.get('head')?.mesh.visible||false;
-  onReady({outfit,head,matchingHat:outfit&&wanted.matchingHat&&active.get('outfit').mesh.geometry.userData.roles.some(g=>g.role==='hat'||g.role==='hat-cloth')});
+  onReady({outfit,head,headCap:head&&active.get('head').name==='head-female-cap',matchingHat:outfit&&wanted.matchingHat&&active.get('outfit').mesh.geometry.userData.roles.some(g=>g.role==='hat'||g.role==='hat-cloth')});
  }
  function makeEntry(slot,name,buffer){
   const geo=parseHfxAvatar(buffer);

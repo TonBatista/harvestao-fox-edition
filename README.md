@@ -197,7 +197,7 @@ O acabamento combina copas de folhas compartilhadas, relva instanciada, caminhos
 
 ## Controles
 
-WASD/setas movem. R alterna corrida/caminhada; Shift corre. E/B interage. Espaço/A usa a ferramenta na fazenda e interage nos interiores. M abre mapa, I mochila, F guarda colheita, Q troca ferramenta. No celular, use o direcional e os botões na tela.
+WASD, setas e direcional de toque já movem em corrida; não há botão de alternância. E/B interage. Espaço/A usa a ferramenta na fazenda e interage nos interiores. M abre mapa, I mochila, F guarda colheita, Q troca ferramenta. No celular, use o direcional e os botões na tela.
 
 O zoom fica discreto à esquerda: apenas + e − claros quando inativo. Toque ou aproxime o ponteiro para revelar a barra; roda do mouse, pinça e teclas +/− também funcionam. 0 ou a porcentagem restauram 100%. Intervalo 70%–340%.
 

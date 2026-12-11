@@ -129,10 +129,11 @@ function eyesAndFace(out){
  out.put(pipe(lip,u=>.002+.0052*Math.sin(Math.PI*u),u=>.002+.0062*Math.sin(Math.PI*u)**.65,22,8),color.lip,BONES.head);
  out.put(pipe([[-.030,1.260,.241],[0,1.251,.250],[.027,1.260,.241]],u=>.002+.0068*Math.sin(Math.PI*u),u=>.0016+.0042*Math.sin(Math.PI*u),15,8),color.lowerLip,BONES.head);
 }
-function bodyGeometry(){
+function bodyGeometry(headOnly=false){
  const out=newBuild();
  out.put(headGeo(),facePaint,BONES.head);eyesAndFace(out);
  out.put(profile([[1.029,.079,.072,.023],[1.070,.079,.078,.026],[1.119,.069,.066,.034],[1.165,.078,.080,.046],[1.204,.093,.090,.059]],28),facePaint,(_x,y,_z)=>packWeights([1-sm(y,1.063,1.154),sm(y,1.063,1.154)]));
+ if(headOnly)return out.finish();
  const rack=[
  [.509,.104,.083,.004],[.535,.191,.112,.012],[.567,.211,.121,.021],[.605,.202,.114,.019],
  [.641,.185,.108,.018],[.676,.174,.107,.022],[.706,.177,.109,.020],[.737,.183,.121,.022],
@@ -282,9 +283,10 @@ function groomGeometry(style,braidSide=0,looseTail=false){
 let asset,stylesCache,looseTailGeometry;
 export function buildOriginalFemaleGeometry(){return asset||(asset=bodyGeometry());}
 export function femaleScalpGeometry(style){const cache=stylesCache||(stylesCache=new Map());if(!cache.has(style))cache.set(style,groomGeometry(style));return cache.get(style);}
+let fallbackHead;
 export function installOriginalFemale(group,headBone,skeleton,bindMatrix){
- const {m,uniform}=knitMat('Fazendeira · rosto, corpo e roupa autorais');
- const mesh=new T.SkinnedMesh(buildOriginalFemaleGeometry(),m);mesh.castShadow=true;mesh.frustumCulled=false;mesh.name='fazendeira-fox-malha-original';group.add(mesh);mesh.bind(skeleton,bindMatrix);
+ const {m,uniform}=knitMat('Fazendeira · cabeça e cabelo de reserva');
+ const mesh=new T.SkinnedMesh(fallbackHead??=bodyGeometry(true),m);mesh.castShadow=true;mesh.frustumCulled=false;mesh.name='fazendeira-fox-malha-original';group.add(mesh);mesh.bind(skeleton,bindMatrix);
  const headAnchor=new T.Group();headAnchor.name='fazendeira-groom-preso-ao-cranio';headAnchor.position.set(-REST.head[0],-REST.head[1],-REST.head[2]);headBone.add(headAnchor);
  const styles={},braids=[];let pony=null;
  function ensureStyle(s){

@@ -32,12 +32,15 @@ test('outfit and gender drive seasonal assets, while legacy clothes and cuts rem
  for(const [id,filename] of [['summer','summer'],['winter-concept','winter'],['rain','rain'],['camping','camping']]){
   for(const sex of ['female','male']){
    assert.equal(selectConceptAssets({outfit:id,sex}).outfit,filename+'-'+sex);
-   assert.equal(selectConceptAssets({outfit:id,sex}).head,'head-'+sex+'-bare');
+   assert.equal(selectConceptAssets({outfit:id,sex}).head,sex==='female'?'head-female-hat':'head-male-bare');
+   assert.equal(selectConceptAssets({outfit:id,sex,hat:'none'}).head,'head-'+sex+'-bare');
    assert.equal(selectConceptAssets({outfit:id,sex,hairstyle:'bob'}).head,null);
    assert.equal(selectConceptAssets({outfit:id,sex,hat:'none'}).matchingHat,false);
   }
  }
  assert.equal(selectConceptAssets({sex:'female',outfit:'dress'}).head,'head-female-cap');
+ assert.equal(selectConceptAssets({sex:'female',outfit:'overalls',hat:'straw'}).head,'head-female-hat');
+ assert.equal(selectConceptAssets({sex:'female',outfit:'overalls',hat:'beanie'}).head,'head-female-hat');
  assert.equal(selectConceptAssets({sex:'male',outfit:'winter'}).outfit,null);
 });
 test('changing outfit and colors preserves old farming progress and reload values',()=>{
@@ -73,7 +76,7 @@ test('installed HFX binaries validate with 28-joint compact rig',t=>{
  const path=new URL('./wardrobe-assets/',import.meta.url);
  if(!fs.existsSync(path)){t.skip('Build asset bundle separately.');return;}
  const assets=fs.readdirSync(path).filter(name=>/\.bin$/.test(name));
- assert.equal(assets.length,11);
+ assert.ok(assets.length===11||assets.length===12);
  for(const n of assets){
   const b=fs.readFileSync(new URL(n,path)),g=parseHfxAvatar(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength));
   assert.ok(g.attributes.position.count<10_000,n);

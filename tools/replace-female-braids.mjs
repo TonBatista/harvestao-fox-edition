@@ -1,9 +1,10 @@
 // Replace the photo-derived lower hair bridge with real braided strand geometry.
 // Run from the root with female HFX source files from preview 0.60.0.
 import fs from 'node:fs';
+import {pathToFileURL} from 'node:url';
 import * as T from '../three.module.js';
 const P='farmer-ton/wardrobe-assets/',TAU=2*Math.PI;
-const source=process.argv[2];if(!source)throw Error('Informe a pasta dos assets da prévia 0.60.0.');
+const source=process.argv[2];
 const clamp=(p,a=0,b=1)=>Math.max(a,Math.min(b,p));
 const smooth=(v,a,b)=>{const t=clamp((v-a)/(b-a));return t*t*(3-2*t)};
 const V=(x,y,z)=>new T.Vector3(x,y,z);
@@ -38,14 +39,14 @@ function clipFace(g,verts){
  }
  for(let j=1;j+1<loop.length;j++)g.triangles.push(append(g,loop[0]),append(g,loop[j]),append(g,loop[j+1]));
 }
-function generateBraids(hair,ties){
+function generateBraids(hair,ties,lod=1){
  let serial=0;
  for(const side of [-1,1]){
   const base=side<0?24:26;
   const path=new T.CatmullRomCurve3([
-   V(side*.231,1.305,-.081),V(side*.251,1.267,-.071),V(side*.269,1.208,-.007),
-   V(side*.275,1.154,.067),V(side*.291,1.081,.112),V(side*.303,1.019,.151),
-   V(side*.306,.972,.161)]);
+   V(side*.231,1.305,-.081),V(side*.251,1.267,-.071),V(side*.269,1.208,-.053),
+   V(side*.275,1.154,-.030),V(side*.291,1.081,-.047),V(side*.303,1.019,-.070),
+   V(side*.306,.972,-.090)]);
   const d=path.getTangentAt(1).normalize();
   const tailAt=path.getPointAt(1);
   const norm=(coord,u)=>{
@@ -56,12 +57,13 @@ function generateBraids(hair,ties){
   const color=(light,sideIndex)=>[.593*light,.365*light,.101*light].map((v,i)=>v*(1+.049*Math.sin(sideIndex+i*.6)));
   const F=(u,curve)=>{const t=curve.getTangentAt(u).normalize(),a=V(0,0,1).cross(t).normalize(),b=t.clone().cross(a).normalize();return [a,b,t]};
   const renderTube=(g,curve,rows,rs,rFun,cFun,phaseIndex)=>{
+   rows=Math.max(4,Math.round(rows*lod));rs=Math.max(7,Math.round(rs*lod));
    const initial=g.vertices.length;
    for(let j=0;j<=rows;j++){
     const u=j/rows,mid=curve.getPointAt(u),[a,b]=F(u,curve),params=rFun(u,a,b,mid);
     for(let k=0;k<rs;k++){
      const ang=TAU*k/rs,N=a.clone().multiplyScalar(Math.sin(ang)).addScaledVector(b,Math.cos(ang)).normalize();
-     const sc=1+.074*Math.cos(ang*5+u*20+phaseIndex);
+     const sc=1+.033*Math.cos(ang*5+u*20+phaseIndex);
      const p=mid.clone().addScaledVector(a,Math.sin(ang)*params[0]*sc).addScaledVector(b,Math.cos(ang)*params[1]*sc);
      const [bones,w]=norm(p,curve===path?u:1);
      g.vertices.push({p:p.toArray(),n:N.toArray(),c:cFun(u,ang),b:bones,w,key:'h'+serial++});
@@ -75,9 +77,9 @@ function generateBraids(hair,ties){
   // Long ribbons weave around the same core; not a sequence of disconnected balls.
   for(let strand=0;strand<3;strand++){
    renderTube(hair,path,42,10,(u,a,b,mid)=>{
-    const phi=(4.95*u+.15+strand/3)*TAU;
-    const thick=(.0255-.0095*u)*(.69+.41*sinEdge(u));
-    const local=(.0245-.0057*u)*(.89+.15*Math.sin(u*Math.PI));
+    const phi=(3.18*u+.15+strand/3)*TAU;
+    const thick=(.021-.0068*u)*(.69+.41*sinEdge(u));
+    const local=(.029-.010*u)*(.89+.15*Math.sin(u*Math.PI));
     mid.addScaledVector(a,Math.sin(phi)*thick).addScaledVector(b,Math.cos(phi)*thick*.85);
     return [local,local*.87];
    },(u,ang)=>color(.87+.18*Math.sin(ang*.51+u*3.8)**2+.095*Math.cos(u*29-strand*.93),strand*.49),strand);
@@ -112,6 +114,9 @@ function encode(g){
  console.log(count,inds.length/3,groups);
  return Buffer.concat([h,...[p,n,c,j,w,Uint16Array.from(inds)].map(a=>Buffer.from(a.buffer))]);
 }
+export {generateBraids,encode,geom};
+if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
+if(!source)throw Error('Informe a pasta dos assets da prévia 0.60.0.');
 for(const name of ['head-female-bare.bin','head-female-cap.bin']){
  const a=fromFile(source.replace(/\/?$/,'/')+name),g={fixed:geom(),hair:geom()};
  for(const group of a.m.groups){
@@ -119,4 +124,6 @@ for(const name of ['head-female-bare.bin','head-female-cap.bin']){
   for(let i=group.start;i<group.start+group.count;i+=3)clipFace(s,[vFor(a,a.i[i]),vFor(a,a.i[i+1]),vFor(a,a.i[i+2])]);
  }
  generateBraids(g.hair,g.fixed);fs.writeFileSync(P+name,encode(g));
+}
+
 }

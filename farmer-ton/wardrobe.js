@@ -181,17 +181,14 @@ export function installTonWardrobe(group,mesh,headBone){
  mesh.userData.nativeHairMotion=colors.foxNativeHairMotion.value;
  function dress(profile={},femaleSculpt=false){
   const female=profile.sex==='female',hat=profile.hat||'cap',outfit=profile.outfit||'overalls',style=profile.hairstyle||'default',accessory=profile.avatarAccessory||'none',hairColor=profile.hairColor||DEFAULT_PROFILE.hairColor,shirtColor=profile.shirtColor||DEFAULT_PROFILE.shirtColor,clothesColor=profile.clothesColor||DEFAULT_PROFILE.clothesColor;
-  const next=[farmerAvatarModel(profile),femaleSculpt,hat,outfit,style,accessory,hairColor,shirtColor,clothesColor].join('/');
+  const paletteFlags=[Boolean(profile.hairColorCustom),Boolean(profile.shirtColorCustom),Boolean(profile.clothesColorCustom)];
+  const next=[farmerAvatarModel(profile),femaleSculpt,hat,outfit,style,accessory,hairColor,shirtColor,clothesColor,...paletteFlags].join('/');
   if(next===signature)return;signature=next;
-  const authoredHead=!female&&style==='default'&&hat==='cap', remodel=female||!authoredHead, sewn=outfit!=='overalls';
+  const authoredHead=!female&&style==='default'&&hat==='cap', remodel=!female&&!authoredHead, sewn=['workshirt','winter','dress'].includes(outfit);
   bakedFringe=authoredHead;
   if(!bakedFringe)colors.foxNativeHairMotion.value.set(0,0,0);
   for(let i=0;i<original.count;i++){
    let x=original.getX(i),y=original.getY(i),z=original.getZ(i);
-   if(female){
-    const neck=sm(y,.995,1.105)*(1-sm(y,1.18,1.29)),jaw=sm(y,1.093,1.19)*(1-sm(y,1.29,1.44)),waist=sm(y,.54,.69)*(1-sm(y,.78,.99)),face=sm(y,1.18,1.34)*(1-sm(y,1.48,1.58));
-    x*=1-waist*.13-neck*.105-jaw*.10+face*.018;z+=face*sm(z,.16,.28)*.008-jaw*sm(z,.16,.30)*.017;
-   }
    if(remodel){
     const cap=mask[i], oldHair=(nativeHeadMask?.[2*i+1]||0)/255;
     x*=1-cap*.30-oldHair*.065; y=mix(y,1.429+(y-1.429)*.61,cap);
@@ -232,9 +229,15 @@ export function installTonWardrobe(group,mesh,headBone){
   h.setColor(hairColor);
   colors.vFoxHair.value.set(hairColor);colors.vFoxTop.value.set(outfit==='winter'?clothesColor:shirtColor);colors.vFoxClothes.value.set(clothesColor);
   colors.foxHideTrousers.value=outfit==='dress'?1:0;colors.foxWinter.value=outfit==='winter'?1:0;
- colors.foxWardrobeModes.value.set(hairColor!==DEFAULT_PROFILE.hairColor?1:0,outfit==='winter'||shirtColor!==DEFAULT_PROFILE.shirtColor?1:0,clothesColor!==DEFAULT_PROFILE.clothesColor?1:0,remodel?1:0);
+ colors.foxWardrobeModes.value.set(paletteFlags[0]||hairColor!==DEFAULT_PROFILE.hairColor?1:0,paletteFlags[1]||outfit==='winter'||shirtColor!==DEFAULT_PROFILE.shirtColor?1:0,paletteFlags[2]||clothesColor!==DEFAULT_PROFILE.clothesColor?1:0,remodel?1:0);
  }
- dress.setConceptReplacement=({head,matchingHat})=>{for(const [o,visible] of headDefaults)o.visible=visible&&(!head||o===h.straw||o===h.beanie||o===h.cap)&&(!matchingHat||o!==h.straw&&o!==h.beanie&&o!==h.cap);};
+ dress.setConceptReplacement=({head,matchingHat,headCap,fullModel=false})=>{
+  for(const o of fit.accessories)o.visible=!fullModel&&o.name==='acessorio-'+mesh.userData.activeWardrobe?.accessory;
+  for(const [o,visible] of headDefaults){
+   const hatPart=o===h.straw||o===h.beanie||o===h.cap;
+   o.visible=visible&&(!head||hatPart)&&(!(matchingHat||headCap)||!hatPart);
+  }
+ };
  dress.pose=(pose)=>{
   if(h.styles.braids.visible)h.styles.braids.userData.poseBraids(pose);
   const secondary=pose.secondary;

@@ -1,15 +1,17 @@
+import {installMeshyFarmer} from './meshy-farmer.js?v=0610';
 import * as T from '../three.module.js';
 import source from './mesh.js?v=ton-fbx-1';
 import {farmerAvatarModel} from '../profile-rules.js?v=0.59.0';
-import {installTonWardrobe} from './wardrobe.js?v=0600-groom';
-import {installOriginalFemale} from './female-sculpt.js?v=2-motion';
-import {installConceptWardrobe} from './concept-wardrobe.js?v=0601';
+import {installTonWardrobe} from './wardrobe.js?v=0610-shared';
+import {installOriginalFemale} from './female-sculpt.js?v=0603-head';
+import {installConceptWardrobe} from './concept-wardrobe.js?v=0603';
 
 const read=(x,t)=>new t(Uint8Array.from(atob(x),c=>c.charCodeAt(0)).buffer);
 export {makeTonWeights,REST} from './weights.js?v=3';
 import {REST,surfaceTonWeights} from './weights.js?v=3';
-import {createAvatarMotion,applyHairMotion,HAIR_BONE_REST} from './avatar-motion.js?v=0601';
-export {HAIR_BONE_REST} from './avatar-motion.js?v=0601';
+import {createAvatarMotion,applyHairMotion,HAIR_BONE_REST,oppositeArmPhase} from './avatar-motion.js?v=0606';
+export {HAIR_BONE_REST} from './avatar-motion.js?v=0606';
+import {makeFootPlacement} from './foot-plant.js?v=0610';
 
 export function isOriginalFarmerProfile(profile={}){
  return farmerAvatarModel(profile)==='approved';
@@ -44,17 +46,18 @@ export function loadTonFarmer(){
  })().catch(e=>{console.warn('Modelo alternativo usado: o modelo original não pôde ser carregado.',e.message);return null;});
  return assets;
 }
-const avatarSlices=new WeakMap();
+// Same neck join as the authored Blender asset, measured in bind space.
+const AVATAR_NECK_Y=1.103,avatarSlices=new WeakMap();
 function avatarPiece(geometry,region){
  let slices=avatarSlices.get(geometry);
  if(!slices){slices={};avatarSlices.set(geometry,slices);}
  if(slices[region])return slices[region];
  const indices=geometry.index?.array;
  if(!indices)return geometry;
- const positions=geometry.getAttribute('position'),y=1.103,indicesOut=[];
+ const positions=geometry.getAttribute('foxNativeBind')||geometry.getAttribute('position'),indicesOut=[];
  for(let n=0;n<indices.length;n+=3){
   const u=indices[n],v=indices[n+1],w=indices[n+2];
-  const above=(positions.getY(u)+positions.getY(v)+positions.getY(w))/3>=y;
+  const above=(positions.getY(u)+positions.getY(v)+positions.getY(w))/3>=AVATAR_NECK_Y;
   if(above===(region==='top'))indicesOut.push(u,v,w);
  }
  const g=new T.BufferGeometry();
@@ -94,16 +97,19 @@ export function installTonFarmer(legacy,data,initialProfile=legacy.appearance,on
  group.updateWorldMatrix(true,true);skinned.bind(skeleton);
  const sculpt=installOriginalFemale(group,h,skeleton,skinned.bindMatrix);
  const updateWardrobe=installTonWardrobe(group,skinned,h);
- const nativeGeometry=skinned.geometry,femaleGeometry=sculpt.mesh.geometry;
- let enabled=false,female=false;
- const concept=installConceptWardrobe(group,skeleton,skinned.bindMatrix,{atlas:data.material.map,onReady:({outfit,head,matchingHat})=>{
+ const nativeGeometry=skinned.geometry;
+ let enabled=false,female=false,override=false;
+ const meshy=installMeshyFarmer(group,skeleton,active=>{override=active;concept.apply(appearance,enabled&&!override);});
+ let appearance={};
+ const concept=installConceptWardrobe(group,skeleton,skinned.bindMatrix,{atlas:data.material.map,onReady:({outfit,head,matchingHat,headCap})=>{
   if(!enabled)return;
-  skinned.geometry=outfit&&!head?avatarPiece(nativeGeometry,'top'):nativeGeometry;
-  skinned.visible=!female&&(!outfit||!head);
-  sculpt.mesh.geometry=outfit&&!head?avatarPiece(femaleGeometry,'top'):!outfit&&head?avatarPiece(femaleGeometry,'bottom'):femaleGeometry;
-  sculpt.mesh.visible=female&&(!outfit||!head);
-  sculpt.headAnchor.visible=female&&!head;
-  updateWardrobe.setConceptReplacement({head,matchingHat});
+  if(override){skinned.visible=false;sculpt.mesh.visible=sculpt.headAnchor.visible=false;updateWardrobe.setConceptReplacement({head:true,matchingHat:true,headCap:true,fullModel:true});return onVisualChange();}
+  // The approved FBX is the only body used by either person on the native
+  // outfit. The female fallback is strictly a head & neck, not another torso.
+  skinned.geometry=female||!outfit&&head?avatarPiece(nativeGeometry,'bottom'):outfit?avatarPiece(nativeGeometry,'top'):nativeGeometry;
+  skinned.visible=female?!outfit:(!outfit||!head);
+  sculpt.mesh.visible=sculpt.headAnchor.visible=female&&!head;
+  updateWardrobe.setConceptReplacement({head,matchingHat,headCap});
   onVisualChange();
  }});
  const visibility=new Map(originalArt.map(x=>[x,x.visible]));
@@ -113,12 +119,14 @@ export function installTonFarmer(legacy,data,initialProfile=legacy.appearance,on
   for(const mesh of originalArt)mesh.visible=visibility.get(mesh);
   const result=old(profile);
   female=enabled&&profile.sex==='female';
-  skinned.visible=!female;sculpt.apply(profile,female);
+  sculpt.apply(profile,female);
   if(enabled){for(const mesh of originalArt)mesh.visible=false;updateWardrobe(profile,female);}
-  concept.apply(profile,enabled);
+  appearance=profile;
+  meshy.set(profile,enabled);
   return result;
  }
- const grip=new T.Vector3(),anim=createAvatarMotion(),groomInput={time:0,motion:0,gait:0,seated:false,secondary:null};
+ const grip=new T.Vector3(),anim=createAvatarMotion(),plant=makeFootPlacement(group,legs,knees,kneeSupports,feet),groomInput={time:0,motion:0,gait:0,seated:false,secondary:null};
+ group.userData.footContacts=plant.contact;
  function syncTonPose(holding=false,tool=null,pose={}){
   const {time=0,motion=0,gait=0,seated=false,carrying=false,action=0}=pose;
   if(tool)tool.position.set(0,0,0);
@@ -146,11 +154,11 @@ export function installTonFarmer(legacy,data,initialProfile=legacy.appearance,on
    arms[i].rotation.z+=gesture.roll*free-dir*(holding?.50:.47);
    shoulderSupports[i].rotation.set(arms[i].rotation.x*.51,arms[i].rotation.y*.51,arms[i].rotation.z*.51);
    elbows[i].rotation.set(-flex,gesture.yaw*free*.30,-dir*(holding?.085:.046)+gesture.roll*free*.20);elbowSupports[i].rotation.copy(elbows[i].rotation);elbowSupports[i].rotation.x*=.5;elbowSupports[i].rotation.z*=.5;
-   const wristSwing=Math.sin(gait+i*Math.PI-.56),rest=Math.sin(time*1.9+i*1.8)*(1-motion);
+   const wristSwing=Math.sin(oppositeArmPhase(gait+i*Math.PI)-.56),rest=Math.sin(time*1.9+i*1.8)*(1-motion);
    hands[i].rotation.set(seated?-.14+rest*.045:holding?-.07-action*.12+wristSwing*.07*motion:rest*.07+wristSwing*.23*motion,dir*(holding?.035:rest*.036+wristSwing*.092*motion),dir*(holding?.065:.07+wristSwing*.08*motion));
    // Curl inside the palm when gripping, and keep a slower independent,
    // offset finger cadence when resting or walking instead of just swinging the wrist.
-   const fingerWave=Math.sin(gait+i*Math.PI-.92),breath=Math.sin(time*1.62+i*1.20);
+   const fingerWave=Math.sin(oppositeArmPhase(gait+i*Math.PI)-.92),breath=Math.sin(time*1.62+i*1.20);
    const toolGrip=holding&&tool?.visible!==false;
    const curl=seated?.46+breath*.09:carrying?.52+breath*.055:toolGrip?(i===1?.70:.19)+action*(i===1?.09:.12)+breath*.045:.11+fingerWave*.25*motion+breath*.145*(1-motion);
    const oppose=seated?.24+breath*.055:carrying?.31+breath*.043:toolGrip?(i===1?.42:.14)+action*.075:curl*.46+breath*.075;
@@ -162,6 +170,8 @@ export function installTonFarmer(legacy,data,initialProfile=legacy.appearance,on
    kneeSupports[i].rotation.copy(knees[i].rotation);kneeSupports[i].rotation.x*=.5;
    feet[i].rotation.copy(legacy.feet[i].rotation);
   }
+  if(meshy.visible){group.position.y=0;meshy.sync(pose);}
+  else plant.update(pose);
   if(tool?.visible&&tool.parent){
    hands[1].updateWorldMatrix(true,false);
    grip.setFromMatrixPosition(hands[1].matrixWorld);

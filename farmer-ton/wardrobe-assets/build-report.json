@@ -194,43 +194,57 @@
     ]
   },
   "head-female-bare": {
-    "trianglesSource": 79710,
-    "triangles": 14017,
-    "vertices": 7853,
-    "bytes": 304274,
+    "triangles": 16482,
+    "vertices": 9124,
+    "bytes": 354652,
     "groups": [
       {
         "role": "fixed",
         "start": 0,
-        "count": 10818
+        "count": 29214
       },
       {
         "role": "hair",
-        "start": 10818,
-        "count": 31233
+        "start": 29214,
+        "count": 20232
       }
     ]
   },
   "head-female-cap": {
-    "trianglesSource": 107080,
-    "triangles": 15733,
-    "vertices": 8693,
-    "bytes": 338090,
+    "triangles": 18062,
+    "vertices": 9980,
+    "bytes": 388100,
     "groups": [
       {
         "role": "fixed",
         "start": 0,
-        "count": 18840
+        "count": 33954
       },
       {
         "role": "hair",
-        "start": 18840,
-        "count": 28359
+        "start": 33954,
+        "count": 20232
+      }
+    ]
+  },
+  "head-female-hat": {
+    "triangles": 16482,
+    "vertices": 9124,
+    "bytes": 354652,
+    "groups": [
+      {
+        "role": "fixed",
+        "start": 0,
+        "count": 29214
+      },
+      {
+        "role": "hair",
+        "start": 29214,
+        "count": 20232
       }
     ]
   },
   "head-male-bare": {
-    "trianglesSource": 3402,
     "triangles": 3402,
     "vertices": 2672,
     "bytes": 116996,

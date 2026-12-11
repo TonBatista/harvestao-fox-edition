@@ -63,7 +63,3 @@
 #mapDialog,#mapDialog *{touch-action:pan-y!important}#mapDialog{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}#mapDialog .map-sketch{pointer-events:none}#mapDestinations .destination{user-select:none;-webkit-user-select:none}
 
 /* A pace toggle leaves both thumbs free to steer and interact. */
-.actions #runToggle{position:absolute;right:10px;bottom:109px;width:54px;height:47px;border-radius:17px;background:#526943e8;color:#fff6dd;gap:1px;touch-action:manipulation;cursor:pointer}
-.actions #runToggle small{font:700 9px/1.1 system-ui,sans-serif;letter-spacing:.025em}
-.actions #runToggle[aria-pressed="true"]{background:#dfbf75;color:#263c2d;border-color:#ffedb8;box-shadow:0 0 0 2px #ffe0a28c,0 5px 16px #24332066;text-shadow:none}
-@media(max-width:480px){.actions #runToggle{right:8px;bottom:101px}}

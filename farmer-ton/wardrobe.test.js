@@ -30,7 +30,7 @@ test('all outfits are distinct fitted meshes, and default sculpt can be restored
  for(const choice of ['overalls','workshirt','winter','dress']){
   art.setAppearance({...DEFAULT_PROFILE,sex:'female',outfit:choice,hat:'none',hairstyle:'bob',avatarAccessory:'barrette'});
   vis('camisa-camponesa-com-pregas',choice==='workshirt');vis('casaco-de-inverno-forrado',choice==='winter');vis('vestido-de-campo-com-avental',choice==='dress');
-  vis('fazendeira-cabelo-bob',true);vis('fazendeira-fox-malha-original',true);vis('Malha enviada pelo Ton',false);vis('acessorio-fivela-de-cabelo',true);
+  vis('fazendeira-cabelo-bob',true);vis('fazendeira-fox-malha-original',true);vis('Malha enviada pelo Ton',true);vis('acessorio-fivela-de-cabelo',true);
  }
  const geoNames=['camisa-corpo-e-barra','casaco-quadril-e-capuz','vestido-fitted-bodice','saia-com-gomos','avental-franzido'];
  const verts=geoNames.map(n=>{const mesh=farmer.getObjectByName(n);assert.ok(mesh.isSkinnedMesh&&mesh.skeleton===model.skeleton);

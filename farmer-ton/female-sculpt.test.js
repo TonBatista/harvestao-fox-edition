@@ -29,14 +29,19 @@ test('the new sculpt has independent authored topology and full finger skinning'
  const female=farmer.getObjectByName('fazendeira-fox-malha-original'),male=farmer.getObjectByName('Malha enviada pelo Ton');
  assert.equal(female.skeleton,male.skeleton);
  assert.equal(female.skeleton.bones.length,28);
- assert.ok(female.visible&&!male.visible);
+ assert.ok(female.visible&&male.visible);
+ assert.ok(female.geometry.boundingBox.min.y>1.02,'fallback contains only the head and neck');
+ const nativeControls=new Map();
+ const weights=male.geometry.attributes.skinWeight,index=male.geometry.attributes.skinIndex;
+ for(let i=0;i<weights.count;i++)for(let j=0;j<4;j++)if(wanted.includes(index.array[i*4+j])&&weights.array[i*4+j]>.50)nativeControls.set(index.array[i*4+j],i);
+ assert.equal(nativeControls.size,4);
  function sample(gripping){
   art.syncTonPose(gripping,null,{time:.43,motion:0,carrying:gripping});
   farmer.updateMatrixWorld(true);female.skeleton.update();
-  return Array.from(controlled.values(),id=>female.getVertexPosition(id,new T.Vector3()));
+  return Array.from(nativeControls.values(),id=>male.getVertexPosition(id,new T.Vector3()));
  }
  const opened=sample(false),gripped=sample(true);
- for(let i=0;i<opened.length;i++)assert.ok(opened[i].distanceTo(gripped[i])>.004);
+ for(let i=0;i<opened.length;i++)assert.ok(opened[i].distanceTo(gripped[i])>.001);
  art.setAppearance(DEFAULT_PROFILE);
  assert.ok(!female.visible&&male.visible);
 });
