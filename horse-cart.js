@@ -62,12 +62,18 @@ export function createHorseCart(scene,state,allowsStep){
  function colliders(area){
   const h=horseState(),p=pose(h),result=[];
   if(h.owned&&h.area===area)result.push({x:h.x+Math.sin(h.angle)*.5*OWNED_HORSE_SCALE,z:h.z+Math.cos(h.angle)*.5*OWNED_HORSE_SCALE,w:.92*OWNED_HORSE_SCALE,d:2.28*OWNED_HORSE_SCALE,angle:h.angle});
-  if(h.cart&&(attached(h)?h.area:parkArea(h))===area)result.push({x:p.rootX,z:p.rootZ,w:2.2,d:2.25,angle:p.angle});
+  if(h.cart&&(attached(h)?h.area:parkArea(h))===area)result.push({x:p.rootX,z:p.rootZ,w:2.2,d:2.25,angle:p.angle,kind:'horse-cart'});
   return result;
  }
  return {
   ...art,
   get attached(){return attached(horseState())},
+  recall(h,position,area){
+   if(attached(h)){savePose(h,pose(h));h.cartAttached=false;}
+   else if(h.cart&&!savedPose(h))savePose(h,parked(h));
+   Object.assign(h,position,{area});
+   destination=null;stepClock=0;wait=6;
+  },
   colliders,
   update(dt,area,mounted,moving,time,persist=true){
    const h=horseState();
