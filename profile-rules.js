@@ -1,4 +1,4 @@
-export const DEFAULT_PROFILE=Object.freeze({playerName:'Alex',farmName:'Fazenda Girassol',sex:'male',hairColor:'#6c492d',hat:'cap',hatColor:'#958e61',outfit:'overalls',shirtColor:'#eee7d3',clothesColor:'#777181'});
+export const DEFAULT_PROFILE=Object.freeze({playerName:'Alex',farmName:'Fazenda Girassol',sex:'male',braids:true,hairColor:'#6c492d',hat:'cap',hatColor:'#958e61',outfit:'overalls',shirtColor:'#eee7d3',clothesColor:'#777181'});
 // O modelo não pode mudar silenciosamente quando o save contém outro chapéu ou outra cor.
 export function farmerAvatarModel(profile={}){
  if(profile?.avatarModel==='approved'||profile?.avatarModel==='classic')return profile.avatarModel;
@@ -15,7 +15,7 @@ export const NEW_OUTFITS=Object.freeze([['overalls','Jardineira'],['summer','Ver
  export function normalizeWardrobe(value={}){
  const hex=(v,key)=>validColor(v)?v.toLowerCase():DEFAULT_PROFILE[key];
  const outfit=value.outfit==='winter'?'winter-concept':value.outfit;
- return {sex:value.sex==='female'?'female':'male',hat:hatOptions.includes(value.hat)?value.hat:'cap',outfit:NEW_OUTFITS.some(([id])=>id===outfit)?outfit:'overalls',hatColor:hex(value.hatColor,'hatColor'),hairColor:hex(value.hairColor,'hairColor'),clothesColor:hex(value.clothesColor,'clothesColor')};
+ return {sex:value.sex==='female'?'female':'male',braids:typeof value.braids==='boolean'?value.braids:value.hairstyle!=='short',hat:hatOptions.includes(value.hat)?value.hat:'cap',outfit:NEW_OUTFITS.some(([id])=>id===outfit)?outfit:'overalls',hatColor:hex(value.hatColor,'hatColor'),hairColor:hex(value.hairColor,'hairColor'),clothesColor:hex(value.clothesColor,'clothesColor')};
  }
 function validOutfit(value){return ['overalls','workshirt','winter','dress'].includes(value)||CONCEPT_OUTFITS.some(([id])=>id===value)}
 const cleanName=(value,fallback)=>{const text=typeof value==='string'?value.replace(/[<>\u0000-\u001f\u007f]/gu,'').replace(/\s+/gu,' ').trim():'';return text?Array.from(text).slice(0,24).join(''):fallback};
@@ -30,6 +30,7 @@ export function applyProfile(state,draft){
  if(draft.hairstyle!==undefined&&!HAIR_STYLES.some(([id])=>id===draft.hairstyle))return {changed:false,message:'Escolha um corte de cabelo válido.'};
  if(draft.avatarAccessory!==undefined&&!AVATAR_ACCESSORIES.some(([id])=>id===draft.avatarAccessory))return {changed:false,message:'Escolha um acessório válido.'};
  if(!['male','female'].includes(draft.sex))return {changed:false,message:'Escolha Masculino ou Feminino.'};
+ if(draft.braids!==undefined&&typeof draft.braids!=='boolean')return {changed:false,message:'Escolha uma opção válida para as tranças.'};
  if(!validColor(draft.hairColor))return {changed:false,message:'Escolha uma cor de cabelo válida.'};
  if(draft.hat!==undefined&&!hatOptions.includes(draft.hat))return {changed:false,message:'Escolha um chapéu válido.'};if(draft.outfit!==undefined&&!validOutfit(draft.outfit))return {changed:false,message:'Escolha uma roupa válida.'};for(const key of ['shirtColor','clothesColor','hatColor'])if(draft[key]!==undefined&&!validColor(draft[key]))return {changed:false,message:'Escolha uma cor de roupa válida.'};
  for(const flag of paletteFlags)if(draft[flag]!==undefined&&typeof draft[flag]!=='boolean')return {changed:false,message:'Escolha uma paleta válida.'};

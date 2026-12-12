@@ -38,3 +38,16 @@ test('new pose rig works during loading with no legacy avatar mesh',async()=>{
  let visible=0;rig.farmer.traverseVisible(o=>{if(o.isMesh)visible++;});
  assert.equal(visible,0);assert.equal(rig.farmer.userData.tonModelActive,true);
 });
+
+test('braid visibility survives reload, binary validation and character swaps',()=>{
+ const st={money:942,profile:{...DEFAULT_PROFILE,sex:'female',playerName:'Ton'}};
+ assert.equal(migrateProfile(st).braids,true);
+ assert.equal(applyProfile(st,{...st.profile,braids:false}).changed,true);
+ assert.equal(applyProfile(st,{...st.profile,sex:'male'}).changed,true);
+ assert.equal(applyProfile(st,{...st.profile,sex:'female'}).changed,true);
+ const saved=JSON.parse(JSON.stringify(st));
+ assert.equal(migrateProfile(saved).braids,false);
+ assert.equal(saved.profile.playerName,'Ton');assert.equal(saved.money,942);
+ assert.equal(applyProfile(saved,{...saved.profile,braids:'false'}).ok,undefined);
+ assert.equal(saved.profile.braids,false);
+});

@@ -1,5 +1,5 @@
 import * as T from '../three.module.js';
-import {DEFAULT_PROFILE,normalizeWardrobe} from '../profile-rules.js?v=0608';
+import {DEFAULT_PROFILE,normalizeWardrobe} from '../profile-rules.js?v=0609';
 export const ATELIER_LOOKS=Object.freeze({summer:'Verao','winter-concept':'Inverno',rain:'Chuva',camping:'Exploracao'});
 const HATS={straw:'Safari',beanie:'Touca',ushanka:'Ushanka',bucket:'Bucket',fieldcap:'BoneCampo',reversecap:'BoneOriginal'};
 export function atelierSelection(p={}){
@@ -21,12 +21,39 @@ const load=async name=>{
 };
 const qa=new T.Quaternion(),qb=new T.Quaternion(),qc=new T.Quaternion();
 const euler=new T.Euler();
-const tintKeys={hair:'hairColor',shirt:'clothesColor',clothes:'clothesColor',hat:'hatColor'};
-function colorRole(n,m){
+const tintKeys={hair:'hairColor',hairAtlas:'hairColor',shirt:'clothesColor',clothes:'clothesColor',hat:'hatColor'};
+const braidName=n=>/^ftranca/.test(norm(n));
+const strandMaterial=n=>/^(louro|trigo|mel|cacau|canela|cafe)\d*$/.test(n);
+function garmentName(n){return Boolean(colorRole(n,'',true));}
+function hairDye(m,atlas){
+ const dye={tone:{value:new T.Color(1,1,1)},amount:{value:0}};
+ m.userData.foxHairDye=dye;
+ m.customProgramCacheKey=()=>atlas?'fox-atelier-short-fringe-v2':'fox-atelier-hair-v2';
+ m.onBeforeCompile=shader=>{
+  shader.uniforms.foxAtelierDye=dye.tone;shader.uniforms.foxAtelierAmount=dye.amount;
+  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 foxHairBind;').replace('#include <begin_vertex>','#include <begin_vertex>\nfoxHairBind=position;');
+  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 foxHairBind;uniform vec3 foxAtelierDye;uniform float foxAtelierAmount;');
+  const gate=atlas?[
+   'vec3 p=foxHairBind;',
+   'float warm=max(0.001,rgb.r-rgb.b);',
+   'float straw=smoothstep(.028,.10,warm)*smoothstep(.345,.445,(rgb.g-rgb.b)/warm);',
+   'float fringe=smoothstep(1.404,1.450,p.y);',
+   'float side=smoothstep(.164,.234,abs(p.x))*smoothstep(1.150,1.225,p.y);',
+   'float nape=(1.0-smoothstep(.105,.205,p.z))*smoothstep(1.19,1.24,p.y);',
+   'float thread=straw*max(fringe,max(side,nape));'
+  ].join('\n'):'float thread=1.0;';
+  shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',
+   '#include <color_fragment>\n{vec3 rgb=diffuseColor.rgb;float grain=dot(rgb,vec3(.2126,.7152,.0722));\n'+gate+
+   '\nvec3 dyed=foxAtelierDye*clamp(pow(max(grain,0.001)/.32,.71),.19,1.62);diffuseColor.rgb=mix(rgb,dyed,foxAtelierAmount*thread);}');
+ };
+ return dye;
+}
+function colorRole(n,m,asName=false){
  n=norm(n);m=norm(m);
  if(hatName(n))return 'hat';
  if(/(trajeoriginal)/.test(n))return 'clothes';
- if(/(tranca|cabelo|reparticao)/.test(n)&&!/(rosto)/.test(n))return 'hair';
+ if(/^frostoemechas/.test(n))return 'hairAtlas';
+ if(/(tranca|cabelo|reparticao)/.test(n)&&!/(rosto)/.test(n))return asName||strandMaterial(m)?'hair':null;
  if(/(camisa|parka|impermeavel|anorak|colete|jaqueta|casaco|moletom)/.test(n)&&!/(pele|fivela|ferro|linha|vidro|la$)/.test(m))return /colete|parka|impermeavel|anorak|jaqueta|casaco|moletom/.test(n)?'clothes':'shirt';
  if(/(calca|bermuda)/.test(n)&&!/(fivela|couro|linha)/.test(m))return 'clothes';
  return null;
@@ -43,7 +70,7 @@ function dispose(scene){
 }
 function prepare(scene,source,accessory=false){
  scene.updateMatrixWorld(true);
- const links=[],paint=[],hats=[],fit=[],originals=new Set();
+ const links=[],paint=[],hats=[],braids=[],fit=[],originals=new Set();
  scene.traverse(o=>{
   if(o.isBone){
    const n=norm(o.name),hair=/^tranca([012])(-?1)$/.exec(n);
@@ -53,12 +80,15 @@ function prepare(scene,source,accessory=false){
   if(!o.isMesh)return;
   o.frustumCulled=false;o.castShadow=true;
   let name=o.name;
-  for(let p=o.parent;p&&p!==scene;p=p.parent)if(colorRole(p.name,'')){name=p.name;break;}
+  for(let p=o.parent;p&&p!==scene;p=p.parent)if(garmentName(p.name)){name=p.name;break;}
   if(!accessory&&hatName(name))hats.push(o);
+  if(!accessory&&braidName(name))braids.push(o);
   if(o.morphTargetDictionary)for(const [k,i] of Object.entries(o.morphTargetDictionary))if(norm(k).includes('acomodarsobchapeu'))fit.push([o,i]);
   const set=m=>{
    const role=colorRole(name,m.name);if(!role)return m;
-   originals.add(m);const c=m.clone(),base=m.color.clone();paint.push({c,base,role});return c;
+   originals.add(m);const c=m.clone(),base=m.color.clone();
+   const dye=role==='hair'||role==='hairAtlas'?hairDye(c,role==='hairAtlas'):null;
+   paint.push({c,base,role,dye});return c;
   };
   o.material=Array.isArray(o.material)?o.material.map(set):set(o.material);
  });
@@ -66,7 +96,7 @@ function prepare(scene,source,accessory=false){
  scene.traverse(o=>{if(o.isMesh)for(const m of [o.material].flat())originals.delete(m)});
  originals.forEach(m=>m.dispose());
  if(links.filter(l=>l.from).length!==24)throw Error('O traje não tem os 24 ossos compatíveis');
- return {scene,links,paint,hats,fit};
+ return {scene,links,paint,hats,braids,fit};
 }
 export function installAtelier(group,skeleton,onReady,{request=typeof window==='undefined'?null:load}={}){
  const source=new Map(skeleton.bones.slice(0,24).map(b=>[norm(b.name),b]));
@@ -79,12 +109,14 @@ export function installAtelier(group,skeleton,onReady,{request=typeof window==='
   // Keep the already loaded new model visible while the next combination loads.
   root.visible=true;
   for(const h of current.body.hats)h.visible=spec.embedded;
+  for(const braid of current.body.braids)braid.visible=profile.braids!==false;
   for(const [m,i] of current.body.fit)m.morphTargetInfluences[i]=Number(spec.embedded||!!current.extra);
   for(const entry of [current.body,current.extra]){
    if(!entry)continue;
-   for(const {c,base,role} of entry.paint){
+   for(const {c,base,role,dye} of entry.paint){
     const key=tintKeys[role],v=profile[key],user=profile[key+'Custom']||v!==DEFAULT_PROFILE[key];
     c.color.copy(base);
+    if(dye){dye.amount.value=Number(Boolean(user&&/^#[0-9a-f]{6}$/i.test(v??'')));if(dye.amount.value)dye.tone.value.set(v);continue;}
     if(/^#[0-9a-f]{6}$/i.test(v??'')&&user){
      const target=new T.Color(v);
      if(c.map){
