@@ -15,7 +15,8 @@ import {farmExteriorTextures,farmDaylight,coopDaylight,dressFarmReference,applyP
 import {pickHouseBed} from './bed-interaction.js?v=0.58.0';
 import {lotPoint} from './lot-layout.js?v=0.56.0';
 import {createShippingReaction} from './shipping-reaction.js?v=0.54.0';
-import {collisionField,tractorFootprint} from './vehicle-collisions.js?v=0.52.0';
+import {collisionField,tractorFootprint} from './vehicle-collisions.js?v=0.60.11';
+import {horseDrive,horseStep} from './horse-movement.js?v=0.60.11';
 import {bedPose} from './sleep-pose.js?v=0.48';
 import {economyState} from './rural-economy.js?v=0.57.0';
 import {axeGrade,rideBonus,tractorCondition,markTractorWork,tractorEfficiency,cartEfficiency,cartCondition} from './player-skills.js?v=5';
@@ -373,7 +374,7 @@ function stop(){velocity.set(0,0,0);speed=0;if(hop)recoverHop(hop)}
   const area=regions.active.id,lot=state.homesteads?.selected,b=regions.active.bounds;
   const nearby=(c)=>Math.abs(c.x-x)<5+Math.max(c.r||0,c.w||0,c.d||0,c.rx||0,c.rz||0)
     &&Math.abs(c.z-z)<5+Math.max(c.r||0,c.w||0,c.d||0,c.rx||0,c.rz||0);
-  const solids=regions.active.colliders.filter(c=>!(c.jumpable&&c.height<=.50)&&!c.stumpId&&nearby(c));
+  const solids=regions.active.colliders.filter(c=>(tractorMode?!(c.jumpable&&c.height<=.50)&&!c.stumpId:!c.jumpable||c.height>.25||c.stumpId)&&nearby(c));
   for(const c of activityArt.colliders)if(c.kind!=='snow'&&nearby(c))solids.push(c);
   for(const c of transportedHerd.colliders||[])if(nearby(c))solids.push(c);
   const d=tractorData();
@@ -407,7 +408,7 @@ function stop(){velocity.set(0,0,0);speed=0;if(hop)recoverHop(hop)}
    const candidates=[target,{x:current.x+slide[0],z:current.z+slide[1],angle:a},
     {x:current.x+sx,z:current.z,angle:a},{x:current.x,z:current.z+sz,angle:a},
     {x:current.x+sx,z:current.z+sz,angle:current.angle},{x:current.x,z:current.z,angle:a}];
-   const next=candidates.find(p=>field.allows(footprint(p),start));
+   const next=tractorMode?candidates.find(p=>field.allows(footprint(p),start)):horseStep(current,sx,sz,turn/steps,footprint,field);
    if(!next)break;
    if(tractorMode){if(actor.trailer)cart=solveTrailer(next,cart);Object.assign(actor,next)}else horseCart.commit(actor,next);
    current=next;
@@ -421,7 +422,7 @@ function move(dx,dy,dt){
  const oldX=state.player.x,oldZ=state.player.z,oldAngle=state.player.angle;
  const coopControls=regions?.active.id==='coop';desired.copy(coopControls?coopRight:right).multiplyScalar(dx).addScaledVector(coopControls?coopDown:down,dy);
  const strength=Math.min(1,desired.length()),active=strength>RUN_DEAD_ZONE;
- if(active){desired.normalize();const angle=Math.atan2(desired.x,desired.z);if(driving){const raw=wrapAngle(angle-state.player.angle),reverse=Math.abs(raw)>2.35,delta=wrapAngle(angle+(reverse?Math.PI:0)-state.player.angle);state.player.angle=wrapAngle(state.player.angle+T.MathUtils.clamp(delta,-dt*2.6,dt*2.6));desired.set(Math.sin(state.player.angle),0,Math.cos(state.player.angle)).multiplyScalar((reverse?-3.5:6.3)*(economyState(state).tractorTuned?1.1:1)*tractorEfficiency(state)*strength*(1-Math.min(.65,Math.abs(delta)*.22)))}else if(horseRiding){const delta=wrapAngle(angle-state.player.angle);state.player.angle=wrapAngle(state.player.angle+T.MathUtils.clamp(delta,-dt*(horseCart.attached?2.8:4.4),dt*(horseCart.attached?2.8:4.4)));desired.set(Math.sin(state.player.angle),0,Math.cos(state.player.angle)).multiplyScalar((horseCart.attached?5.6*cartEfficiency(state):6.5)*rideBonus(state)*strength*(1-Math.min(.60,Math.abs(delta)*.20)))}else{desired.multiplyScalar(playerRunSpeed(strength));state.player.angle=angle}}else desired.set(0,0,0);
+ if(active){desired.normalize();const angle=Math.atan2(desired.x,desired.z);if(driving){const raw=wrapAngle(angle-state.player.angle),reverse=Math.abs(raw)>2.35,delta=wrapAngle(angle+(reverse?Math.PI:0)-state.player.angle);state.player.angle=wrapAngle(state.player.angle+T.MathUtils.clamp(delta,-dt*2.6,dt*2.6));desired.set(Math.sin(state.player.angle),0,Math.cos(state.player.angle)).multiplyScalar((reverse?-3.5:6.3)*(economyState(state).tractorTuned?1.1:1)*tractorEfficiency(state)*strength*(1-Math.min(.65,Math.abs(delta)*.22)))}else if(horseRiding){const command=horseDrive(state.player.angle,angle,dt,horseCart.attached);state.player.angle=command.angle;desired.set(Math.sin(command.angle),0,Math.cos(command.angle)).multiplyScalar((horseCart.attached?5.6*cartEfficiency(state):6.5)*rideBonus(state)*strength*command.factor);if(velocity.dot(desired)<0)velocity.set(0,0,0)}else{desired.multiplyScalar(playerRunSpeed(strength));state.player.angle=angle}}else desired.set(0,0,0);
  if(active){const h0=terrainHeight(regions?.active.id,oldX,oldZ),h1=terrainHeight(regions?.active.id,oldX+desired.x*.1,oldZ+desired.z*.1);desired.multiplyScalar(1/(1+Math.max(0,h1-h0)*1.6))}
  // Exact exponential integration keeps acceleration consistent at 30, 60 and 120 fps.
  const rate=active?(driving?5:14):(driving?8:30),decay=Math.exp(-rate*dt);

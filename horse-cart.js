@@ -1,5 +1,6 @@
 import {makeCartoonLivestock} from './approved-yard-assets/horse-rig.js?v=2';
 import {solveHorseCart,cartSamples,cartWorldPose} from './horse-cart-physics.js?v=0.50';
+import {horseFootprint} from './horse-movement.js?v=0.60.11';
 import * as T from './three.module.js';
 import {economyState} from './rural-economy.js?v=0.56.0';
 import {terrainHeight} from './valley-terrain.js?v=0.58.8';
@@ -29,9 +30,7 @@ export function horseModel(scale=1){const root=new T.Group(),rig=makeCartoonLive
 }
 const attached=h=>h.cart===true&&h.cartAttached===true&&h.owned;
 const savedPose=h=>[h.cartPose?.x,h.cartPose?.z,h.cartPose?.angle].every(Number.isFinite);
-const horseSamples=h=>[-.26,.44,1.13,1.66].map((offset,i)=>({
- x:h.x+Math.sin(h.angle)*offset*OWNED_HORSE_SCALE,z:h.z+Math.cos(h.angle)*offset*OWNED_HORSE_SCALE,r:(i===3?.24:.37)*OWNED_HORSE_SCALE
-}));
+const horseSamples=h=>horseFootprint(h,OWNED_HORSE_SCALE);
 export function createHorseCart(scene,state,allowsStep){
  const art=horseModel(OWNED_HORSE_SCALE);art.root.name='owned-horse-cart';art.horse.name='owned-horse-model';art.cart.name='owned-horse-wagon';
  scene.add(art.root,art.cart);

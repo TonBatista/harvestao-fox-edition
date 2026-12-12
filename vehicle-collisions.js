@@ -24,9 +24,10 @@ export function collisionField(solids,bounds){
  const depth=(points,c)=>points.reduce((n,p)=>Math.max(n,contact(p,c).depth),0);
  const boundary=points=>points.reduce((n,p)=>Math.max(n,bounds[0]-p.x+p.r,p.x+p.r-bounds[1],bounds[2]-p.z+p.r,p.z+p.r-bounds[3]),0);
  return {
-  allows(after,before=[]){
-   if(boundary(after)>boundary(before)+.0005)return false;
-   return solids.every(c=>depth(after,c)<=depth(before,c)+.0005);
+  allows(after,before=[],{strict=false}={}){
+   const tolerance=strict?1e-7:.0005;
+   if(boundary(after)>boundary(before)+tolerance)return false;
+   return solids.every(c=>depth(after,c)<=depth(before,c)+tolerance);
   },
   slide(points,dx,dz){
    const contacts=[];for(const c of solids)for(const p of points){const hit=contact(p,c);if(hit.depth>0)contacts.push(hit)}
