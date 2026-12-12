@@ -1,3 +1,4 @@
+import {HORSE_HITCH,CART_DRAWBAR,CART_AXLE_OFFSET} from './horse-cart-physics.js';
 import * as T from './three.module.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -39,8 +40,8 @@ test('each animal is one welded, grounded and independently articulated drawable
  }
  assert.equal(pastureModel('chicken').legs.length,2);
 });
-test('established horse cart controls and offsets remain stable',()=>{
+test('horse animation stays independent of compact cart offset',()=>{
  const horse=horseModel();
  horse.animate(.07,1.19);assert.ok(horse.horse.position.y>0);
- assert.equal(horse.cart.position.z,-2.05);
+ assert.equal(horse.cart.position.z,-(HORSE_HITCH+CART_DRAWBAR-CART_AXLE_OFFSET));
 });
