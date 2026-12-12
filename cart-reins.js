@@ -4,7 +4,8 @@ import * as T from './three.module.js';
 // only the slack between them is filtered, so the leather never slips out of a hand.
 const STEPS=16, SIDES=6, RADIUS=.017;
 const Y=new T.Vector3(0,1,0);
-const HALTER=[.234,-.14,.817];
+// Anchors traced onto the cheek surfaces of the in-game horse mesh.
+const HALTER=[.212,-.111,.795];
 function strand(material){
  const g=new T.BufferGeometry(),pos=new Float32Array((STEPS+1)*SIDES*3),norm=new Float32Array(pos.length),indices=[];
  for(let i=0;i<STEPS;i++)for(let j=0;j<SIDES;j++){
