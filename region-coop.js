@@ -25,10 +25,10 @@ export function buildCoop(state){
  k.animate(()=>{const eggs=new Set(availableEggs(state,'farm').map(a=>a.id));for(const {hen,egg}of eggMeshes)egg.visible=eggs.has(hen)});
  const refreshCorn=()=>{const present=new Set(transportRoster(state,'coop').map(a=>a.id));for(const slot of haySlots)slot.filled.visible=present.has(slot.id)&&animalStatus(state,slot.id).fed};
  refreshCorn();let cornClock=0;k.animate(dt=>{cornClock+=dt;if(cornClock>=.15){cornClock=0;refreshCorn()}});
- const chest=group(k.dynamic,3.56,0,3.36,-.075);chest.scale.set(1.29,1.02,1.06);chest.name='coop-feed-chest';
+ const chest=group(F,-3.75,0,-.35);chest.scale.set(1.29,1.02,1.06);chest.name='coop-feed-chest';
  finishCoopChest(k,chest);
- k.solid(3.56,3.36,1.43,1.20,{angle:-.075});
- k.interact({x:2.65,z:3.36,type:'chickenSilo',radius:1.15,label:'Ração do silo · pegar uma porção'});
+ k.solid(chest.position.x,chest.position.z,1.43,1.20,{angle:chest.rotation.y});
+ k.interact({x:chest.position.x+.98,z:chest.position.z,type:'chickenSilo',furnitureNode:chest,radius:1.15,label:'Ração do silo · pegar uma porção'});
  const sign=k.sign(1.55,3.7,'Galinheiro');sign.userData.signPoint.type='barnBell';sign.userData.signPoint.data.area='coop';
  const room=k.finishRoom();room.viewHeight=9.1;room.residentIds=residents.map(a=>a.id);room.photoSubjects=residents.map(a=>({id:'barn-'+a.id,name:ANIMALS.find(h=>h.id===a.id).name,speciesId:'chicken',object:a.object,offsetY:.50*COOP_HEN_SIZE}));return room;
 }
