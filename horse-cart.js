@@ -22,11 +22,11 @@ export function horseModel(scale=1){const root=new T.Group(),rig=makeCartoonLive
   }
  }
  cart.position.z=-(HORSE_HITCH+CART_DRAWBAR-CART_AXLE_OFFSET);cart.scale.setScalar(WAGON_SCALE);beam(cart,'#8f7654',0,.78,0,1.75,.17,2.2);for(let i=0;i<8;i++)beam(cart,i%2?'#af9066':'#b99b70',0,.90,-.93+i*.27,1.75,.06,.24);for(const s of[-1,1]){beam(cart,'#957851',s*.83,1.08,0,.11,.47,2.22);beam(cart,'#b69b70',s*.83,1.35,0,.14,.09,2.3);const shaft=beam(cart,'#a68961',s*CART_SHAFT.x,CART_SHAFT.y,(CART_SHAFT.start+CART_SHAFT.end)/2,.08,.10,CART_SHAFT.end-CART_SHAFT.start);shaft.name='wagon-hitch-shaft';const wheelRig=new T.Group();wheelRig.position.set(s*1.02,.52,-.16);cart.add(wheelRig);const wheel=part(wheelRig,cyl,'#5e5c4a',0,0,0,CART_WHEEL_RADIUS,.16,CART_WHEEL_RADIUS);wheel.rotation.z=Math.PI/2;wheels.push(wheelRig);for(let i=0;i<8;i++){const a=i*Math.PI/4,spoke=beam(wheelRig,'#b69b70',s*.10,Math.cos(a)*.21,Math.sin(a)*.21,.04,.46,.045);spoke.rotation.x=-a}}beam(cart,'#785d45',0,.52,-.16,2.25,.12,.12);beam(cart,'#79644f',0,1.17,.52,1.36,.15,.47);beam(cart,'#ac9069',0,1.47,.29,1.36,.45,.08);
- return {root,horse,head:rig.head,cart,wheels,animate(distance,time=0){for(let i=0;i<legs.length;i++)legs[i].rotation.x=Math.sin(time*8+(i%2)*Math.PI+(i>1?Math.PI:0))*Math.min(.55,distance*10);const walking=distance>0;
+ return {root,horse,head:rig.head,cart,wheels,animate(distance,time=0,gait=null){const running=gait?.moving,phase=running?gait.phase*2.85:time*8;for(let i=0;i<legs.length;i++)legs[i].rotation.x=Math.sin(phase+(running?[0,.48,2.4,2.88][i]:(i%2)*Math.PI+(i>1?Math.PI:0)))*(running?.36+gait.stride*.27:Math.min(.55,distance*10));const walking=distance>0;
  rig.head.rotation.x=.038*Math.sin(time*1.65)+Math.sin(time*8-.65)*(walking?.056:0)-.028*Math.pow(Math.max(0,Math.sin(time*.77)),6);
  rig.head.rotation.y=.066*Math.sin(time*.89)+.016*Math.sin(time*2.21);
  rig.head.rotation.z=.020*Math.sin(time*1.36);
- if(rig.tail){const flick=Math.pow(Math.max(0,Math.sin(time*1.55)),4);rig.tail.rotation.y=.095*Math.sin(time*2.75)+.21*flick*Math.cos(time*6.8);rig.tail.rotation.x=.055*Math.sin(time*1.88)+(walking?.075*Math.sin(time*7.4):0);rig.tail.rotation.z=.16*Math.sin(time*3.2+.56)+.17*flick;}horse.position.y=distance?Math.abs(Math.sin(time*8))*.035*scale:0;for(const w of wheels)w.rotation.x+=distance/(CART_WHEEL_RADIUS*WAGON_SCALE)}};
+ if(rig.tail){const flick=Math.pow(Math.max(0,Math.sin(time*1.55)),4);rig.tail.rotation.y=.095*Math.sin(time*2.75)+.21*flick*Math.cos(time*6.8);rig.tail.rotation.x=.055*Math.sin(time*1.88)+(walking?.075*Math.sin(time*7.4):0);rig.tail.rotation.z=.16*Math.sin(time*3.2+.56)+.17*flick;}horse.position.y=distance?Math.abs(Math.sin(phase))*(running?.055:.035)*scale:0;for(const w of wheels)w.rotation.x+=distance/(CART_WHEEL_RADIUS*WAGON_SCALE)}};
 }
 const attached=h=>h.cart===true&&h.cartAttached===true&&h.owned;
 const savedPose=h=>[h.cartPose?.x,h.cartPose?.z,h.cartPose?.angle].every(Number.isFinite);
@@ -68,21 +68,20 @@ export function createHorseCart(scene,state,allowsStep){
  return {
   ...art,
   get attached(){return attached(horseState())},
-  recall(h,position,area){
+  parkForRecall(h){
    if(attached(h)){savePose(h,pose(h));h.cartAttached=false;}
    else if(h.cart&&!savedPose(h))savePose(h,parked(h));
-   Object.assign(h,position,{area});
    destination=null;stepClock=0;wait=6;
   },
   colliders,
-  update(dt,area,mounted,moving,time,persist=true){
+  update(dt,area,mounted,moving,time,persist=true,recall=null){
    const h=horseState();
    if(h.cart&&!savedPose(h)&&persist)savePose(h,solveHorseCart(h,{},true));
    else if(persist&&h.cart&&h.cartPose.compact!==true&&(!attached(h)||parkArea(h)===h.area)){
     const p=readCartPose(h,attached(h));
     h.cartPose={x:p.x,z:p.z,angle:p.angle,compact:true};
    }
-   const roaming=dt>0&&persist&&area==='farm'&&h.area==='farm'&&h.owned&&!mounted&&!attached(h);
+   const roaming=!recall&&dt>0&&persist&&area==='farm'&&h.area==='farm'&&h.owned&&!mounted&&!attached(h);
    if(roaming)moving=wander(h,dt);else {destination=null;stepClock=0}
    const p=pose(h),cartArea=attached(h)?h.area:parkArea(h);
    art.root.visible=h.owned&&area===h.area;
@@ -94,7 +93,7 @@ export function createHorseCart(scene,state,allowsStep){
     art.cart.position.set(p.rootX,terrainHeight(cartArea,p.rootX,p.rootZ),p.rootZ);
     art.cart.rotation.y=p.angle;
    }
-   art.animate(moving?.065:0,time);
+   art.animate(recall?.moving?.075:moving?.065:0,time,recall);
    wheelPhase+=cartTravel;
    cartTravel=0;
    for(const wheel of art.wheels)wheel.rotation.x=wheelPhase/(CART_WHEEL_RADIUS*WAGON_SCALE);
