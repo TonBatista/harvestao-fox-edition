@@ -17,3 +17,7 @@
 .profile-fields fieldset[hidden]{display:none}
 
 .profile-label[hidden]{display:none}.wardrobe-new{margin-top:9px}.profile-label select{max-width:100%}
+.profile-atelier-portrait{position:relative;width:min(100%,150px);aspect-ratio:124/200;overflow:hidden;border-radius:12px;margin:.25rem auto .45rem;background:#a6a399}
+.profile-atelier-portrait[hidden]{display:none}
+.profile-atelier-portrait img{position:absolute;inset:0 auto 0 0;height:100%;width:200%;max-width:none;object-fit:fill}
+.profile-atelier-portrait[data-sex=male] img{left:-100%}

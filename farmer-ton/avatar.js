@@ -1,3 +1,4 @@
+import {installAtelier} from './atelier.js?v=1';
 import {installMeshyFarmer} from './meshy-farmer.js?v=0610';
 import * as T from '../three.module.js';
 import source from './mesh.js?v=ton-fbx-1';
@@ -99,11 +100,12 @@ export function installTonFarmer(legacy,data,initialProfile=legacy.appearance,on
  const updateWardrobe=installTonWardrobe(group,skinned,h);
  const nativeGeometry=skinned.geometry;
  let enabled=false,female=false,override=false;
- const meshy=installMeshyFarmer(group,skeleton,active=>{override=active;concept.apply(appearance,enabled&&!override);});
+ const meshy=installMeshyFarmer(group,skeleton,active=>{override=active;concept.apply(appearance,enabled&&!override&&!atelier.visible);});
  let appearance={};
+ const atelier=installAtelier(group,skeleton,()=>{concept.apply(appearance,enabled&&!override&&!atelier.visible);});
  const concept=installConceptWardrobe(group,skeleton,skinned.bindMatrix,{atlas:data.material.map,onReady:({outfit,head,matchingHat,headCap})=>{
   if(!enabled)return;
-  if(override){skinned.visible=false;sculpt.mesh.visible=sculpt.headAnchor.visible=false;updateWardrobe.setConceptReplacement({head:true,matchingHat:true,headCap:true,fullModel:true});return onVisualChange();}
+  if(override||atelier.visible){skinned.visible=false;sculpt.mesh.visible=sculpt.headAnchor.visible=false;updateWardrobe.setConceptReplacement({head:true,matchingHat:true,headCap:true,fullModel:true});return onVisualChange();}
   // The approved FBX is the only body used by either person on the native
   // outfit. The female fallback is strictly a head & neck, not another torso.
   skinned.geometry=female||!outfit&&head?avatarPiece(nativeGeometry,'bottom'):outfit?avatarPiece(nativeGeometry,'top'):nativeGeometry;
@@ -123,6 +125,7 @@ export function installTonFarmer(legacy,data,initialProfile=legacy.appearance,on
   if(enabled){for(const mesh of originalArt)mesh.visible=false;updateWardrobe(profile,female);}
   appearance=profile;
   meshy.set(profile,enabled);
+  atelier.set(profile,enabled);
   return result;
  }
  const grip=new T.Vector3(),anim=createAvatarMotion(),plant=makeFootPlacement(group,legs,knees,kneeSupports,feet),groomInput={time:0,motion:0,gait:0,seated:false,secondary:null};
@@ -172,6 +175,7 @@ export function installTonFarmer(legacy,data,initialProfile=legacy.appearance,on
   }
   if(meshy.visible){group.position.y=0;meshy.sync(pose);}
   else plant.update(pose);
+  atelier.sync(secondary);
   if(tool?.visible&&tool.parent){
    hands[1].updateWorldMatrix(true,false);
    grip.setFromMatrixPosition(hands[1].matrixWorld);

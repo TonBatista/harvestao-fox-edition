@@ -2,7 +2,7 @@ import {RUN_CYCLE_DISTANCE,RUN_DEAD_ZONE,playerRunSpeed,playerRunMotion} from '.
 import {sampleStride,runSuspension,sampleArmSwing} from './farmer-ton/avatar-motion.js?v=0606';
 import {preloadReferenceHero} from './avatar-reference.js?v=0.58.7';
 import {preloadPublishedPets} from './coop-yard-pets.js?v=0.58.8';
-import {loadTonFarmer,installTonFarmer,REST as TON_REST} from './farmer-ton/avatar.js?v=0606';
+import {loadTonFarmer,installTonFarmer,REST as TON_REST} from './farmer-ton/avatar.js?v=0611';
 import {laneCoverage} from './farm-garden-art.js?v=0.58.7r7';
 import {makeOrchardOcclusion} from './orchard-occlusion.js?v=0.58.7r7';
 import {makeOrchardTree} from './farm-orchard-art.js?v=0.58.7r7';
