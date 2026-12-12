@@ -45,9 +45,10 @@ export function buildHaras(state){const k=createKit();k.floor('#a2b47d',50,48);k
  for(let i=0;i<3;i++){const h=horseModel();h.cart.visible=false;k.dynamic.add(h.root);k.animate((dt,t)=>{const a=t*.18+i*2.1;h.root.position.set(-8+Math.sin(a)*5.8,0,-3+Math.cos(a)*8);h.root.rotation.y=Math.atan2(Math.cos(a)*5.8,-Math.sin(a)*8);h.animate(dt*1.2,t+i)})}addResident(k,'antonio',state,{x:8,z:-5});addResident(k,'caio',state,{x:-3,z:11});k.interact({type:'harasShop',x:8,z:-4,label:'Cavalos e acessórios'});k.portal({x:0,z:22.6,to:'valleyTrail',spawn:[7.5,18],label:'Voltar ao caminho do vale',autoRadius:1.6});return k.finish({id:'haras',label:'Haras Boa Esperança',bounds:[-25,25,-24,24],spawn:[0,19],viewHeight:21,indoors:false})}
 export function buildHarasOffice(){const k=createInteriorRoom({id:'harasOffice',label:'Sede do Haras Boa Esperança',w:12,d:10,returnTo:'haras',returnSpawn:[12.5,-7]});const t=table(k,0,-2,3,1.4);shelf(k,-4.4,-4.2,2.1,'supplies');for(let i=0;i<3;i++){const x=-4+i*4;k.box(k.fixed,'#9c7c56',x,1.6,-4.7,.65,.1,.85);k.box(k.fixed,'#87684c',x,1.7,-4.7,.8,.12,.5);k.box(k.fixed,'#b09a72',x,1.4,-4.2,.08,.7,.08)}npc(k,{name:'Seu Antônio',text:'Um bom cavaleiro cuida primeiro do seu companheiro. Temos selas, escovas e cavalos para sua fazenda.',x:2,z:-2.5,shirt:'#a5a783',hair:'#c4c1ae'});k.interact({type:'harasShop',x:0,z:-.6,label:'Cavalos, selas e acessórios'});return k.finishRoom()}
 export function addHorseFacilities(region,state){if(!['toolroom','carpenter'].includes(region.id))return;const k=createKit(),e=economyState(state);if(region.id==='carpenter')k.interact({type:'horseCarpenter',x:2.6,z:2,label:'Encomendar abrigo e carroça'});if(region.id==='toolroom'){
- for(const [id,x,z]of [['cheese',-3.65,2.75],['mayo',3.65,2.75]]){
+ for(const [id,x,z]of [['cheese',-3.65,3.30],['mayo',3.65,2.75]]){
   if(!e.machines[id])continue;
-  const t=table(k,x,z,1.5,1.20,.75),cheese=id==='cheese';
+  const t=table(k,x,z,1.5,1.20,.75),cheese=id==='cheese',body=k.colliders.at(-1);
+  t.name='product-machine-'+id;t.userData.interiorId=t.name;body.furnitureNode=t;region.fixed.add(t);
   k.box(t,cheese?'#b1b6a6':'#a0beb7',0,1.08,0,1.04,.58,.85);
   k.cyl(t,'#d6dacb',0,1.45,0,.42,.18);
   k.cyl(t,'#65776b',0,1.55,0,.24,.035);
@@ -55,7 +56,7 @@ export function addHorseFacilities(region,state){if(!['toolroom','carpenter'].in
   k.box(t,'#d1c7a2',0,.79,.62,.73,.05,.36,'wood');
   if(cheese){k.cyl(t,'#e2ba61',0,1.17,.50,.16,.12).rotation.x=Math.PI/2;for(const xx of[-.07,.06])k.ball(t,'#bd914b',xx,1.17,.57,.035,.03,.012)}
   else{k.cyl(t,'#efe5c1',0,1.18,.51,.12,.23);k.cyl(t,'#bcc9a6',0,1.31,.51,.13,.04)}
-  const point={type:'productMachine',x,z:z+1.03,radius:1.25,label:cheese?'Queijeira · colocar leite':'Maionese · colocar ovo',data:{kind:id},sign:{x,y:1.2,z:z+.5,width:1.1,height:.8,rotation:0}};
+  const point={type:'productMachine',x,z,furnitureNode:t,reachCollider:body,radius:.83,label:cheese?'Queijeira · colocar leite':'Maionese · colocar ovo',data:{kind:id},sign:{x,y:1.2,z:z+.5,width:1.1,height:.8,rotation:0}};
   k.interact(point);k.signs.push(point);
  }
 }const a=k.finish({id:'horse-facilities',indoors:true,bounds:region.bounds});(region.fixed||region.root).add(a.fixed);(region.dynamic||region.root).add(a.dynamic);region.colliders.push(...a.colliders);region.interactions.push(...a.interactions);region.signs.push(...a.signs);}

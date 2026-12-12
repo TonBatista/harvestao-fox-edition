@@ -21,13 +21,13 @@ export function prepareInteriorFurniture(region,state){
  for(const c of region.colliders){
   const w=width(c),d=depth(c);
   if(w<.38||d<.38||w>4.4||d>4.4||w/d>7||d/w>7)continue;
-  let node=region.fixed.children.find(o=>o.isGroup&&!used.has(o)&&Math.hypot(o.position.x-c.x,o.position.z-c.z)<.12);
+  let node=c.furnitureNode||region.fixed.children.find(o=>o.isGroup&&!used.has(o)&&Math.hypot(o.position.x-c.x,o.position.z-c.z)<.12);
   if(!node)continue;
   // Decorative wall brackets, signs and living residents are never furniture.
   const bounds=new T.Box3().setFromObject(node);
   if(bounds.min.y>.45||bounds.max.y>3.3||node.userData.signPoint)continue;
   used.add(node);const origin={x:node.position.x,z:node.position.z,angle:node.rotation.y};
-  const item={id:key(c),node,collider:c,origin,colliderAngle:c.angle||0,passages:c.passages?.map(p=>({...p})),points:[],width:w,depth:d};
+  const item={id:node.userData.interiorId||key(c),node,collider:c,origin,colliderAngle:c.angle||0,passages:c.passages?.map(p=>({...p})),points:[],width:w,depth:d};
   node.userData.interiorItem=item;region.dynamic.add(node);items.push(item);
  }
  // Assign each interaction to one furnishing, using distance to its footprint, not its center.
@@ -35,7 +35,7 @@ export function prepareInteriorFurniture(region,state){
   if(['pet','talk','barnBell','info','portal','tutorialBooks'].includes(point.type))continue;
   if(point.furnitureNode){
    const item=items.find(i=>i.node===point.furnitureNode);
-   item?.points.push({point,x:point.x,z:point.z,sign:null});
+   item?.points.push({point,x:point.x,z:point.z,sign:point.sign?{...point.sign}:null});
    continue;
   }
   const ranked=items.map(item=>({item,d:Math.hypot(Math.max(0,Math.abs(point.x-item.origin.x)-item.width/2),Math.max(0,Math.abs(point.z-item.origin.z)-item.depth/2))})).sort((a,b)=>a.d-b.d);
@@ -62,7 +62,7 @@ export function prepareInteriorFurniture(region,state){
   });
  }
  // Restore the complete arrangement before checking it, so swapped places remain valid.
- for(const item of items){const p=saved[item.id];if(p&&finite(p.x)&&finite(p.z))move(item,p.x,p.z,finite(p.angle)?p.angle:item.origin.angle)}
+ for(const item of items){const p=saved[item.id]||(item.node.userData.previousInteriorId?saved[item.node.userData.previousInteriorId]:null);if(p&&finite(p.x)&&finite(p.z))move(item,p.x,p.z,finite(p.angle)?p.angle:item.origin.angle)}
  for(const item of items)if(!fits(item,item.node.position.x,item.node.position.z))move(item,item.origin.x,item.origin.z,item.origin.angle);
  region.furniture={items,move,fits,commit(item){state.interiorLayout??={};state.interiorLayout[roomKey]??={};state.interiorLayout[roomKey][item.id]={x:item.node.position.x,z:item.node.position.z,angle:item.node.rotation.y}},mapPoint(x,z,anchorX,anchorZ,inverse=false){const item=items.find(i=>Math.hypot(i.origin.x-anchorX,i.origin.z-anchorZ)<.15);if(!item)return {x,z,angle:0};const angle=item.node.rotation.y-item.origin.angle;if(inverse){const p=turn(x-item.node.position.x,z-item.node.position.z,-angle);return {x:p.x+item.origin.x,z:p.z+item.origin.z,angle}}return {...transformed(item,item.node.position.x,item.node.position.z,item.node.rotation.y,x,z),angle}}};
 }

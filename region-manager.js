@@ -1,10 +1,11 @@
 import {decorateOtherInterior} from './interior-cartoon.js?v=0.58.8';
 import {lotPoint} from './lot-layout.js?v=0.56.0';
 import {attachBirdEncounters} from './bird-encounters.js?v=0.55.0';
-import {prepareInteriorFurniture} from './interior-furniture.js?v=0.60.12';
-import {buildCoop} from './region-coop.js?v=0.60.13';
+import {stationDistance} from './station-controls.js?v=0.60.15';
+import {prepareInteriorFurniture} from './interior-furniture.js?v=0.60.15';
+import {buildCoop} from './region-coop.js?v=0.60.15';
 import {addVillageStreets} from './village-streets.js?v=0.55.0';
-import {SERVICES,addVillageServices,addHorseFacilities,buildAgro,buildVet,buildClothes,buildArt,buildBirdClub,buildMechanic,buildHaras,buildHarasOffice} from './village-services.js?v=0.58.8';
+import {SERVICES,addVillageServices,addHorseFacilities,buildAgro,buildVet,buildClothes,buildArt,buildBirdClub,buildMechanic,buildHaras,buildHarasOffice} from './village-services.js?v=0.60.15';
 import {addVillageExpansion} from './village-expansion.js?v=0.58.8';
 import {buildResidentHome,addCherryScenery} from './rural-village.js?v=0.58.8';
 import {buildCapoeiraHall} from './alforria-academy.js?v=0.58.8';
@@ -94,7 +95,7 @@ export function createRegionManager({scene,state,bake,farmRoot,farmColliders,onC
   const requested=spawn||(restore?[state.player.x,state.player.z]:id==='farm'&&state.farmReturn?[state.farmReturn.x,state.farmReturn.z]:null),position=safeSpawn(next,requested);
   onLeave?.(active);if(active.id==='farm'&&id!=='farm'&&!restore)state.farmReturn={x:state.player.x,z:state.player.z,angle:state.player.angle};if(active.id!=='farm'){scene.remove(active.root);active.dispose()}farmRoot.visible=id==='farm';if(id!=='farm')scene.add(next.root);active=next;next.portalVisit=++portalVisit;state.region=id;state.player.x=position[0];state.player.z=position[1];if(!restore)state.player.angle=id==='farm'&&state.farmReturn&&Number.isFinite(state.farmReturn.angle)?state.farmReturn.angle:Math.PI/4;state.visited=Array.from(new Set([...(Array.isArray(state.visited)?state.visited.filter(x=>DESTINATIONS.some(d=>d.id===x)):[]),id]));onChange?.(next);return next;
  }
- function nearby(allowed=()=>true){let best=null,dist=Infinity;for(const p of [...active.portals,...active.interactions]){if(!allowed(p))continue;const d=Math.hypot(state.player.x-p.x,state.player.z-p.z);if(d<(p.radius??1.6)&&d<dist){best=p;dist=d}}return best}
+ function nearby(allowed=()=>true){let best=null,dist=Infinity;for(const p of [...active.portals,...active.interactions]){if(!allowed(p))continue;const d=stationDistance(p,state.player.x,state.player.z),rank=d+(p.reachCollider?.w ? .30 : 0);if(d<(p.radius??1.6)&&rank<dist){best=p;dist=rank}}return best}
  const saved=state.region;travel(saved||'farm',undefined,true);
  return {travel,refreshFarmLayout,nearby,fits,get active(){return active},get destinations(){return DESTINATIONS},get isFarm(){return active.id==='farm'},get indoors(){return !!active.indoors},update(dt,time){active.update(dt,time)}};
 }
