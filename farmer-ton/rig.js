@@ -54,7 +54,7 @@ export function installTonFarmer(legacy,_data,initialProfile={},onVisualChange=(
  const grip=new T.Vector3(),anim=createAvatarMotion(),plant=makeFootPlacement(group,legs,knees,kneeSupports,feet);
  group.userData.footContacts=plant.contact;
  function syncTonPose(holding=false,tool=null,pose={}){
-  const {time=0,motion=0,gait=0,seated=false,carrying=false,action=0}=pose;
+  const {time=0,motion=0,gait=0,seated=false,reins=false,carrying=false,action=0}=pose;
   if(tool)tool.position.set(0,0,0);
   const secondary=anim.update(pose);
   group.scale.set(secondary.scaleX,secondary.scaleY,secondary.scaleZ);
@@ -78,13 +78,13 @@ export function installTonFarmer(legacy,_data,initialProfile={},onVisualChange=(
    shoulderSupports[i].rotation.set(arms[i].rotation.x*.51,arms[i].rotation.y*.51,arms[i].rotation.z*.51);
    elbows[i].rotation.set(-flex,gesture.yaw*free*.30,-dir*(holding?.085:.046)+gesture.roll*free*.20);elbowSupports[i].rotation.copy(elbows[i].rotation);elbowSupports[i].rotation.x*=.5;elbowSupports[i].rotation.z*=.5;
    const wristSwing=Math.sin(oppositeArmPhase(gait+i*Math.PI)-.56),rest=Math.sin(time*1.9+i*1.8)*(1-motion);
-   hands[i].rotation.set(seated?-.14+rest*.045:holding?-.07-action*.12+wristSwing*.07*motion:rest*.07+wristSwing*.23*motion,dir*(holding?.035:rest*.036+wristSwing*.092*motion),dir*(holding?.065:.07+wristSwing*.08*motion));
+   hands[i].rotation.set(seated||reins?-.14+rest*.045:holding?-.07-action*.12+wristSwing*.07*motion:rest*.07+wristSwing*.23*motion,dir*(holding?.035:rest*.036+wristSwing*.092*motion),dir*(holding?.065:.07+wristSwing*.08*motion));
    // Curl inside the palm when gripping, and keep a slower independent,
    // offset finger cadence when resting or walking instead of just swinging the wrist.
    const fingerWave=Math.sin(oppositeArmPhase(gait+i*Math.PI)-.92),breath=Math.sin(time*1.62+i*1.20);
    const toolGrip=holding&&tool?.visible!==false;
-   const curl=seated?.46+breath*.09:carrying?.52+breath*.055:toolGrip?(i===1?.70:.19)+action*(i===1?.09:.12)+breath*.045:.11+fingerWave*.25*motion+breath*.145*(1-motion);
-   const oppose=seated?.24+breath*.055:carrying?.31+breath*.043:toolGrip?(i===1?.42:.14)+action*.075:curl*.46+breath*.075;
+   const curl=seated||reins?.46+breath*.09:carrying?.52+breath*.055:toolGrip?(i===1?.70:.19)+action*(i===1?.09:.12)+breath*.045:.11+fingerWave*.25*motion+breath*.145*(1-motion);
+   const oppose=seated||reins?.24+breath*.055:carrying?.31+breath*.043:toolGrip?(i===1?.42:.14)+action*.075:curl*.46+breath*.075;
    fingers[i].rotation.set((holding?.040:.022)*curl,dir*curl*.065,-dir*curl);
    thumbs[i].rotation.set(-oppose*.25,-dir*oppose,dir*oppose*.80);
    legs[i].rotation.copy(legacy.legs[i].rotation);
@@ -106,5 +106,10 @@ export function installTonFarmer(legacy,_data,initialProfile={},onVisualChange=(
  }
  const avatarReady=setAppearance(initialProfile);
  syncTonPose();
- return {...legacy,setAppearance,syncTonPose,avatarReady};
+ // The reins emerge from the palm rather than the wrist pivot.
+ function handGripWorld(i,target){
+  const side=i===0?-1:1;
+  return hands[i].localToWorld(target.set(side*.012,-.025,.023));
+ }
+ return {...legacy,setAppearance,syncTonPose,handGripWorld,avatarReady};
 }
