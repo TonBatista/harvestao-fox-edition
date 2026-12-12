@@ -1,4 +1,5 @@
 import * as T from '../three.module.js';
+import {tailorAtelierBoot} from './atelier-boot.js?v=0610';
 import {DEFAULT_PROFILE,normalizeWardrobe} from '../profile-rules.js?v=0609';
 export const ATELIER_LOOKS=Object.freeze({summer:'Verao','winter-concept':'Inverno',rain:'Chuva',camping:'Exploracao'});
 const HATS={straw:'Safari',beanie:'Touca',ushanka:'Ushanka',bucket:'Bucket',fieldcap:'BoneCampo',reversecap:'BoneOriginal'};
@@ -81,6 +82,7 @@ function prepare(scene,source,accessory=false){
   o.frustumCulled=false;o.castShadow=true;
   let name=o.name;
   for(let p=o.parent;p&&p!==scene;p=p.parent)if(garmentName(p.name)){name=p.name;break;}
+  if(!accessory&&!tailorAtelierBoot(o,norm(o.name))&&o.parent?.isGroup)tailorAtelierBoot(o,norm(o.parent.name));
   if(!accessory&&hatName(name))hats.push(o);
   if(!accessory&&braidName(name))braids.push(o);
   if(o.morphTargetDictionary)for(const [k,i] of Object.entries(o.morphTargetDictionary))if(norm(k).includes('acomodarsobchapeu'))fit.push([o,i]);
