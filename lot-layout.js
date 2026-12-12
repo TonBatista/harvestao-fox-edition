@@ -1,5 +1,5 @@
 import {colliderContains} from './scene-collisions.js?v=0.47';
-import {overlaps} from './farm-customization.js?v=0.56.0';
+import {overlaps} from './farm-customization.js?v=0.60.10';
 export const LOT_OBJECTS=[
  {id:'house',name:'Casa de campo',w:4.7,d:3.8,default:{x:1,z:-10,angle:0}},
  {id:'barn',name:'Celeiro do lago',w:4,d:3.4,default:{x:-7.5,z:-9,angle:0}}

@@ -3,7 +3,7 @@ import {makeFieldWell} from './farm-masonry-art.js?v=0.58.8';
 import * as T from './three.module.js';
 import {finishFarmStructurePaint,addFarmFoundationPatches} from './farm-paintwork.js?v=0.58.7';
 import {cottage,artisanMaterial,treeCrown} from './art-direction.js?v=0.58.8';
-import {farmObject,farmPoint,farmFootprints,migrateFarmLayout} from './farm-customization.js?v=0.56.0';
+import {farmObject,farmPoint,farmFootprints,migrateFarmLayout,SHIPPING_BOX_SCALE} from './farm-customization.js?v=0.60.10';
 const g={box:new T.BoxGeometry(1,1,1),ball:new T.SphereGeometry(1,12,8),cyl:new T.CylinderGeometry(1,1,1,12)},mats=new Map();
 function mat(c,kind='wood'){const key=c+kind;if(!mats.has(key))mats.set(key,artisanMaterial(c,kind));return mats.get(key)}
 function part(p,geo,c,x,y,z,sx,sy,sz,kind){const o=new T.Mesh(geo,mat(c,kind));o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;o.receiveShadow=true;p.add(o);return o}
@@ -15,7 +15,7 @@ function hammock(){const p=new T.Group();for(const x of[-2.7,2.7]){cyl(p,'#9a866
 }
 export function createFarmStructures(state,bake){
  migrateFarmLayout(state);const root=new T.Group();root.name='farm-structures';const objects=new Map();
- function add(id,build){const local=new T.Group();build(local);const art=bake(finishFarmStructurePaint(local));art.name=id+'-static';root.add(art);objects.set(id,art)}
+ function add(id,build){const local=new T.Group();build(local);const art=bake(finishFarmStructurePaint(local));art.name=id+'-static';if(id==='shipping')art.scale.setScalar(SHIPPING_BOX_SCALE);root.add(art);objects.set(id,art)}
  add('house',p=>{p.add(makeSunflowerCottage());});
  add('barn',p=>{p.add(cottage(0,0,3.8,3.2,'#b4966b','#648387'));addFarmFoundationPatches(p,3.8,3.2);});
  add('toolroom',p=>{p.add(cottage(0,0,3,2.9,'#d8bb83','#9a7848'));box(p,'#897b59',-1.18,.55,1.56,.25,1.1,.22);beam(p,[-1.2,.2,1.7],[-1.3,1.4,1.7],.027,'#b79769');box(p,'#768882',-1.3,1.4,1.7,.25,.18,.07,'plain');box(p,'#8c7958',1.25,.5,1.55,.46,1,.18);for(let i=0;i<3;i++)box(p,'#c4ab7a',1.25,.2+i*.28,1.68,.50,.06,.44)});

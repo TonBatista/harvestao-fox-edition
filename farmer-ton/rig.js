@@ -1,5 +1,5 @@
 import * as T from '../three.module.js';
-import {installAtelier} from './atelier.js?v=0609';
+import {installAtelier} from './atelier.js?v=0610';
 import {normalizeWardrobe} from '../profile-rules.js?v=0609';
 import {REST} from './weights.js?v=3';
 import {createAvatarMotion,applyHairMotion,HAIR_BONE_REST,oppositeArmPhase} from './avatar-motion.js?v=0606';

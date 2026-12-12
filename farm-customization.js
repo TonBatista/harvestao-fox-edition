@@ -1,12 +1,13 @@
 import {MAIN_FARM_BOUNDS} from './farm-layout.js?v=0.47';
 import {colliderContains} from './scene-collisions.js?v=0.47';
+export const SHIPPING_BOX_SCALE=.5;
 export const FARM_OBJECTS=Object.freeze([
  {id:'house',name:'Casa principal',w:5,d:4.1,default:{x:-3,z:-21,angle:0}},
  {id:'barn',name:'Celeiro',w:4.3,d:3.7,default:{x:-13.5,z:-20.5,angle:0}},
  {id:'toolroom',name:'Quarto de ferramentas',w:3.5,d:3.4,default:{x:6,z:-21,angle:0}},
  {id:'coop',name:'Galinheiro e silo',w:7.4,d:4.4,default:{x:-11.5,z:20.6,angle:0}},
  {id:'hammock',name:'Árvores e rede',w:6.2,d:2.4,default:{x:-13.5,z:-13,angle:0}},
- {id:'shipping',name:'Caixa de entregas',w:1.8,d:1.3,default:{x:2,z:-17.7,angle:0}},
+ {id:'shipping',name:'Caixa de entregas',w:1.8*SHIPPING_BOX_SCALE,d:1.3*SHIPPING_BOX_SCALE,default:{x:2,z:-17.7,angle:0}},
  {id:'stable',name:'Abrigo do cavalo',w:3.6,d:3.6,optional:true,default:{x:22,z:12,angle:0}},
  {id:'well',name:'Poço',w:2.1,d:2.2,default:{x:15,z:-21,angle:0}}
 ]);

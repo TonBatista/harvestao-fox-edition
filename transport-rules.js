@@ -1,5 +1,5 @@
 import {lotPoint} from './lot-layout.js?v=0.56.0';
-import {farmPoint,migrateFarmLayout} from './farm-customization.js?v=0.56.0';
+import {farmPoint,migrateFarmLayout} from './farm-customization.js?v=0.60.10';
 import {farmBounds} from './farm-layout.js?v=0.47';
 import {LIVESTOCK as ANIMALS,animalAlive} from './animal-care.js?v=0.56.0';
 const ids=new Set(ANIMALS.map(a=>a.id)),record=x=>x&&typeof x==='object'&&!Array.isArray(x),byId=new Map(ANIMALS.map(a=>[a.id,a]));

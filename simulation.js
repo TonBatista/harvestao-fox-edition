@@ -1,7 +1,7 @@
 import {LIVESTOCK as ANIMALS,animalStatus} from './animal-care.js?v=0.56.0';
 import {RECIPES,DISH_LABELS,canStats,waterEffort,addForgeStone,maxEnergy,hoeChargeReady,PRODUCT_GRADES,toolBlocked} from './player-skills.js?v=3';
 import {snowCovered} from './snow-rules.js?v=0.56.0';
-import {farmPoint,farmObject} from './farm-customization.js?v=0.56.0';
+import {farmPoint,farmObject} from './farm-customization.js?v=0.60.10';
 import {MAIN_FIELD,LEGACY_FIELD,MAIN_PLOT_COUNT,LEGACY_PLOT_COUNT,fieldForState,migrateCultivation,canCultivate} from './cultivation-layout.js?v=0.56.0';
 export const CROPS={
  turnip:{name:'Nabo',days:4,price:60,bag:120,season:0,regrow:0},

@@ -25,5 +25,5 @@
  window.addEventListener('unhandledrejection',event=>{if(!window.farmReady)failure(event.reason)});
  document.getElementById('farm').addEventListener('webglcontextlost',event=>{event.preventDefault();failure(new Error('O navegador interrompeu os gráficos (WebGL).'))});
  setTimeout(()=>{if(!window.farmReady&&!failed){const strong=document.querySelector('#loading strong'),span=document.querySelector('#loading span');if(strong)strong.textContent='Carregando a fazenda…';if(span)span.textContent='A primeira abertura pode levar mais tempo na conexão móvel.'}},15000);
- import('./game.js?v=0.60.9').catch(failure);
+ import('./game.js?v=0.60.10').catch(failure);
 })();
