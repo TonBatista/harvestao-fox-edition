@@ -38,4 +38,3 @@ export function horseStep(current,sx,sz,turn,footprint,field){
  if(Math.abs(turn)>1e-8)choices.push(proposal(0,0,angle));
  return choices.find(after=>field.allows(footprint(after),start,{strict:true}));
 }
-

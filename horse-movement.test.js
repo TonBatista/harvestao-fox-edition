@@ -35,4 +35,3 @@ test('reverse between two overlapping trunks without creating new overlap',()=>{
  for(let i=0;i<25;i++)p=horseStep(p,0,-.06,.014,fp,grove)||p;
  assert.ok(p.z<-.25);assert.ok(fp(p).every(v=>contact(v,sides[2]).depth<1e-7));
 });
-
