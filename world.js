@@ -1,8 +1,7 @@
 import {RUN_CYCLE_DISTANCE,RUN_DEAD_ZONE,playerRunSpeed,playerRunMotion} from './farmer-ton/run-control.js?v=0605';
 import {sampleStride,runSuspension,sampleArmSwing} from './farmer-ton/avatar-motion.js?v=0606';
-import {preloadReferenceHero} from './avatar-reference.js?v=0.58.7';
 import {preloadPublishedPets} from './coop-yard-pets.js?v=0.58.8';
-import {loadTonFarmer,installTonFarmer,REST as TON_REST} from './farmer-ton/avatar.js?v=0611';
+import {createAvatarRig,installTonFarmer,REST as TON_REST} from './farmer-ton/rig.js?v=0608';
 import {laneCoverage} from './farm-garden-art.js?v=0.58.7r7';
 import {makeOrchardOcclusion} from './orchard-occlusion.js?v=0.58.7r7';
 import {makeOrchardTree} from './farm-orchard-art.js?v=0.58.7r7';
@@ -31,7 +30,7 @@ import {MAIN_FIELD,LEGACY_FIELD,fieldForState,fieldForProperty,migrateCultivatio
 import {MAIN_FARM_BOUNDS} from './farm-layout.js?v=0.47';
 import {migrateFarmStumps,findFarmStump,moveFarmStump,snapFarmStump} from './farm-stumps.js?v=0.49';
 import {createFarmStumpArt} from './farm-stumps-art.js?v=0.49';
-import {createRemoteFarmer,validRemotePose} from './remote-farmer.js?v=0.58.8';
+import {createRemoteFarmer,validRemotePose} from './remote-farmer.js?v=0608';
 import {vehicleAccess} from './vehicle-access.js?v=0.56.0';
 import {buildHomestead} from './region-homesteads.js?v=0.58.8';
 import {colliderContains,planAutoHop,hopPosition} from './collision-rules.js?v=0.47';
@@ -55,7 +54,6 @@ import {miniatureLens} from './coop-lens.js?v=0.58.3';
 import {artisanMaterial,cottage,canopyGeometry,meadowGeometry} from './art-direction.js?v=0.58.8';
 import {TILE,CROPS,frontTile} from './simulation.js?v=0.57.0';
 import {createCropArt} from './crop-art.js?v=0.58.8';
-import {createFarmer} from './farmer-art.js?v=0.58.8';
 const seedGeo=new T.SphereGeometry(1,5,3);
 const geo={box:new T.BoxGeometry(1,1,1),ball:new T.SphereGeometry(1,16,12),cylinder:new T.CylinderGeometry(1,1,1,12),cone:new T.ConeGeometry(1,1,12),leaf:new T.SphereGeometry(1,8,5)};
 const materials=new Map();function mat(c){if(!materials.has(c))materials.set(c,new T.MeshStandardMaterial({color:c,roughness:.9}));return materials.get(c)}
@@ -95,7 +93,7 @@ function bake(group,cellSize=Infinity){
  }
  for(const {object,matrix} of preservedInstances){result.add(object);object.matrix.copy(matrix);matrix.decompose(object.position,object.quaternion,object.scale);object.matrixAutoUpdate=false;}result.updateMatrixWorld(true);result.matrixAutoUpdate=false;return result;
 }
-export async function createWorld(canvas,state){migrateCultivation(state);migrateFarmLayout(state);const [,tonArt]=await Promise.all([loadMiniatureMaterials(),loadTonFarmer(),preloadPublishedPets(),preloadReferenceHero()]);const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});const maximumPixelRatio=Math.min(devicePixelRatio,matchMedia('(pointer: coarse)').matches?1.25:1.5);renderer.setPixelRatio(maximumPixelRatio);renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;let renderDirty=true,shadowElapsed=0;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;const lens=miniatureLens(renderer);
+export async function createWorld(canvas,state){migrateCultivation(state);migrateFarmLayout(state);await Promise.all([loadMiniatureMaterials(),preloadPublishedPets()]);const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});const maximumPixelRatio=Math.min(devicePixelRatio,matchMedia('(pointer: coarse)').matches?1.25:1.5);renderer.setPixelRatio(maximumPixelRatio);renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;let renderDirty=true,shadowElapsed=0;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;const lens=miniatureLens(renderer);
 const scene=new T.Scene();scene.background=new T.Color('#a9b798');scene.fog=new T.FogExp2('#a9b798',.012);const camera=new T.OrthographicCamera(-10,10,10,-10,.1,210);const ambient=new T.HemisphereLight('#f5f2e8','#667657',1.18);scene.add(ambient);const sun=new T.DirectionalLight('#fff3df',3.25);sun.position.set(-10,19,9);sun.castShadow=true;const shadowSize=matchMedia('(pointer: coarse)').matches?1024:2048;sun.shadow.mapSize.set(shadowSize,shadowSize);Object.assign(sun.shadow.camera,{left:-14,right:14,top:14,bottom:-14,near:1,far:65});sun.shadow.normalBias=.025;sun.shadow.bias=-.0001;sun.shadow.radius=4;sun.shadow.blurSamples=8;scene.add(sun);scene.add(sun.target);
 const farmEdgeLight=new T.DirectionalLight('#c6e1ff',0);farmEdgeLight.position.set(4,6,-8);scene.add(farmEdgeLight);
 const coopFill=new T.SpotLight('#ffdcaa',5.9,10,Math.PI*.24,.80,1.68);
@@ -210,7 +208,7 @@ const seasonalSkies=['#b6c6a1','#aec5ad','#c9b796','#d8e4e9'],seasonalSun=['#fff
 function seasonalMesh(object){if(object.isInstancedMesh)return !!object.material.userData.seasonSurface;for(let p=object;p&&p!==seasonalArea;p=p.parent)if(p.name==='static-art'||p.name==='forest-regions'||p.name==='meadow-regions'||p.name==='farm-destinations'||p.name==='farm-stumps'||p.name.endsWith('-static'))return true;return false}
 function setSeasonalArea(next){if(next.id==='farm')next.label=state.profile?.farmName||'Sua fazenda';seasonalScenery.updateSnowMask(state);seasonalScenery.setSeason(state.season);seasonalScenery.setIndoors(!!next.indoors);seasonalArea=next.id==='farm'?farmArt:next.root;if(!next.indoors)seasonalScenery.bind(seasonalArea,{filter:seasonalMesh});seasonalParticles.setArea({bounds:next.bounds,treePositions:next.id==='farm'?farmTrees:next.treePositions||[]});renderDirty=true}
 // Refined art uses the same joint hierarchy and animation pivots.
-const {farmer,body,head,eyes,scarf,tail,arms,legs,knees,feet,setAppearance,syncTonPose}=installTonFarmer(createFarmer(scene,state.profile),await loadTonFarmer(),state.profile,()=>{queueMicrotask(()=>{renderDirty=true;renderer.shadowMap.needsUpdate=true;});});
+const {farmer,body,head,eyes,scarf,tail,arms,legs,knees,feet,setAppearance,syncTonPose,avatarReady}=installTonFarmer(createAvatarRig(scene),null,state.profile,()=>{queueMicrotask(()=>{renderDirty=true;renderer.shadowMap.needsUpdate=true;});});
 const remoteFarmer=createRemoteFarmer(scene);let networkRole='solo',vehiclePermission=()=>true;
 function networkLocation(){const area=regions?.active.id||'farm';return {region:area,routeKey:area==='residentHome'?String(state.residentHomeArea||'valleyTrail')+':'+String(state.residentHome||''):area==='valleyTrail'?[state.valleyRoute?.from,state.valleyRoute?.to].sort().join(':'):null,lotId:area==='homestead'?state.homesteads?.selected||null:['house','barn'].includes(area)&&state.buildingReturn?.area==='homestead'?state.buildingReturn.lotId||null:null}}
 function setRemotePose(p){if(!validRemotePose(p))return false;const changed=remoteFarmer.set(p);if(changed)renderDirty=true;return changed}
@@ -243,6 +241,7 @@ const waterHandleGeometry=new T.TorusGeometry(.15,.025,5,14);const equipment=new
  }
  if(id==='camera'){box(equipment,'#6d7b69',0,-.38,.13,.36,.23,.19);box(equipment,'#414b42',0,-.39,.245,.30,.15,.06);const lens=cyl(equipment,'#33413f',0,-.39,.30,.10,.10);lens.rotation.x=Math.PI/2;const glass=cyl(equipment,'#9fb8af',0,-.39,.357,.071,.012);glass.rotation.x=Math.PI/2;box(equipment,'#c5c0a7',.10,-.245,.13,.075,.035,.07);box(equipment,'#c9c1a2',-.11,-.29,.235,.065,.045,.018);return}if(id==='water'){cyl(equipment,'#6f9293',0,-.43,.15,.17,.29);const handle=new T.Mesh(waterHandleGeometry,mat('#9fb2a5'));handle.position.set(0,-.25,.15);equipment.add(handle);let spout=cyl(equipment,'#a3b7ab',0,-.4,.4,.035,.3);spout.rotation.x=1.1;ball(equipment,'#b8c5ae',0,-.33,.54,.09,.035,.07)}else{let h=cyl(equipment,'#a6824b',0,-.34,.3,.035,.85);h.rotation.x=Math.PI/2;if(id==='snowShovel'){const scoop=box(equipment,'#9cb4b4',0,-.34,.76,.53,.10,.37);scoop.rotation.x=-.25;box(equipment,'#c3c9b7',0,-.32,.94,.54,.13,.035)}if(id==='hoe')box(equipment,'#879390',0,-.35,.7,.27,.2,.055);if(id==='axe')box(equipment,'#8c9992',.03,-.34,.65,.31,.07,.24);if(id==='hammer')box(equipment,'#7c8782',0,-.34,.65,.4,.2,.22);if(id==='sickle'){let blade=box(equipment,'#bcc6ab',.1,-.34,.65,.37,.035,.08);blade.rotation.y=.5}}}toolModel(state.tool);
 const playerShadow=new T.Mesh(shadowGeometry,new T.MeshBasicMaterial({map:contactTexture(),transparent:true,opacity:.30,depthWrite:false}));playerShadow.scale.set(.67,.67,.67);playerShadow.renderOrder=1;scene.add(playerShadow);
+await avatarReady;
 const carried=new T.Group();body.add(carried);let lastHeld=null;function heldModel(){renderDirty=true;renderer.shadowMap.needsUpdate=true;carried.clear();if(state.held){if(state.held==='chickenFeed'){box(carried,'#c8b789',0,0,0,.32,.34,.21);box(carried,'#e3d3a7',0,.02,.114,.22,.22,.016);ball(carried,'#bd9552',0,.02,.132,.06,.07,.016)}else if(state.held==='egg'){ball(carried,'#efe5c8',0,0,0,.16,.22,.16);ball(carried,'#f9f0d8',-.045,.075,.10,.06,.10,.045)}else if(state.held==='milk'||state.held==='mayo'){
   const milk=state.held==='milk',color=milk?'#f0e9d5':'#e8d6a0';
   cyl(carried,color,0,-.020,0,.139,.31);
