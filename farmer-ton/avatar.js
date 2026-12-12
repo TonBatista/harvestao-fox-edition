@@ -1,6 +1,7 @@
 import {installAtelier} from './atelier.js?v=1';
 import {installMeshyFarmer} from './meshy-farmer.js?v=0610';
 import * as T from '../three.module.js';
+import {poseSaddleLeg} from './rider-saddle-pose.js?v=1';
 import source from './mesh.js?v=ton-fbx-1';
 import {farmerAvatarModel} from '../profile-rules.js?v=0.59.0';
 import {installTonWardrobe} from './wardrobe.js?v=0610-shared';
@@ -168,10 +169,10 @@ export function installTonFarmer(legacy,data,initialProfile=legacy.appearance,on
    fingers[i].rotation.set((holding?.040:.022)*curl,dir*curl*.065,-dir*curl);
    thumbs[i].rotation.set(-oppose*.25,-dir*oppose,dir*oppose*.80);
    legs[i].rotation.copy(legacy.legs[i].rotation);
-   if(seated)legs[i].rotation.z=dir*.36;
    knees[i].rotation.copy(legacy.knees[i].rotation);
-   kneeSupports[i].rotation.copy(knees[i].rotation);kneeSupports[i].rotation.x*=.5;
    feet[i].rotation.copy(legacy.feet[i].rotation);
+   if(seated){poseSaddleLeg(legs[i],knees[i],feet[i],dir);kneeSupports[i].quaternion.identity().slerp(knees[i].quaternion,.5);}
+   else {kneeSupports[i].rotation.copy(knees[i].rotation);kneeSupports[i].rotation.x*=.5;}
   }
   if(meshy.visible){group.position.y=0;meshy.sync(pose);}
   else plant.update(pose);
