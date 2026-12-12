@@ -5,7 +5,6 @@ import * as T from './three.module.js';
 import {economyState} from './rural-economy.js?v=0.56.0';
 import {terrainHeight} from './valley-terrain.js?v=0.58.8';
 export const OWNED_HORSE_SCALE=.70;
-export const HORSE_REIN_BITS=Object.freeze([Object.freeze([-.155,-.075,.765]),Object.freeze([.155,-.075,.765])]);
 export const HORSE_SEAT=Object.freeze({z:-.39,y:1.565,pelvis:.525});
 export function saddleDriverPose({x,z,angle},scale,bob=0){
  return {x:x+Math.sin(angle)*HORSE_SEAT.z*scale,z:z+Math.cos(angle)*HORSE_SEAT.z*scale,angle,y:HORSE_SEAT.y*scale-HORSE_SEAT.pelvis+bob};

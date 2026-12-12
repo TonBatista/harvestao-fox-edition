@@ -40,4 +40,3 @@ export function cartSamples(p){
  for(const side of [-1,1])for(const z of [1.19,1.48,1.76])spots.push([CART_SHAFT.x*side,z,.10]);
  return spots.map(([x,z,r])=>({x:p.rootX+(x*c+z*s)*WAGON_SCALE,z:p.rootZ+(-x*s+z*c)*WAGON_SCALE,r:r*WAGON_SCALE}));
 }
-

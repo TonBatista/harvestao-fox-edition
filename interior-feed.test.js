@@ -26,4 +26,3 @@ for(const roomId of ['coop','barn'])test(roomId+': moving and restoring a feeder
  assert.ok(a.food.getWorldPosition(new T.Vector3()).distanceTo(new T.Vector3(-1.90,.22,-1.03))<1e-7);
  assert.ok(Math.hypot(a.feed.x+2,a.feed.z+1.90)<1e-7);
 });
-
