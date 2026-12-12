@@ -148,7 +148,7 @@ export function farmDaylight(minutes,weather){
 }
 export function coopDaylight(minutes,weather){
  const soft=weather==='rain',day=smooth(minutes,345,540)*(1-smooth(minutes,1050,1260));
- return {exposure:.97,fill:.76+.14*day,sun:.69+.76*day*(soft?.43:1),window:1.25+5.2*day*(soft?.38:1),rays:.025+.80*day*(soft?.34:1)};
+ return {exposure:1.045+.035*day,fill:1.01+.19*day,sun:.72+.76*day*(soft?.43:1),window:1.25+5.2*day*(soft?.38:1),rays:.025+.80*day*(soft?.34:1)};
 }
 
 

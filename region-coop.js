@@ -17,15 +17,14 @@ export function buildCoop(state){
   const egg=k.ball(k.dynamic,'#f2e5c5',x,.28,-3.25,.11,.15,.11);eggMeshes.push({hen:hen.id,egg});
   k.interact({x,z:-2.2,type:'eggs',radius:1.3,label:'Recolher ovo de '+hen.name,data:{animalId:hen.id}});
   const dish=group(F,x,0,1.75);dish.name='coop-pot-'+hen.id;coopPot(k,dish);
-  const cornAnchor=group(k.dynamic,x,0,1.75);cornAnchor.name='coop-grains-'+hen.id;
-  const grain=coopCorn(cornAnchor,i);haySlots.push({id:hen.id,filled:grain});
+  const grain=coopCorn(dish,i);grain.name='coop-grains-'+hen.id;haySlots.push({id:hen.id,filled:grain});
   k.roundSolid(x,1.75,.36,{height:.24});
-  if(assigned.has(hen.id))k.interact({x,z:2.4,type:'feed',radius:.95,label:'Ração de '+hen.name,data:{animalId:hen.id}});
+  if(assigned.has(hen.id))k.interact({x,z:2.4,type:'feed',furnitureNode:dish,radius:.95,label:'Ração de '+hen.name,data:{animalId:hen.id}});
   if(state.animalLocations[hen.id]==='barn'&&!state.herdRoutes?.[hen.id]&&animalStatus(state,hen.id).alive){const p=indoorStall(hen.id),object=buildCoopHen(k,p.x,p.z+[.38,-.42,.53,-.35][i],i*2,hen.id);residents.push({id:hen.id,object,height:1.29})}
  }
  k.animate(()=>{const eggs=new Set(availableEggs(state,'farm').map(a=>a.id));for(const {hen,egg}of eggMeshes)egg.visible=eggs.has(hen)});
- const refreshCorn=()=>{for(const slot of haySlots)slot.filled.visible=assigned.has(slot.id)&&animalStatus(state,slot.id).fed};
- refreshCorn();k.animate(refreshCorn);
+ const refreshCorn=()=>{const present=new Set(transportRoster(state,'coop').map(a=>a.id));for(const slot of haySlots)slot.filled.visible=present.has(slot.id)&&animalStatus(state,slot.id).fed};
+ refreshCorn();let cornClock=0;k.animate(dt=>{cornClock+=dt;if(cornClock>=.15){cornClock=0;refreshCorn()}});
  const chest=group(k.dynamic,3.56,0,3.36,-.075);chest.scale.set(1.29,1.02,1.06);chest.name='coop-feed-chest';
  finishCoopChest(k,chest);
  k.solid(3.56,3.36,1.43,1.20,{angle:-.075});

@@ -12,7 +12,7 @@ import {makeLivingVerges} from './farm-living-verges.js?v=0.58.7r16';
 import {paintPlotMicroScenery,courtyardVerge} from './field-diorama.js?v=0.58.7r11';
 import {paintedRoomLight} from './interior-cartoon.js?v=0.58.8';
 import {COOP_WINDOW_X} from './coop-look.js?v=0.58.8';
-import {farmExteriorTextures,farmDaylight,coopDaylight,dressFarmReference,applyPastelTerrain,createFarmPastelMotes,PASTEL_TERRAIN} from './farm-lookdev.js?v=0.58.8';
+import {farmExteriorTextures,farmDaylight,coopDaylight,dressFarmReference,applyPastelTerrain,createFarmPastelMotes,PASTEL_TERRAIN} from './farm-lookdev.js?v=0.60.12';
 import {pickHouseBed} from './bed-interaction.js?v=0.58.0';
 import {lotPoint} from './lot-layout.js?v=0.56.0';
 import {createShippingReaction} from './shipping-reaction.js?v=0.54.0';
@@ -50,7 +50,7 @@ import * as T from './three.module.js';
 import {createTractor} from './tractor-art.js?v=0.58.6';
 import {LIVESTOCK as ANIMALS,animalStatus} from './animal-care.js?v=0.56.0';
 import {createTransportDisplay} from './transport-art.js?v=0.58.8';
-import {createRegionManager,isIndoorArea} from './region-manager.js?v=0.60.10';
+import {createRegionManager,isIndoorArea} from './region-manager.js?v=0.60.12';
 import {terrainTexture} from './terrain-materials.js?v=0.47';
 import {loadMiniatureMaterials,miniatureTexture,contactTexture,soilEdgeTexture} from './miniature-materials.js?v=0.58.8';
 import {miniatureLens} from './coop-lens.js?v=0.58.3';
@@ -499,7 +499,7 @@ if(orchardFade.update(camera,state.player,dt,regions?.active.id==='farm')){rende
 if(farmEntrance.updateArch(state.player.x,state.player.z,regions?.active.id==='farm')){renderDirty=true;renderer.shadowMap.needsUpdate=true;}
 livingVerges.root.visible=!!regions?.isFarm&&state.season!==3;
 const farmLight=regions?.isFarm?farmDaylight(state.minutes,state.weather):null;
-if(inCoop){const c=coopDaylight(state.minutes,state.weather);sun.intensity=c.sun;sun.color.set('#ffe3bd');ambient.color.set('#ede4d6');ambient.intensity=c.fill;scene.background.set('#a38d77');renderer.toneMappingExposure=c.exposure;coopFill.intensity=c.window;coopRim.intensity=c.window*.87;regions.active.root.userData.coopReferenceLight?.(c);}
+if(inCoop){const c=coopDaylight(state.minutes,state.weather);sun.intensity=c.sun;sun.color.set('#ffe9cc');ambient.color.set('#f0e8da');ambient.intensity=c.fill;scene.background.set('#a38d77');renderer.toneMappingExposure=c.exposure;coopFill.intensity=c.window;coopRim.intensity=c.window*.87;regions.active.root.userData.coopReferenceLight?.(c);}
 else if(farmLight){farmHorizon.setSeason(state.season);entranceGarden.visible=state.season!==3;ambient.intensity=lerpFarmFill(ambient.intensity,farmLight.fill,evening);ambient.color.set(state.weather==='rain'?'#dde7e9':'#e4efff');sun.intensity*=state.weather==='rain'?.44:1.07;sun.color.lerp(warmFarmSun,farmLight.amber);renderer.toneMappingExposure=farmLight.exposure;
  if(state.weather!=='rain'&&evening<.6){const artLight=(1-evening/.6);ambient.groundColor.set('#667657').lerp(courtBounce,.38*artLight);sun.color.lerp(courtKey,.18*artLight);}}
 if(!farmLight||state.weather==='rain'||evening>=.6)ambient.groundColor.set('#667657');

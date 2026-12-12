@@ -33,6 +33,11 @@ export function prepareInteriorFurniture(region,state){
  // Assign each interaction to one furnishing, using distance to its footprint, not its center.
  for(const point of region.interactions){
   if(['pet','talk','barnBell','info','portal','tutorialBooks'].includes(point.type))continue;
+  if(point.furnitureNode){
+   const item=items.find(i=>i.node===point.furnitureNode);
+   item?.points.push({point,x:point.x,z:point.z,sign:null});
+   continue;
+  }
   const ranked=items.map(item=>({item,d:Math.hypot(Math.max(0,Math.abs(point.x-item.origin.x)-item.width/2),Math.max(0,Math.abs(point.z-item.origin.z)-item.depth/2))})).sort((a,b)=>a.d-b.d);
   const owner=ranked[0];if(owner&&owner.d<1.1)owner.item.points.push({point,x:point.x,z:point.z,sign:point.sign?{...point.sign}:null});
  }
