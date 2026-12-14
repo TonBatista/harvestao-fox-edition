@@ -69,7 +69,38 @@ function dispose(scene){
  tex.forEach(t=>{t.dispose();t.source?.data?.close?.();});
  scene.removeFromParent();
 }
+// The two faces have painted eyes in different positions in bind space.
+// Keep the old hair tint and lighting, moving a curved upper lid down over
+// the iris. A scalar uniform is shared by the face primitives only.
+function sleepLids(material,female,closed){
+ const previous=material.onBeforeCompile,base=material.customProgramCacheKey();
+ material.customProgramCacheKey=()=>base+'-sleep-eyes-'+female;
+ material.onBeforeCompile=(shader,renderer)=>{
+  previous.call(material,shader,renderer);
+  shader.uniforms.foxClose=closed;
+  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 lidPoint;')
+   .replace('#include <begin_vertex>','#include <begin_vertex>\nlidPoint=position;');
+  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 lidPoint; uniform float foxClose;')
+   .replace('#include <map_fragment>',`
+    #include <map_fragment>
+    if(foxClose>0.001&&lidPoint.z>0.105){
+     vec2 uv=(vec2(abs(lidPoint.x),lidPoint.y)-${female?'vec2(.129,1.292)':'vec2(.105,1.321)'})/${female?'vec2(.091,.080)':'vec2(.055,.060)'};
+     float lid=1.0-smoothstep(.92,1.07,length(uv));
+     float x=uv.x+${female?'.055':'.0'};
+     float arc=-.15+.29*x*x;
+     float closeY=mix(1.18,-1.12,foxClose)+.10*x*x;
+     float cover=lid*smoothstep(closeY-.12,closeY+.10,uv.y);
+     vec3 skin=${female?'vec3(.962,.518,.391)':'vec3(1.,.565,.419)'};
+     diffuseColor.rgb=mix(diffuseColor.rgb,skin*(.97+.035*uv.y),cover);
+     float ink=1.-smoothstep(.076,.145,abs(uv.y-arc));
+     ink*=1.-smoothstep(.62,.82,abs(x));
+     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.055,.024,.014),ink*smoothstep(.4,.83,foxClose));
+    }
+   `);
+ };
+}
 function prepare(scene,source,accessory=false){
+ const closed={value:0};
  scene.updateMatrixWorld(true);
  const links=[],paint=[],hats=[],braids=[],fit=[],originals=new Set();
  scene.traverse(o=>{
@@ -87,10 +118,12 @@ function prepare(scene,source,accessory=false){
   if(!accessory&&braidName(name))braids.push(o);
   if(o.morphTargetDictionary)for(const [k,i] of Object.entries(o.morphTargetDictionary))if(norm(k).includes('acomodarsobchapeu'))fit.push([o,i]);
   const set=m=>{
-   const role=colorRole(name,m.name);if(!role)return m;
+   const role=colorRole(name,m.name),face=/^[fm]rostoemechas/.test(norm(o.name));
+   if(!role&&!face)return m;
    originals.add(m);const c=m.clone(),base=m.color.clone();
    const dye=role==='hair'||role==='hairAtlas'?hairDye(c,role==='hairAtlas'):null;
-   paint.push({c,base,role,dye});return c;
+   if(face)sleepLids(c,norm(o.name)[0]==='f',closed);
+   if(role)paint.push({c,base,role,dye});return c;
   };
   o.material=Array.isArray(o.material)?o.material.map(set):set(o.material);
  });
@@ -98,7 +131,7 @@ function prepare(scene,source,accessory=false){
  scene.traverse(o=>{if(o.isMesh)for(const m of [o.material].flat())originals.delete(m)});
  originals.forEach(m=>m.dispose());
  if(links.filter(l=>l.from).length!==24)throw Error('O traje não tem os 24 ossos compatíveis');
- return {scene,links,paint,hats,braids,fit};
+ return {scene,links,paint,hats,braids,fit,closed};
 }
 export function installAtelier(group,skeleton,onReady,{request=typeof window==='undefined'?null:load}={}){
  const source=new Map(skeleton.bones.slice(0,24).map(b=>[norm(b.name),b]));
@@ -153,10 +186,11 @@ export function installAtelier(group,skeleton,onReady,{request=typeof window==='
   });
   pending={spec,promise};return promise;
  }
- function sync(motion){
+ function sync(motion,eyes=0){
   if(!root.visible)return;
   for(const entry of [current.body,current.extra]){
    if(!entry)continue;
+   entry.closed.value=eyes;
    for(const {o,from,hair,axis,inverse,rest} of entry.links){
     if(from)qa.copy(from.quaternion);
     else{

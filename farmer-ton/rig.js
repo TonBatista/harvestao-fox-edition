@@ -1,6 +1,6 @@
 import {poseSaddleLeg} from './rider-saddle-pose.js?v=1';
 import * as T from '../three.module.js';
-import {installAtelier} from './atelier.js?v=0610';
+import {installAtelier} from './atelier.js?v=0610-sono1';
 import {normalizeWardrobe} from '../profile-rules.js?v=0609';
 import {REST} from './weights.js?v=3';
 import {createAvatarMotion,applyHairMotion,HAIR_BONE_REST,oppositeArmPhase} from './avatar-motion.js?v=0606';
@@ -94,7 +94,7 @@ export function installTonFarmer(legacy,_data,initialProfile={},onVisualChange=(
    else {kneeSupports[i].rotation.copy(knees[i].rotation);kneeSupports[i].rotation.x*=.5;}
   }
   plant.update(pose);
-  atelier.sync(secondary);
+  atelier.sync(secondary,pose.closedEyes);
   if(tool?.visible&&tool.parent){
    hands[1].updateWorldMatrix(true,false);
    grip.setFromMatrixPosition(hands[1].matrixWorld);

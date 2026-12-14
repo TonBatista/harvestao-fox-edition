@@ -2,7 +2,7 @@ import {RUN_CYCLE_DISTANCE,RUN_DEAD_ZONE,playerRunSpeed,playerRunMotion} from '.
 import {poseSaddleLeg,SADDLE_RIDER_LIFT} from './farmer-ton/rider-saddle-pose.js?v=1';
 import {sampleStride,runSuspension,sampleArmSwing} from './farmer-ton/avatar-motion.js?v=0606';
 import {preloadPublishedPets} from './coop-yard-pets.js?v=0.58.8';
-import {createAvatarRig,installTonFarmer,REST as TON_REST} from './farmer-ton/rig.js?v=0612';
+import {createAvatarRig,installTonFarmer,REST as TON_REST} from './farmer-ton/rig.js?v=0612-sono1';
 import {laneCoverage} from './farm-garden-art.js?v=0.58.7r7';
 import {makeOrchardOcclusion} from './orchard-occlusion.js?v=0.58.7r7';
 import {makeOrchardTree} from './farm-orchard-art.js?v=0.58.7r7';
@@ -19,7 +19,7 @@ import {createShippingReaction} from './shipping-reaction.js?v=0.54.0';
 import {collisionField,tractorFootprint} from './vehicle-collisions.js?v=0.60.11';
 import {horseDrive,horseFootprint,horseStep} from './horse-movement.js?v=0.60.11';
 import {createHorseRecall,planHorseRecall} from './horse-recall.js?v=0.60.14';
-import {bedPose} from './sleep-pose.js?v=0.48';
+import {bedPose} from './sleep-pose.js?v=sono1';
 import {economyState} from './rural-economy.js?v=0.57.0';
 import {axeGrade,rideBonus,tractorCondition,markTractorWork,tractorEfficiency,cartEfficiency,cartCondition} from './player-skills.js?v=5';
 import {createHorseCart,OWNED_HORSE_SCALE} from './horse-cart.js?v=0.60.14';
@@ -52,7 +52,7 @@ import {createTractor} from './tractor-art.js?v=0.58.6';
 import {LIVESTOCK as ANIMALS,animalStatus} from './animal-care.js?v=0.56.0';
 import {createTransportDisplay} from './transport-art.js?v=0.58.8';
 import {heldArtId,productInput,stationDistance} from './station-controls.js?v=0.60.15';
-import {createRegionManager,isIndoorArea} from './region-manager.js?v=0.60.15';
+import {createRegionManager,isIndoorArea} from './region-manager.js?v=0.60.16';
 import {terrainTexture} from './terrain-materials.js?v=0.47';
 import {loadMiniatureMaterials,miniatureTexture,contactTexture,soilEdgeTexture} from './miniature-materials.js?v=0.58.8';
 import {miniatureLens} from './coop-lens.js?v=0.58.3';
@@ -276,10 +276,51 @@ let zoomValue=1,zoomTarget=1;const minimumZoom=.08,maximumZoom=3.4;
 function setZoom(value){if(!Number.isFinite(value))return zoomTarget;const next=T.MathUtils.clamp(value,minimumZoom,maximumZoom);if(next!==zoomTarget){zoomTarget=next;renderDirty=true}return zoomTarget}
 const herdGrounds=new Map([['farm',{bounds:[...MAIN_FARM_BOUNDS],colliders}]]);let hop=null,jumpHeight=0,hopCooldown=0,hopCount=0;let viewHeight=12,t=0,actionTime=0,actionTool=state.tool,pendingEffect=null,gait=0,motion=0,travel=0,speed=0;const limbStride={},velocity=new T.Vector3(),desired=new T.Vector3(),displacement=new T.Vector3(),deltaVelocity=new T.Vector3(),playerTarget=new T.Vector3(),look=new T.Vector3();const actionKeys=[[0,0],[.22,-2.4],[.38,-2.4],[.52,-.65],[.72,-.75],[1,0]];const follow=new T.Vector3(state.player.x,0,state.player.z),offset=new T.Vector3(9,13,9),right=new T.Vector3(.707,0,-.707),down=new T.Vector3(.707,0,.707),portraitOffset=new T.Vector3(9,3.62,9),dioramaOffset=new T.Vector3(),coopOffset=new T.Vector3(5.40,10.15,11.15),coopDown=new T.Vector3(coopOffset.x,0,coopOffset.z).normalize(),coopRight=new T.Vector3(coopDown.z,0,-coopDown.x);function resize(){renderDirty=true;const a=innerWidth/innerHeight;viewHeight=(regions?.active.viewHeight||12)*(a<.7?1.125:1);camera.left=-viewHeight*a/2;camera.right=viewHeight*a/2;camera.top=viewHeight/2;camera.bottom=-viewHeight/2;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}resize();addEventListener('resize',resize);
 function interiorPoint(x,z,anchorX=-3.7,anchorZ=-2.17,inverse=false){return regions?.active.furniture?.mapPoint(x,z,anchorX,anchorZ,inverse)||{x,z,angle:0}}
-const farmPets=createFarmPets(scene,state),nightVisitors=createNightVisitors(scene,state);let sleepScene=null,sleepStart=null;function setSleepScene(v){if(v&&!sleepScene)sleepStart={...state.player};if(!v)sleepStart=null;sleepScene=v;renderDirty=true;if(!v){companion.endSleep();farmer.rotation.order='XYZ';farmer.rotation.x=farmer.rotation.z=0}}let visitorChase=false,lastVisitorAlert=0;const companion=createCompanionDog(scene,state),tractorTracks=createTractorTracks(scene,{coarse:matchMedia('(pointer: coarse)').matches}),wildlifeDefense=createWildlifeDefense({state,getRegion:()=>regions?.active,dog:companion,canWalk:(x,z)=>!blocked(x,z)});
+const farmPets=createFarmPets(scene,state),nightVisitors=createNightVisitors(scene,state);let sleepScene=null,sleepStart=null;function setSleepScene(v){if(v&&!sleepScene){
+ const start=interiorPoint(state.player.x,state.player.z,-3.7,-2.17,true);
+ const near=start.x<-4.25?-1:1;
+ sleepStart={...state.player,side:near};
+ for(const side of [near,-near]){
+  const landing=interiorPoint(-3.7+1.48*side,-2.04);
+  if(regions.fits(regions.active,landing.x,landing.z)){
+   sleepStart.side=side;
+   sleepStart.exit={x:landing.x,z:landing.z,angle:landing.angle+side*Math.PI/2};
+   break;
+  }
+ }
+}if(!v)sleepStart=null;sleepScene=v;renderDirty=true;if(!v){
+ companion.endSleep();farmer.rotation.set(0,state.player.angle||0,0,'XYZ');
+ head.rotation.set(0,0,0);carried.visible=true;
+ if(camera.zoom!==zoomValue){camera.zoom=zoomValue;camera.updateProjectionMatrix()}
+ const quilt=regions?.active.root.getObjectByName('fox-sleep-quilt');
+ quilt?.userData.drape(1,0,0,0);
+ quilt?.parent.getObjectByName('fox-sleep-pillow')?.userData.press(0);
+ quilt?.parent.getObjectByName('fox-bed-contact')?.userData.shade({contact:0,settle:1});
+ }
+ return sleepStart?.exit;
+}
+let visitorChase=false,lastVisitorAlert=0;const companion=createCompanionDog(scene,state),tractorTracks=createTractorTracks(scene,{coarse:matchMedia('(pointer: coarse)').matches}),wildlifeDefense=createWildlifeDefense({state,getRegion:()=>regions?.active,dog:companion,canWalk:(x,z)=>!blocked(x,z)});
 const horseCart=createHorseCart(scene,state,(h,next)=>horseCollision(h.x,h.z).allows(horseCart.samples(h,next),horseCart.samples(h,h)));let horseRiding=false;
 const cartReins=createCartReins(scene);
-const sleepBlanket=new T.Mesh(new T.BoxGeometry(2.05,.15,2.3,8,1,8),new T.MeshStandardMaterial({color:'#9c83a5',roughness:.95}));sleepBlanket.visible=false;sleepBlanket.castShadow=true;scene.add(sleepBlanket);
+const bedTarget=new T.Vector3();
+function poseForSleep(){
+ const from=sleepScene.stage==='wake'?state.player:sleepStart;
+ const start=interiorPoint(from.x,from.z,-3.7,-2.17,true);
+ const pose=bedPose(sleepScene.stage,sleepScene.progress,{x:start.x,z:start.z,side:sleepStart.side,angle:(from.angle||0)-start.angle});
+ const anchor=interiorPoint(pose.x,pose.z);
+ farmer.position.set(anchor.x,pose.y,anchor.z);
+ farmer.rotation.set(pose.lean,anchor.angle+pose.yaw,0,'YXZ');
+ body.rotation.set(0,0,0);body.position.y=0;body.scale.setScalar(1);
+ head.rotation.set(pose.neck,pose.glance,-.058*pose.eyes);
+ playerShadow.material.opacity=0;equipment.visible=false;carried.visible=false;
+ for(let i=0;i<2;i++){
+  const l=pose.limbs[i];
+  legs[i].rotation.set(l.hip,0,l.spread);
+  knees[i].rotation.set(l.knee,0,0);feet[i].rotation.set(l.ankle,0,0);
+  arms[i].rotation.set(l.arm,0,l.out);
+ }
+ return pose;
+}
 const tractor=createTractor();scene.add(tractor.root);let driving=false,vehicleTravel=0,lastVehicleCargo=null,lastTrailerAttached=false;
 function tractorData(){const previous=state.tractor;if(!previous||typeof previous!=='object'||Array.isArray(previous))state.tractor={};const d=state.tractor;if(!Number.isFinite(d.x))d.x=11.6;if(!Number.isFinite(d.z))d.z=4.7;if(!Number.isFinite(d.angle))d.angle=Math.PI;if(typeof d.area!=='string')d.area='farm';d.cutter=d.cutter===true;d.trailer=d.trailer===true;return d}
 tractorData();const transportedHerd=createTransportDisplay(state);scene.add(transportedHerd.root);
@@ -482,13 +523,30 @@ arms[i].rotation.x=state.held?-2.3:state.carryingHay||stumpSelection?-1.12:state
  const idleArm=!state.held&&!state.carryingHay&&actionTime<=0?1-T.MathUtils.smoothstep(motion,0,1):0;
  arms[i].rotation.z=(i===0?1:-1)*.054+(i===0?-.083:.036)*idleArm; if(hop){const tuck=Math.sin(hop.progress*Math.PI);legs[i].rotation.x=-.34*tuck;knees[i].rotation.x=.78*tuck;feet[i].rotation.x=-.44*tuck;arms[i].rotation.x=-.42*tuck;arms[i].rotation.z=(i===0?1:-1)*(.06+.14*tuck)}}
 if(hammockTime>0){const pose=farmObject(state,'hammock');farmer.position.set(pose.x,.92,pose.z);farmer.rotation.set(0,pose.angle,-Math.PI/2);body.position.y=0;body.rotation.x=0;for(let i=0;i<2;i++){legs[i].rotation.x=-.10;knees[i].rotation.x=.22;feet[i].rotation.x=-.12;arms[i].rotation.x=-.65;arms[i].rotation.z=(i===0?1:-1)*.13}playerShadow.material.opacity=0;}else{farmer.rotation.z=0;farmer.rotation.x=0;}if(horseRiding){const h=economyState(state).horse,p=horseCart.driverPose;farmer.position.set(p.x,p.y+terrainHeight(h.area,p.x,p.z)+(horseCart.attached?0:SADDLE_RIDER_LIFT),p.z);farmer.rotation.y=p.angle;equipment.visible=false}if(driving||horseRiding){body.position.y=0;body.rotation.x=0;const saddle=horseRiding&&!horseCart.attached,wagon=horseRiding&&horseCart.attached;for(let i=0;i<2;i++){if(saddle)poseSaddleLeg(legs[i],knees[i],feet[i],i?1:-1);else{legs[i].rotation.set(-1.25,0,0);knees[i].rotation.set(1.45,0,0);feet[i].rotation.set(-.20,0,0);}arms[i].rotation.x=saddle?-.74+Math.sin(t*4+i*.24)*.065:wagon?-1.19+Math.sin(t*4+i*.28)*.025:-.95;arms[i].rotation.z=(i===0?1:-1)*(wagon?.17:-.07)}}
-syncTonPose?.(!!state.held||state.tool!=='hand',equipment,{time:t,dt,motion,gait,runBlend,seated:horseRiding&&!horseCart.attached,reins:horseRiding&&horseCart.attached,suspended:driving||horseRiding||hammockTime>0||!!hop||!!sleepScene,carrying:!!state.held||!!state.carryingHay,acting:actionTime>0,action:hit,worldYaw:farmer.rotation.y,groundSample:strideGround});
+// Feed the sleep joints into the skinning pass, not the proxy after it.
+const restPose=sleepScene&&regions?.active.id==='house'?poseForSleep():null;
+syncTonPose?.(!restPose&&(!!state.held||state.tool!=='hand'),restPose?null:equipment,{time:t,dt,closedEyes:restPose?.eyes,motion:restPose?0:motion,gait,runBlend,seated:horseRiding&&!horseCart.attached,reins:horseRiding&&horseCart.attached,suspended:driving||horseRiding||hammockTime>0||!!hop||!!sleepScene,carrying:!restPose&&(!!state.held||!!state.carryingHay),acting:!restPose&&actionTime>0,action:restPose?0:hit,worldYaw:farmer.rotation.y,groundSample:strideGround});
+if(restPose){
+ const quilt=regions.active.root.getObjectByName('fox-sleep-quilt');
+ quilt?.userData.drape(restPose.cover,restPose.drape,restPose.settle,t,farmer);
+ quilt?.parent.getObjectByName('fox-sleep-pillow')?.userData.press(restPose.press);
+ quilt?.parent.getObjectByName('fox-bed-contact')?.userData.shade(restPose);
+}
  const holdingReins=horseRiding&&horseCart.attached&&horseCart.root.visible&&horseCart.cart.visible;
  cartReins.update(holdingReins?horseCart.head:null,handGripWorld,horseCart.root.rotation.y,horseCart.cart.rotation.y,t,dt,moving);
 scarf.rotation.y=Math.sin(gait-.4)*.07*motion;tail.rotation.x=Math.sin(gait-.5)*.15*motion;
 if(lastHeld!==state.held)heldModel();let p=(!driving&&(!regions||regions.isFarm||regions.active.id==='homestead'))?frontTile(state):null;target.visible=border.visible=!!p;if(p){const field=fieldForState(state);target.position.x=border.position.x=field.x+p.x*TILE;target.position.z=border.position.z=field.z+p.z*TILE}for(let i=particles.length-1;i>=0;i--){const q=particles[i];q.life-=dt;q.v.y-=dt*3;q.m.position.addScaledVector(q.v,dt);q.m.scale.multiplyScalar(.97);if(q.life<0){scene.remove(q.m);particles.splice(i,1)}}if(Math.abs(zoomValue-zoomTarget)>.0001){zoomValue+=(zoomTarget-zoomValue)*(1-Math.exp(-dt*10));if(Math.abs(zoomValue-zoomTarget)<.001)zoomValue=zoomTarget;camera.zoom=zoomValue;camera.updateProjectionMatrix()}follow.lerp(playerTarget.set(state.player.x,0,state.player.z),1-Math.exp(-dt*8));const closeView=T.MathUtils.smoothstep(zoomValue,1,2.8);look.copy(follow);if(regions?.isFarm){const overview=1-T.MathUtils.smoothstep(zoomValue,.18,.65);look.lerp(playerTarget.set(2,0,0),overview)}look.y+=terrainHeight(regions?.active.id,state.player.x,state.player.z)+.2+.55*closeView;look.z-=.9*(1-closeView);const inCoop=regions?.active.id==='coop';
 if(inCoop){const weight=.21*(1-.72*closeView);look.x*=1-weight;look.z=look.z*(1-weight)-2.9*weight;look.y+=(innerWidth<innerHeight?1.05:.63)*(1-closeView)}
 if(!regions?.indoors){const low=regions?.isFarm?T.MathUtils.smoothstep(zoomValue,.94,2.95)*.94:T.MathUtils.smoothstep(zoomValue,1.48,2.87);dioramaOffset.copy(offset).lerp(portraitOffset,low);if(regions?.isFarm)dioramaOffset.multiplyScalar(1+4*(1-T.MathUtils.smoothstep(zoomValue,.24,.64)));look.y+=.39*low;}
+if(restPose){
+ const center=interiorPoint(-3.7,-2.17);
+ const focus=restPose.focus;
+ look.lerp(bedTarget.set(center.x,.95,center.z),focus);
+ const width=camera.right-camera.left;
+ const targetZoom=Math.min(viewHeight/4.25,width/4.45);
+ const z=zoomValue+(targetZoom-zoomValue)*focus;
+ if(Math.abs(z-camera.zoom)>.0001){camera.zoom=z;camera.updateProjectionMatrix()}
+}
 camera.position.copy(look).add(inCoop?coopOffset:regions?.indoors?offset:dioramaOffset);camera.lookAt(look);const evening=Math.max(0,Math.min(1,(state.minutes-960)/360));sun.intensity=3.25-evening*2.85;sun.color.set(state.weather==='rain'?'#e4e9d9':evening>.3?'#ffc08b':'#fff2df');ambient.intensity=state.weather==='rain'?1.25:1.18-evening*.55;ambient.color.set('#f5f2e8');scene.background.set(evening>.8?'#65747d':'#a9b798');if(regions?.indoors){sun.intensity=1.55;sun.color.set("#ffe4b5");ambient.intensity=1.6;scene.background.set("#b8ac94");scene.fog.density=0}else scene.fog.density=regions?.isFarm&&zoomValue<.4?.005:.012;ambient.color.set('#f5f2e8');coopFill.visible=inCoop;coopRim.visible=inCoop;renderer.toneMappingExposure=inCoop?1.11:1.12;
 if(orchardFade.update(camera,state.player,dt,regions?.active.id==='farm')){renderDirty=true;renderer.shadowMap.needsUpdate=true;}
 if(farmEntrance.updateArch(state.player.x,state.player.z,regions?.active.id==='farm')){renderDirty=true;renderer.shadowMap.needsUpdate=true;}
@@ -499,12 +557,12 @@ else if(farmLight){farmHorizon.setSeason(state.season);entranceGarden.visible=st
  if(state.weather!=='rain'&&evening<.6){const artLight=(1-evening/.6);ambient.groundColor.set('#667657').lerp(courtBounce,.38*artLight);sun.color.lerp(courtKey,.18*artLight);}}
 if(!farmLight||state.weather==='rain'||evening>=.6)ambient.groundColor.set('#667657');
 farmEdgeLight.intensity=farmLight?.edge||0;
-shadowElapsed+=dt;const shadowInterval=(moving||motion>.05||actionTime>0)?1/30:inCoop?.115:.5;
+shadowElapsed+=dt;const shadowInterval=restPose?1/18:(moving||motion>.05||actionTime>0)?1/30:inCoop?.115:.5;
 const shadowExtent=inCoop?7.7:14;
 if(sun.shadow.camera.right!==shadowExtent){
  Object.assign(sun.shadow.camera,{left:-shadowExtent,right:shadowExtent,top:shadowExtent,bottom:-shadowExtent});
  sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=inCoop?.029:.041;sun.shadow.radius=inCoop?3.2:2.7;renderer.shadowMap.needsUpdate=true;
-}if(shadowElapsed>=shadowInterval){renderer.shadowMap.needsUpdate=true;shadowElapsed%=shadowInterval}if(renderer.shadowMap.needsUpdate){const texel=28/shadowSize,cx=Math.round(state.player.x/texel)*texel,cz=Math.round(state.player.z/texel)*texel;if(inCoop){sun.position.set(-1.5,11,-2.0);sun.target.position.set(.4,0,1.2)}else{sun.position.set(cx-10+(farmLight?.shadowReach||0)*26,19-(farmLight?.shadowReach||0)*14,cz+9-(farmLight?.shadowReach||0)*22);sun.target.position.set(cx,0,cz)}}seasonalScenery.setSeason(state.season);seasonalScenery.setIndoors(!!regions?.indoors);seasonalParticles.update(dt,{season:state.season,indoors:!!regions?.indoors,player:state.player});if(!regions?.indoors){scene.background.set(evening>.8?'#687786':farmLight&&state.season<2?'#a9c6d1':seasonalSkies[state.season]);scene.fog.color.copy(scene.background);sun.color.lerp(seasonalSun[state.season],.25);ambient.groundColor.set(farmLight&&state.season<2?'#778e72':seasonalGround[state.season]);}else if(inCoop)ambient.groundColor.set('#a48b6d');else{const roomTone=paintedRoomLight(regions.active.id);ambient.color.set(roomTone.sky);ambient.groundColor.set(roomTone.bounce);ambient.intensity=roomTone.fill;sun.color.set(roomTone.key);sun.intensity=roomTone.keyIntensity;}sleepBlanket.visible=!!sleepScene&&regions?.active.id==='house';if(sleepBlanket.visible){const start=sleepStart?interiorPoint(sleepStart.x,sleepStart.z,-3.7,-2.17,true):undefined,p=bedPose(sleepScene.stage,sleepScene.stage==='asleep'?1:sleepScene.progress,start),pose=interiorPoint(p.x,p.z);farmer.position.set(pose.x,p.y,pose.z);farmer.rotation.set(p.lean,pose.angle||0,0,'YXZ');body.rotation.x=0;body.position.y=0;for(let i=0;i<2;i++){legs[i].rotation.x=p.hip+(i?-1:1)*p.step;knees[i].rotation.x=p.knee;arms[i].rotation.x=p.arm;arms[i].rotation.z=(i?-.13:.13)*(1-p.step)}const cover=interiorPoint(-3.7,-.45-1.15*p.cover);sleepBlanket.position.set(cover.x,1.03+.16*p.cover,cover.z);sleepBlanket.rotation.y=cover.angle||0;sleepBlanket.scale.z=.10+.90*p.cover;playerShadow.material.opacity=0;equipment.visible=false}lens.render(scene,camera,inCoop);renderDirty=false}
+}if(shadowElapsed>=shadowInterval){renderer.shadowMap.needsUpdate=true;shadowElapsed%=shadowInterval}if(renderer.shadowMap.needsUpdate){const texel=28/shadowSize,cx=Math.round(state.player.x/texel)*texel,cz=Math.round(state.player.z/texel)*texel;if(inCoop){sun.position.set(-1.5,11,-2.0);sun.target.position.set(.4,0,1.2)}else{sun.position.set(cx-10+(farmLight?.shadowReach||0)*26,19-(farmLight?.shadowReach||0)*14,cz+9-(farmLight?.shadowReach||0)*22);sun.target.position.set(cx,0,cz)}}seasonalScenery.setSeason(state.season);seasonalScenery.setIndoors(!!regions?.indoors);seasonalParticles.update(dt,{season:state.season,indoors:!!regions?.indoors,player:state.player});if(!regions?.indoors){scene.background.set(evening>.8?'#687786':farmLight&&state.season<2?'#a9c6d1':seasonalSkies[state.season]);scene.fog.color.copy(scene.background);sun.color.lerp(seasonalSun[state.season],.25);ambient.groundColor.set(farmLight&&state.season<2?'#778e72':seasonalGround[state.season]);}else if(inCoop)ambient.groundColor.set('#a48b6d');else{const roomTone=paintedRoomLight(regions.active.id);ambient.color.set(roomTone.sky);ambient.groundColor.set(roomTone.bounce);ambient.intensity=roomTone.fill;sun.color.set(roomTone.key);sun.intensity=roomTone.keyIntensity;}lens.render(scene,camera,inCoop);renderDirty=false}
 let frameAverage=16.7,slowSeconds=0,fastSeconds=0,qualityCooldown=0;
 function observeFrame(milliseconds){
  if(!Number.isFinite(milliseconds)||milliseconds<1)return;const seconds=Math.min(.25,milliseconds/1000),sample=Math.min(100,milliseconds);
