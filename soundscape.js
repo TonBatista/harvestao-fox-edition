@@ -7,7 +7,7 @@ import {rainAudioProfile} from './rural-rain.js?v=0.60.18';
 export function mountSoundscape({state,world,isPaused,save,notify,beforeOpen=()=>{}}){
  let stored={};try{stored=JSON.parse(localStorage.getItem(SETTINGS_KEY))||{}}catch{}state.audioSettings=normalizeAudioSettings(state.audioSettings||stored);let preferences=state.audioSettings,ctx=null,master=null,music=null,ambient=null,themeBus=null,noise=null,flute=null,timer=null,currentScore='',step=0,loop=0,nextNote=0,nextCrackle=0,lastPaused=null,failed=false,saveTimer=null,engine=null,lastBark=-10,whistleAudio=null,whistleBarkTimer=null;const voices=new Set(),beds={},wildlife=createRuralWildlifeAudio();
  const menuButton=document.createElement('button');menuButton.id='soundSettingsButton';menuButton.className='secondary';menuButton.textContent='Som e música';document.getElementById('helpButton')?.after(menuButton);
- const dialog=document.createElement('dialog');dialog.id='soundSettings';dialog.setAttribute('aria-labelledby','soundSettingsTitle');dialog.innerHTML='<button class="close" aria-label="Fechar som e música">×</button><div class="dialog-eyebrow">OS SONS DO VALE</div><h2 id="soundSettingsTitle">Som e música</h2><p>Melodias originais acompanham as estações e cada cantinho do vale.</p><div class="sound-theme"><span aria-hidden="true">♫</span><div><small>TOCANDO AGORA</small><strong id="soundThemeName"></strong></div></div><p id="soundStatus" role="status">Clique ou toque para começar a ouvir.</p><label class="sound-switch"><input id="soundMute" type="checkbox"> Silenciar tudo</label><div id="soundSliders"></div><label class="sound-switch"><input id="soundBirds" type="checkbox"> Cantos naturais das aves</label><small class="footnote">Vento, água, chuva, lareira, motor do trator, assobio e latidos acompanham o cenário. Músicas e ambientes são procedurais; o assobio usa a gravação da fazenda. Os cantos naturais usam as gravações creditadas no caderno.</small><button class="primary" id="soundResume">Voltar ao jogo</button>';
+ const dialog=document.createElement('dialog');dialog.id='soundSettings';dialog.setAttribute('aria-labelledby','soundSettingsTitle');dialog.innerHTML='<button class="close" aria-label="Fechar som e música">×</button><div class="dialog-eyebrow">OS SONS DO VALE</div><h2 id="soundSettingsTitle">Som e música</h2><p>Melodias originais acompanham as estações e cada cantinho do vale.</p><div class="sound-theme"><span aria-hidden="true">♫</span><div><small>TOCANDO AGORA</small><strong id="soundThemeName"></strong></div></div><p id="soundStatus" role="status">Clique ou toque para começar a ouvir.</p><label class="sound-switch"><input id="soundMute" type="checkbox"> Silenciar tudo</label><div id="soundSliders"></div><label class="sound-switch"><input id="soundBirds" type="checkbox"> Cantos naturais das aves</label><small class="footnote">Vento, água, chuva, lareira, motor do trator, assobio e latidos acompanham o cenário. A roda usa berimbau, atabaque e palmas gravados, com coro sintetizado. <a href="AUDIO-CREDITS.md" target="_blank" rel="noopener">Créditos da roda</a>. Os cantos naturais usam as gravações creditadas no caderno.</small><button class="primary" id="soundResume">Voltar ao jogo</button>';
  document.body.append(dialog);const status=dialog.querySelector('#soundStatus'),themeLabel=dialog.querySelector('#soundThemeName'),mute=dialog.querySelector('#soundMute'),birds=dialog.querySelector('#soundBirds'),sliders={};
  for(const [key,label]of[['master','Volume geral'],['music','Música'],['ambience','Ambiente']]){const row=document.createElement('label');row.className='sound-slider';const caption=document.createElement('span'),output=document.createElement('output'),input=document.createElement('input');caption.textContent=label;input.type='range';input.min='0';input.max='100';input.step='1';input.setAttribute('aria-label',label);row.append(caption,output,input);dialog.querySelector('#soundSliders').append(row);sliders[key]={input,output};input.oninput=()=>{preferences[key]=Number(input.value)/100;output.value=Math.round(preferences[key]*100)+'%';persist();applyMix()}}
  const refresh=()=>{for(const [key,{input,output}]of Object.entries(sliders)){input.value=Math.round(preferences[key]*100);output.value=input.value+'%'}mute.checked=preferences.muted;birds.checked=state.faunaSoundEnabled!==false;themeLabel.textContent=SCORES[chooseScore(world.area,state.season,state.minutes,state.weather)]?.title||'Uma manhã no vale'};
@@ -31,21 +31,40 @@ export function mountSoundscape({state,world,isPaused,save,notify,beforeOpen=()=
  async function start(){if(failed||document.hidden)return;try{if(!ctx){const Constructor=window.AudioContext||window.webkitAudioContext;if(!Constructor){status.textContent='Áudio indisponível neste navegador.';failed=true;return}ctx=new Constructor({latencyHint:'interactive'});master=ctx.createGain();music=ctx.createGain();ambient=ctx.createGain();const compressor=ctx.createDynamicsCompressor();compressor.threshold.value=-18;compressor.knee.value=20;compressor.ratio.value=4;master.gain.value=0;music.connect(master);ambient.connect(master);master.connect(compressor);compressor.connect(ctx.destination);noise=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate);const data=noise.getChannelData(0);let brown=0;for(let i=0;i<data.length;i++){const white=Math.random()*2-1;brown=(brown+.12*white)/1.12;data[i]=white*.50+brown*.50}flute=ctx.createPeriodicWave(new Float32Array([0,0,0,0,0]),new Float32Array([0,1,.12,.055,.02]));bed('wind','lowpass',650);bed('water','bandpass',950);bed('rain','lowpass',4200);bed('rainTexture','bandpass',2350);bed('fire','lowpass',1700);const lfo=ctx.createOscillator(),surf=ctx.createGain();lfo.frequency.value=.085;surf.gain.value=0;lfo.connect(surf);surf.connect(beds.water.volume.gain);lfo.start();beds.surf=surf;createEngine();}await ctx.resume();applyMix();changeTheme(chooseScore(world.area,state.season,state.minutes,state.weather));ambience();updateEngine();if(!timer)timer=setInterval(schedule,100);status.textContent='Áudio ligado · ajustes salvos neste navegador.';schedule()}catch(error){failed=false;status.textContent='Toque novamente para tentar ligar o áudio.';console.warn('Áudio indisponível',error)}}
  const unlock=()=>start();document.addEventListener('pointerdown',unlock,{once:true,capture:true});document.addEventListener('keydown',unlock,{once:true,capture:true});document.addEventListener('visibilitychange',()=>{if(document.hidden){stopWhistle();stopRooster();stopFarmCall();wildlife.stop()}if(!ctx)return;if(document.hidden){clearInterval(timer);timer=null;for(const voice of voices)try{voice.stop()}catch{}ctx.suspend().catch(()=>{})}else{currentScore='';start()}});
 
- // One local recording follows the roda's distance and the training hall.
- let capoeiraAudio=null,capoeiraMix=0,capoeiraPending=false,capoeiraRetry=0;
+ // Decode once, then loop PCM in Web Audio without a media-element seek.
+ let capoeiraSource=null,capoeiraGain=null,capoeiraBuffer=null,capoeiraPending=null,capoeiraMix=0,capoeiraRetry=0;
+ const rodaURL=new URL('./roda-de-angola-v06023.wav',import.meta.url);
+ function stopCapoeira(){
+  if(!capoeiraSource)return;
+  capoeiraSource.stop();capoeiraSource.disconnect();capoeiraSource=null;
+  capoeiraGain.gain.cancelScheduledValues(ctx.currentTime);capoeiraGain.gain.setValueAtTime(0,ctx.currentTime);
+ }
+ function ensureCapoeira(){
+  if(capoeiraBuffer||capoeiraPending||performance.now()<capoeiraRetry)return;
+  capoeiraPending=fetch(rodaURL).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.arrayBuffer()})
+   .then(bytes=>ctx.decodeAudioData(bytes)).then(buffer=>{capoeiraBuffer=buffer})
+   .catch(err=>{console.warn('Áudio da roda indisponível:',err);capoeiraRetry=performance.now()+4000})
+   .finally(()=>{capoeiraPending=null});
+ }
  function updateCapoeira(dt=0){
   const distance=world.area==='beach'?Math.hypot(state.player.x+31,state.player.z-8):Infinity;
   const proximity=world.area==='capoeiraHall'?1:Math.max(0,Math.min(1,(12-distance)/6));
   const audible=!!ctx&&ctx.state==='running'&&!document.hidden&&!isPaused()&&!preferences.muted&&preferences.master>0&&preferences.music>0;
-  const target=audible?proximity:0,blend=1-Math.exp(-Math.max(.016,dt)*5);capoeiraMix+=(target-capoeiraMix)*blend;
+  if(audible&&proximity>.001&&!capoeiraBuffer)ensureCapoeira();
+  const target=audible&&capoeiraBuffer?proximity:0,blend=1-Math.exp(-Math.max(.016,dt)*5);
+  capoeiraMix+=(target-capoeiraMix)*blend;
   if(music)smooth(music.gain,preferences.music*(isPaused()?.23:1)*(1-capoeiraMix));
-  if(target>.001&&!capoeiraAudio){capoeiraAudio=new Audio(new URL('./São bento grande.mp3',import.meta.url).href);capoeiraAudio.loop=true;capoeiraAudio.preload='none'}
-  if(!capoeiraAudio)return;
-  capoeiraAudio.volume=Math.max(0,Math.min(1,preferences.master*preferences.music*.70*capoeiraMix));
-  if(!audible||capoeiraMix<.008){capoeiraAudio.pause();return}
-  if(target>.001&&capoeiraAudio.paused&&!capoeiraPending&&performance.now()>capoeiraRetry){capoeiraPending=true;capoeiraAudio.play().catch(()=>{capoeiraRetry=performance.now()+1500}).finally(()=>{capoeiraPending=false;if(document.hidden||isPaused()||preferences.muted)capoeiraAudio.pause()})}
+  if(target>.001&&!capoeiraSource){
+   if(!capoeiraGain){capoeiraGain=ctx.createGain();capoeiraGain.gain.value=0;capoeiraGain.connect(master);}
+   capoeiraSource=ctx.createBufferSource();capoeiraSource.buffer=capoeiraBuffer;
+   capoeiraSource.loop=true;capoeiraSource.loopStart=0;capoeiraSource.loopEnd=capoeiraBuffer.length/capoeiraBuffer.sampleRate;
+   capoeiraSource.connect(capoeiraGain);capoeiraSource.start();
+  }
+  if(!capoeiraSource)return;
+  if(capoeiraMix<.008&&target===0){stopCapoeira();return;}
+  smooth(capoeiraGain.gain,preferences.music*.70*capoeiraMix);
  }
- document.addEventListener('visibilitychange',()=>{if(document.hidden&&capoeiraAudio)capoeiraAudio.pause()});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){stopCapoeira();capoeiraMix=0;}});
 
  let ambientClock=1;function update(dt=0){if(state.audioSettings!==preferences){preferences=normalizeAudioSettings(state.audioSettings||preferences);state.audioSettings=preferences;applyMix();refresh()}syncWhistle();syncRooster();syncFarmCall();updateCapoeira(dt);if(!ctx)return;updateFarmCalls(dt);updateEngine();wildlife.update(dt,{minutes:state.minutes,season:state.season,weather:state.weather,area:world.area,indoors:!!world.region.indoors},{ctx,bus:ambient,noise,audible:!document.hidden&&!isPaused()&&!preferences.muted&&preferences.master>0&&preferences.ambience>0});if(document.hidden)return;const id=chooseScore(world.area,state.season,state.minutes,state.weather);if(id!==currentScore)changeTheme(id);if(lastPaused!==(isPaused()&&!dialog.open))applyMix();ambientClock+=Math.max(0,dt);if(ambientClock>=.5){ambientClock=0;ambience()}}
  async function shippingDrop(){await start();if(!ctx||preferences.muted)return;const now=ctx.currentTime;for(let i=0;i<4;i++){const t=now+i*.075,o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.setValueAtTime(290-i*38,t);o.frequency.exponentialRampToValueAtTime(95+i*12,t+.16);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.14/(1+i*.3),t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+.21);o.connect(g);g.connect(ambient);o.start(t);o.stop(t+.23);o.onended=()=>{o.disconnect();g.disconnect()}}}

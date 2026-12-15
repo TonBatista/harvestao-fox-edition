@@ -24,3 +24,9 @@ A distribuição de espécies no mapa é uma adaptação do jogo. Cobra e aranha
 - **Pato:** Jonathon Jongsma, [Anas platyrhynchos — Mallard — XC62258](https://commons.wikimedia.org/wiki/File:Anas_platyrhynchos_-_Mallard_-_XC62258.ogg), [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Gravação original sem edição; reprodução parcial sob demanda.
 - **Galo no quintal:** reutiliza o áudio fornecido pelo criador do projeto.
 - **Vacas, ovelhas e galinhas:** efeitos procedurais originais, sem gravações externas. Porco e pato têm efeitos procedurais de reserva quando a gravação não pode ser reproduzida. Todos respeitam distância, pausa, aba oculta e os controles de volume.
+
+## Roda de Angola · Vila Santa Cruz
+- Berimbau: Andrew (Aarchiba), [Toque de Angola](https://commons.wikimedia.org/wiki/File:Toque-de-angola.ogg), dedicado ao domínio público pelo autor na página do arquivo.
+- Atabaque: REVERBERA, [Mysterious Atabaque](https://freesound.org/people/REVERBERA/sounds/850998/), CC0. Foram recortadas e rearranjadas batidas isoladas.
+- Palmas: synthnisse, [claps.wav](https://freesound.org/people/synthnisse/sounds/509526/), CC0. A gravação de três pessoas foi sequenciada e espacializada.
+- Coro e arranjo: vozes sintetizadas sem imitação de intérprete; edição, mix e loop feitos para o jogo.
