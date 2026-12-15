@@ -1,4 +1,4 @@
-import {bindPilot} from './revisao/resident-pilot.js';
+import {bindPilot} from './revisao/resident-pilot.js?v=0.60.24';
 import {logoPanel} from './alforria-logo.js?v=0.47';
 import * as T from './three.module.js';
 import {part,mergeParts} from './wildlife-art.js?v=0.47';

@@ -1,6 +1,5 @@
-import {bindPilot} from './revisao/resident-pilot.js';
 import * as T from './three.module.js';
-import {createInteriorRoom,group,C,table,chair,shelf,rug,vase,lantern,npc} from './rural-room.js?v=0.58.8';
+import {createInteriorRoom,group,C,table,chair,shelf,rug,vase,lantern,npc} from './rural-room.js?v=0.60.24';
 
 function info(k,x,z,name,text,radius=1.5){k.interact({x,z,label:name,type:'info',radius,data:{name,text}})}
 function barrel(k,x,z,scale=1){const g=group(k.fixed,x,0,z);k.cyl(g,'#a0835a',0,.45*scale,0,.34*scale,.88*scale,'wood');for(const y of [.12,.45,.77])k.cyl(g,'#6d756b',0,y*scale,0,.35*scale,.045*scale);k.cyl(g,'#c4a579',0,.90*scale,0,.31*scale,.04*scale,'wood');k.roundSolid(x,z,.35*scale,{height:.94*scale});return g}
@@ -29,7 +28,7 @@ export function buildCarpenter(){
  // Blueprint desk with miniature unpainted house and barn models.
  const desk=table(k,-3.55,-3.8,2.7,1.25,.75);k.box(desk,'#b4c1b0',0,.82,0,2.19,.025,.87,'fabric');for(let i=0;i<5;i++)k.box(desk,'#6e8d91',-.86+i*.43,.837,0,.009,.004,.67);for(let j=0;j<4;j++)k.box(desk,'#6e8d91',0,.838,-.28+j*.19,1.85,.004,.009);k.box(desk,'#dfca9e',-.46,1.01,-.11,.52,.34,.37,'wood');const roof=k.box(desk,'#b69368',-.46,1.23,-.11,.46,.10,.49,'wood');roof.rotation.z=.35;k.box(desk,'#caad79',.51,.97,.02,.49,.26,.39,'wood');k.box(desk,'#9c8157',.51,1.14,.02,.57,.09,.48,'wood');
  for(let row=0;row<3;row++)for(let col=0;col<4-row;col++)k.beam(F,'#9b8059',[4.15+col*.33+row*.15,.19+row*.29,-.6],[4.15+col*.33+row*.15,.19+row*.29,.85],.14,'bark');k.solid(4.75,.15,1.7,1.7);for(let i=0;i<25;i++){const a=i*2.39996,x=-4.5+(i%8)*.27,z=1.65+Math.sin(a)*.45;const chip=k.box(F,i%2?'#ceb58a':'#b59a6d',x,.045,z,.16,.025,.035,'wood');chip.rotation.y=a}
- shelf(k,-4.95,2.55,1.4,'jars');lantern(k,.2,2.30,-4.25);rug(k,2.9,2.45,2.55,1.4,'#aca17d');const before=k.interactions.length;const tome=npc(k,{name:'Tomé',text:'Madeira seca, medida certa e um pouco de paciência: assim nasce uma casa que atravessa muitas estações.',x:2.8,z:1.25,shirt:'#998064',hair:'#795e45',hat:'#7f866e',seed:2});bindPilot(k,'tome',tome,{});for(const p of k.interactions.slice(before)){p.type='carpenter';p.label='Encomendar construções com Tomé';p.data={name:'Lenhador Tomé'}}
+ shelf(k,-4.95,2.55,1.4,'jars');lantern(k,.2,2.30,-4.25);rug(k,2.9,2.45,2.55,1.4,'#aca17d');const before=k.interactions.length;const tome=npc(k,{name:'Tomé',text:'Madeira seca, medida certa e um pouco de paciência: assim nasce uma casa que atravessa muitas estações.',x:2.8,z:1.25,shirt:'#998064',hair:'#795e45',hat:'#7f866e',seed:2});for(const p of k.interactions.slice(before)){p.type='carpenter';p.label='Encomendar construções com Tomé';p.data={name:'Lenhador Tomé'}}
  info(k,-3.55,-2.35,'Plantas de construção','Desenhos de casas e celeiros dividem a mesa com pequenas maquetes. Tomé deixa um espaço para cada sonho novo à beira do lago.');info(k,-3.6,1.65,'Cavaletes e serragem','Cheiro de pinho e lascas douradas. A serragem limpa vira cama para as galinhas; nada de madeira boa se perde.');info(k,4.2,1.6,'Madeira descansando','Os troncos ficam protegidos da chuva até secar. Uma etiqueta de barbante marca a estação em que cada árvore caiu.');return k.finishRoom();
 }
 

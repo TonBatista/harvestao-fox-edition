@@ -1,7 +1,7 @@
 import {VILLAGE_BEACH,VILLAGE_MOUNTAIN} from './village-layout.js?v=0.50';
 import {buildAcademyExterior} from './alforria-academy.js?v=0.58.8';
 import {BEACH_BOUNDS} from './coastal-layout.js?v=0.47';
-import {addNewResidents} from './new-residents.js?v=0.60.22';
+import {addNewResidents} from './new-residents.js?v=0.60.24';
 import {addInteriorEntrances} from './interior-catalog.js?v=0.50';
 import {addMapFauna} from './fauna-art.js?v=0.47';
 import * as T from './three.module.js';

@@ -1,5 +1,5 @@
 import {decodeLook,encodeLook,lookFromLegacyProfile} from '../personagens/character-look.mjs';
-import {TEST_PLAYER,TEST_NPCS,restoreTestNPCs} from '../personagens/interaction-pilot.mjs';
+import {TEST_PLAYER,TEST_NPCS,restoreTestNPCs} from '../personagens/interaction-pilot.mjs?v=0.60.24';
 import {refreshPilotDyes} from './resident-pilot.js';
 const hatMap={none:'none',cap:'Bone',straw:'Safari',beanie:'Gorro',bucket:'Bucket',ushanka:'Ushanka',reversecap:'Invertido',fieldcap:'Safari'};
 export function currentEditorLook(profile={}){
@@ -33,7 +33,7 @@ export function mountCharacters({state,world,save,beforeOpen,onReturn,openDetail
  function open(destination=''){
   beforeOpen();from=destination;details=false;
   try{seed=snapshotDraft(localStorage,state.profile);}catch{seed=null;}
-  iframe.src='./personagens/?jogo=1&v=0.60.22';
+  iframe.src='./personagens/?jogo=1&v=0.60.24';
   if(!box.open)box.showModal();
  }
  document.getElementById('charactersButton').onclick=()=>{document.getElementById('menu').close();open();};

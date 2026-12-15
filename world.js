@@ -39,7 +39,7 @@ import {migrateFarmStumps,findFarmStump,moveFarmStump,snapFarmStump} from './far
 import {createFarmStumpArt} from './farm-stumps-art.js?v=0.49';
 import {createRemoteFarmer,validRemotePose} from './remote-farmer.js?v=0608';
 import {vehicleAccess} from './vehicle-access.js?v=0.60.18';
-import {buildHomestead} from './region-homesteads.js?v=0.60.22';
+import {buildHomestead} from './region-homesteads.js?v=0.60.24';
 import {colliderContains,planAutoHop,hopPosition} from './collision-rules.js?v=0.47';
 import {createFarmPets} from './farm-pets.js?v=0.58.8';
 import {applyRuralLighting,createRuralNightEffects,createScenicLantern} from './rural-night-fx.js?v=0.60.19';
@@ -59,7 +59,7 @@ import {createTractor} from './tractor-art.js?v=0.58.6';
 import {LIVESTOCK as ANIMALS,animalStatus} from './animal-care.js?v=0.56.0';
 import {createTransportDisplay} from './transport-art.js?v=0.60.18';
 import {heldArtId,productInput,stationDistance} from './station-controls.js?v=0.60.18';
-import {createRegionManager,isIndoorArea} from './region-manager.js?v=0.60.22';
+import {createRegionManager,isIndoorArea} from './region-manager.js?v=0.60.24';
 import {terrainTexture} from './terrain-materials.js?v=0.47';
 import {loadMiniatureMaterials,miniatureTexture,contactTexture,soilEdgeTexture} from './miniature-materials.js?v=0.58.8';
 import {miniatureLens} from './coop-lens.js?v=0.58.3';

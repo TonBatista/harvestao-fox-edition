@@ -5,7 +5,7 @@ import {pastureModel} from './pasture-models.js?v=0.58.6';
 import {availableEggs} from './simulation.js?v=0.60.18';
 import {indoorLocation,transportRoster,propertyKey} from './transport-rules.js?v=0.60.18';
 import * as T from './three.module.js';
-import {createInteriorKit} from './rural-room.js?v=0.58.8';
+import {createInteriorKit} from './rural-room.js?v=0.60.24';
 import {LIVESTOCK as ANIMALS,animalStatus,migrateAnimalCare} from './animal-care.js?v=0.56.0';
 import {migrateTransport} from './transport-rules.js?v=0.60.18';
 const palette={oak:'#ae8c5e',dark:'#76543b',trim:'#d0ad79',cream:'#e7dbc3',stone:'#aaa48d',sage:'#829275',violet:'#87718c',iron:'#586361',terracotta:'#b78b65'},roundedCache=new Map();

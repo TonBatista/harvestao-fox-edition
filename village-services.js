@@ -5,8 +5,8 @@ export {SERVICES} from './service-layout.js?v=0.50';
 import * as T from './three.module.js';
 import {artisanMaterial} from './art-direction.js?v=0.58.8';
 import {createKit} from './region-kit.js?v=0.58.8';
-import {createInteriorRoom,table,chair,shelf,rug,vase,npc,group} from './rural-room.js?v=0.58.8';
-import {addResident} from './new-residents.js?v=0.50';
+import {createInteriorRoom,table,chair,shelf,rug,vase,npc,group} from './rural-room.js?v=0.60.24';
+import {addResident} from './new-residents.js?v=0.60.24';
 import {horseModel} from './horse-cart.js?v=0.60.20';
 import {economyState} from './rural-economy.js?v=0.60.18';
 function salePen(k,shop){

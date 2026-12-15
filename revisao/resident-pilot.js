@@ -1,4 +1,4 @@
-import {instantiate} from './piloto.js';
+import {instantiate} from './resident-models.js';
 import {pilotColors,PILOT_IDS} from '../personagens/interaction-pilot.mjs';
 export {PILOT_IDS};
 const active=new Set();
@@ -8,7 +8,8 @@ export function refreshPilotDyes(profile){
  for(const pair of active)pair.visual?.applyColors(pilotColors(pair.id,looks[pair.id]));
 }
 export function bindPilot(k,id,anchor,state,{patrol=false}={}){
- if(!PILOT_IDS.includes(id))return;
+ if(!PILOT_IDS.includes(id)||anchor.userData.residentModelBound)return;
+ anchor.userData.residentModelBound=true;
  let dead=false,shown=null,lastX=anchor.position.x,lastZ=anchor.position.z,phase=0;
  const pair={id,visual:null};active.add(pair);
  const fallback=anchor.children.slice();

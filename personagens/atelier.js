@@ -1,4 +1,4 @@
-import {TEST_PLAYER,TEST_NPCS,PILOT_IDS,pilotDefault,pilotColors} from './interaction-pilot.mjs';
+import {TEST_PLAYER,TEST_NPCS,PILOT_IDS,pilotDefault,pilotColors} from './interaction-pilot.mjs?v=0.60.24';
 import { RESIDENT_GROUPS, RESIDENTS, residentLook } from './resident-catalog.mjs';
 import {createCharacterRig} from './character-rig.mjs?v=7';
 import {createHistory} from './editor-history.mjs';
@@ -201,7 +201,7 @@ function changeResident(id){
   if(source&&selected){
    if(!restoreAction)restoreAction=action;action='idle';seat.visible=false;pressed($$('[data-motion]'),b=>b.dataset.motion==='idle');
    loading.hidden=false;loading.textContent='Carregando o morador…';
-   import('../revisao/piloto.js').then(({instantiate})=>instantiate(selected.id,pilotColors(selected.id,settings))).then(v=>{
+   import('../revisao/resident-models.js').then(({instantiate})=>instantiate(selected.id,pilotColors(selected.id,settings))).then(v=>{
     if(ticket!==residentGeneration){v.dispose();return;}
     clearLayout();v.root.scale.setScalar(v.root.scale.x/.82);v.root.visible=true;scene.add(v.root);dais(0,0);
     v.isPilot=true;v.apply=look=>v.applyColors(pilotColors(selected.id,look));v.apply(settings);avatars.push(v);resetView();loading.hidden=true;
