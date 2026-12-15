@@ -1,0 +1,51 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as T from './three.module.js';
+import {ruralDayPhase,ruralWildlifeCall,createRuralWildlifeClock} from './rural-day-cycle.js';
+import {applyRuralLighting,createRuralNightEffects,createScenicLantern} from './rural-night-fx.js';
+test('golden light builds before 18 and dusk gradually deepens well after it',()=>{
+ assert.equal(ruralDayPhase(12*60).amber,0);
+ assert.ok(ruralDayPhase(17.8*60).amber>.8);
+ assert.equal(ruralDayPhase(18*60).night,0);
+ const strikes=[18,18.5,19,19.5,20,21].map(h=>ruralDayPhase(h*60).night);
+ for(let n=1;n<strikes.length;n++)assert.ok(strikes[n]>strikes[n-1]);
+ assert.equal(strikes.at(-1),1);
+ assert.equal(ruralDayPhase(24*60+30).night,1);
+ assert.equal(ruralDayPhase(8*60).night,0);
+});
+test('warm golden-hour key yields to a dim lavender night',()=>{
+ const base=()=>({sun:new T.DirectionalLight('#fff3df',3.25),ambient:new T.HemisphereLight('#f5f2e8','#667657',1.18),background:new T.Color('#a9b798')});
+ const noon=base(),gold=base(),night=base(),house=base();
+ applyRuralLighting({minutes:720,...noon});applyRuralLighting({minutes:1040,...gold});applyRuralLighting({minutes:1260,...night});applyRuralLighting({minutes:1260,indoors:true,...house});
+ assert.ok(gold.sun.color.b<noon.sun.color.b&&gold.sun.color.r>.9);
+ assert.ok(night.background.b>night.background.r&&night.sun.color.b>night.sun.color.g);
+ assert.ok(night.sun.intensity<house.sun.intensity&&house.sun.color.r>house.sun.color.b);
+});
+test('outdoor lamp follows the model and insects stay local and weather-gated',()=>{
+ const scene=new T.Scene(),root=new T.Group();scene.add(root);
+ const post=createScenicLantern(root,{x:2,z:3}),fx=createRuralNightEffects(scene,()=>.2);
+ const p={id:'farm',regionRoot:root,phase:ruralDayPhase(21*60),player:{x:2,z:2},season:0,weather:'sun',heightAt:()=>0};
+ for(let i=0;i<120;i++)fx.update(.1,p);
+ const lights=scene.children.filter(x=>x.isPointLight);
+ assert.equal(lights.filter(l=>l.visible).length,1);
+ assert.ok(lights[0].intensity>0);
+ assert.equal(lights[0].position.x,2);
+ const insectCount=()=>scene.children.filter(x=>x.isSprite&&x.visible).length;
+ assert.ok(insectCount()>=3);
+ post.position.x=5;fx.update(.1,p);assert.equal(lights[0].position.x,5);
+ fx.update(.1,{...p,phase:ruralDayPhase(720)});assert.ok(lights.every(l=>!l.visible));assert.equal(insectCount(),0);
+ fx.update(.1,{...p,weather:'rain'});assert.equal(insectCount(),0);
+});
+test('ambient rhythm separates day cicadas from three night species and suppresses indoor calls',()=>{
+ const settings={minutes:1260,area:'farm'};
+ assert.equal(ruralWildlifeCall({...settings,minutes:825},()=>.1).kind,'cicada');
+ assert.equal(ruralWildlifeCall({...settings,minutes:680},()=>.1),null);
+ assert.equal(ruralWildlifeCall({...settings,minutes:825,weather:'rain'},()=>.1),null);
+ assert.equal(ruralWildlifeCall(settings,()=>.15).kind,'cricket');
+ assert.equal(ruralWildlifeCall(settings,()=>.60).kind,'frog');
+ assert.equal(ruralWildlifeCall(settings,()=>.92).kind,'owl');
+ assert.equal(ruralWildlifeCall({...settings,indoors:true},()=>.92),null);
+ const next=createRuralWildlifeClock(()=>.1);
+ const results=Array.from({length:16},()=>next(1,settings)).filter(Boolean);
+ assert.deepEqual(results,['cricket','cricket']);
+});

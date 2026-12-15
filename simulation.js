@@ -27,7 +27,7 @@ const isItem=id=>itemInfo(id)!==null;
 export const SEASONS=['Primavera','Verão','Outono','Inverno'];
 const isCrop=id=>typeof id==='string'&&Object.hasOwn(CROPS,id);
 export function cropsForSeason(season){return Object.entries(CROPS).filter(([,crop])=>crop.season===season)}
-export {TOOLS} from './tool-loadout.js?v=0.52.0';
+export {TOOLS} from './tool-loadout.js?v=fox-flashlight1';
 export {TILE} from './cultivation-layout.js?v=0.56.0';
 import {TILE} from './cultivation-layout.js?v=0.56.0';
 export const FIELD=LEGACY_FIELD;

@@ -1,4 +1,5 @@
 import * as T from './three.module.js';
+import {createScenicLantern} from './rural-night-fx.js?v=0617';
 import {villageWalkHeight,distanceToStream} from './village-layout.js?v=0.50';
 import {colliderContains} from './scene-collisions.js?v=0.47';
 
@@ -9,6 +10,7 @@ export function addStreetDetails(region,pavement){
  const blocked=(x,z,r=.25)=>region.colliders.some(c=>colliderContains(c,x,z,r));
  const safe=(x,z)=>x>region.bounds[0]+1&&x<region.bounds[1]-1&&z>region.bounds[2]+1&&z<region.bounds[3]-1&&distanceToStream(x,z)>1.8&&!blocked(x,z);
  const sites=[];
+ for(const [x,z] of [[-9.75,-6.2],[9.75,-6.2],[-9.75,9.9],[9.75,9.9],[-3.25,45.0],[3.25,62.0]])if(safe(x,z))createScenicLantern(region.dynamic,{x,y:villageWalkHeight(x,z),z});
  for(let i=0;i<5200&&sites.length<230;i++){
   const x=region.bounds[0]+random()*(region.bounds[1]-region.bounds[0]),z=region.bounds[2]+random()*(region.bounds[3]-region.bounds[2]),mark=pavement(x,z);
   if(!safe(x,z)||!mark||mark.kind==='road'||mark.kind==='plaza')continue;

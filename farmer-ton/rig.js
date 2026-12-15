@@ -4,7 +4,7 @@ import {installAtelier} from './atelier.js?v=0610-sono1';
 import {normalizeWardrobe} from '../profile-rules.js?v=0609';
 import {REST} from './weights.js?v=3';
 import {createAvatarMotion,applyHairMotion,HAIR_BONE_REST,oppositeArmPhase} from './avatar-motion.js?v=0606';
-import {makeFootPlacement} from './foot-plant.js?v=0610';
+import {makeFootPlacement} from './foot-plant.js?v=06017';
 export {REST};
 export function createAvatarRig(scene){
  const farmer=new T.Group(),body=new T.Group(),head=new T.Group(),scarf=new T.Group(),tail=new T.Group(),eyes=[];
@@ -52,9 +52,34 @@ export function installTonFarmer(legacy,_data,initialProfile={},onVisualChange=(
    return atelier.set(look,true);
  }
  const grip=new T.Vector3(),anim=createAvatarMotion(),plant=makeFootPlacement(group,legs,knees,kneeSupports,feet);
+ const reachGoal=new T.Vector3(),reachAxis=new T.Vector3(),reachBend=new T.Vector3(),reachKnee=new T.Vector3(),reachUpper=new T.Vector3(),reachLower=new T.Vector3();
+ const reachShoulder=new T.Quaternion(),reachElbow=new T.Quaternion(),reachInverse=new T.Quaternion();
+ const reachRefA=elbows[1].position.clone(),reachRefB=hands[1].position.clone();
+ const reachLenA=reachRefA.length(),reachLenB=reachRefB.length();
+ reachRefA.normalize();reachRefB.normalize();
+ function applyHarvestReach({goal,weight}){
+  if(!goal||weight<.001)return;
+  reachGoal.copy(goal);root.worldToLocal(reachGoal);
+  reachAxis.subVectors(reachGoal,arms[1].position);
+  const length=reachAxis.length();
+  if(length<.02||!Number.isFinite(length))return;
+  reachAxis.divideScalar(length);
+  const distance=T.MathUtils.clamp(length,Math.abs(reachLenA-reachLenB)+.016,reachLenA+reachLenB-.009);
+  const axial=(distance*distance+reachLenA*reachLenA-reachLenB*reachLenB)/(2*distance);
+  reachBend.set(.74,-.85,-.25).addScaledVector(reachAxis,-reachBend.dot(reachAxis)).normalize();
+  reachKnee.copy(reachAxis).multiplyScalar(axial).addScaledVector(reachBend,Math.sqrt(Math.max(0,reachLenA*reachLenA-axial*axial)));
+  reachUpper.copy(reachKnee).normalize();
+  reachShoulder.setFromUnitVectors(reachRefA,reachUpper);
+  reachLower.copy(reachAxis).multiplyScalar(distance).sub(reachKnee).normalize().applyQuaternion(reachInverse.copy(reachShoulder).invert());
+  reachElbow.setFromUnitVectors(reachRefB,reachLower);
+  arms[1].quaternion.slerp(reachShoulder,weight);
+  elbows[1].quaternion.slerp(reachElbow,weight);
+  shoulderSupports[1].quaternion.identity().slerp(arms[1].quaternion,.51);
+  elbowSupports[1].quaternion.identity().slerp(elbows[1].quaternion,.50);
+ }
  group.userData.footContacts=plant.contact;
  function syncTonPose(holding=false,tool=null,pose={}){
-  const {time=0,motion=0,gait=0,seated=false,reins=false,carrying=false,action=0}=pose;
+  const {time=0,motion=0,gait=0,seated=false,reins=false,carrying=false,action=0,harvest}=pose;
   if(tool)tool.position.set(0,0,0);
   const secondary=anim.update(pose);
   group.scale.set(secondary.scaleX,secondary.scaleY,secondary.scaleZ);
@@ -83,8 +108,8 @@ export function installTonFarmer(legacy,_data,initialProfile={},onVisualChange=(
    // offset finger cadence when resting or walking instead of just swinging the wrist.
    const fingerWave=Math.sin(oppositeArmPhase(gait+i*Math.PI)-.92),breath=Math.sin(time*1.62+i*1.20);
    const toolGrip=holding&&tool?.visible!==false;
-   const curl=seated||reins?.46+breath*.09:carrying?.52+breath*.055:toolGrip?(i===1?.70:.19)+action*(i===1?.09:.12)+breath*.045:.11+fingerWave*.25*motion+breath*.145*(1-motion);
-   const oppose=seated||reins?.24+breath*.055:carrying?.31+breath*.043:toolGrip?(i===1?.42:.14)+action*.075:curl*.46+breath*.075;
+   const curl=harvest&&i===1 ? .08+.57*harvest.curl : seated||reins?.46+breath*.09:carrying?.52+breath*.055:toolGrip?(i===1?.70:.19)+action*(i===1?.09:.12)+breath*.045:.11+fingerWave*.25*motion+breath*.145*(1-motion);
+   const oppose=harvest&&i===1 ? .03+.34*harvest.curl : seated||reins?.24+breath*.055:carrying?.31+breath*.043:toolGrip?(i===1?.42:.14)+action*.075:curl*.46+breath*.075;
    fingers[i].rotation.set((holding?.040:.022)*curl,dir*curl*.065,-dir*curl);
    thumbs[i].rotation.set(-oppose*.25,-dir*oppose,dir*oppose*.80);
    legs[i].rotation.copy(legacy.legs[i].rotation);
@@ -94,7 +119,8 @@ export function installTonFarmer(legacy,_data,initialProfile={},onVisualChange=(
    else {kneeSupports[i].rotation.copy(knees[i].rotation);kneeSupports[i].rotation.x*=.5;}
   }
   plant.update(pose);
-  atelier.sync(secondary,pose.closedEyes);
+   if(harvest)applyHarvestReach(harvest);
+   atelier.sync(secondary,pose.closedEyes);
   if(tool?.visible&&tool.parent){
    hands[1].updateWorldMatrix(true,false);
    grip.setFromMatrixPosition(hands[1].matrixWorld);

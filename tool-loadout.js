@@ -1,6 +1,6 @@
-export const STARTER_TOOLS=Object.freeze(['hoe','water','sickle','axe','hammer','camera','snowShovel']);
+export const STARTER_TOOLS=Object.freeze(['hoe','water','sickle','axe','hammer','camera','flashlight','snowShovel']);
 export const PURCHASED_TOOLS=Object.freeze(['milker','shears','brush']);
-export const TOOLS=Object.freeze(['hand','hoe','water','seed','sickle','axe','hammer','camera','snowShovel',...PURCHASED_TOOLS]);
+export const TOOLS=Object.freeze(['hand','hoe','water','seed','sickle','axe','hammer','camera','flashlight','snowShovel',...PURCHASED_TOOLS]);
 
 export function ownsTool(state,id){
  return STARTER_TOOLS.includes(id)||PURCHASED_TOOLS.includes(id)&&state.gathered?.['rural-economy']?.tools?.[id]===true;
@@ -26,6 +26,12 @@ export function setToolPacked(state,id,carry){
  return true;
 }
 export function normalizeEquippedTool(state){
+ // Older custom backpacks receive the new starter tool once. They can
+ // put it away afterwards without it being forced back on every load.
+ if(state.flashlightLoadout!==true){
+  if(validPackedTools(state.packedTools)&&!state.packedTools.includes('flashlight'))state.packedTools=[...state.packedTools,'flashlight'];
+  state.flashlightLoadout=true;
+ }
  if(!usableTools(state).includes(state.tool))state.tool='hand';
  return state.tool;
 }

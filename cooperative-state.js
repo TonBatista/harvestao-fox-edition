@@ -1,4 +1,4 @@
-import {STARTER_TOOLS,packedTools,validPackedTools} from './tool-loadout.js?v=0.52.0';
+import {STARTER_TOOLS,packedTools,validPackedTools} from './tool-loadout.js?v=fox-flashlight1';
 import {migrateFarmLayout,validFarmLayout,validateFarmLayout} from './farm-customization.js?v=0.60.10';
 import {MAIN_FIELD,LEGACY_FIELD,MAIN_PLOT_COUNT,LEGACY_PLOT_COUNT,migrateCultivation} from './cultivation-layout.js?v=0.56.0';
 import {migrateFarmStumps,validFarmStumps} from './farm-stumps.js?v=0.49';

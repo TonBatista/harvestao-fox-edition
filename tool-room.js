@@ -1,4 +1,4 @@
-import {ownsTool} from './tool-loadout.js?v=0.52.0';
+import {ownsTool} from './tool-loadout.js?v=fox-flashlight1';
 import * as T from './three.module.js';
 import {createInteriorRoom,group,C,table,shelf,rug,vase,lantern} from './rural-room.js?v=0.58.8';
 function hangingTool(k,parent,x,y,z,kind){

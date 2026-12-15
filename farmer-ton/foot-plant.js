@@ -26,9 +26,9 @@ export function makeFootPlacement(group,hips,knees,kneeSupports,feet,actorOrigin
   for(const p of contact){p.holding=false;p.weight=0;p.error=0;p.phaseLast=0;}
   lastX=NaN;lastZ=NaN;pelvis=0;group.position.y=0;
  }
- function update({gait=0,motion=0,runBlend=0,dt=0,suspended=false,seated=false,acting=false,worldYaw,groundSample}={}){
-  if(typeof groundSample!=='function'||!Number.isFinite(worldYaw)||suspended||seated||acting){clear();return;}
-  if(motion<.035&&pelvis<.001&&contact[0].weight<.01&&contact[1].weight<.01){clear();return;}
+ function update({gait=0,motion=0,runBlend=0,dt=0,suspended=false,seated=false,acting=false,stationary=0,worldYaw,groundSample}={}){
+  if(typeof groundSample!=='function'||!Number.isFinite(worldYaw)||suspended||seated||(acting&&stationary<.003)){clear();return;}
+  if(stationary<.003&&motion<.035&&pelvis<.001&&contact[0].weight<.01&&contact[1].weight<.01){clear();return;}
   group.position.y=0;
   group.updateWorldMatrix(true,false);
   mInv.copy(group.matrixWorld).invert();
@@ -38,7 +38,7 @@ export function makeFootPlacement(group,hips,knees,kneeSupports,feet,actorOrigin
   const teleported=Number.isFinite(lastX)&&Math.hypot(root.x-lastX,root.z-lastZ)>.65;
   lastX=root.x;lastZ=root.z;
   if(teleported){clear();return;}
-  const activity=smooth(.08,.54,motion),r=cap(runBlend,0,1),s=Math.sin(worldYaw),c=Math.cos(worldYaw);
+  const activity=Math.max(stationary,smooth(.08,.54,motion)),r=cap(runBlend,0,1),s=Math.sin(worldYaw),c=Math.cos(worldYaw);
   const ankleBias=cap(root.y-groundSample(root.x,root.z),.025,.12);
   const stance=lerp(.635,.432,r),begin=lerp(.095,.056,r),lockBeg=lerp(.200,.140,r),lockEnd=stance*.78;
   qWorld.setFromAxisAngle(yAxis,worldYaw);qSpine.invert();
@@ -60,7 +60,7 @@ export function makeFootPlacement(group,hips,knees,kneeSupports,feet,actorOrigin
    p.weight=lerp(p.weight,ideal,1-Math.exp(-cap(dt,0,.065)*35));
    // Window closes before heel strike on the other foot, so swings never get
    // stuck when the input reverses or when we come to a stop against colliders.
-   const blend=loop.ground?p.weight:p.weight*.12;
+   const blend=stationary>0?0:loop.ground?p.weight:p.weight*.12;
    p.worldX=lerp(wx,p.contactX,blend);p.worldZ=lerp(wz,p.contactZ,blend);
    p.targetY=groundSample(p.worldX,p.worldZ)+ankleBias+p.ankleNeutral.y+swing;
    p.blend=blend;p.toe=loop.toe;
@@ -71,7 +71,7 @@ export function makeFootPlacement(group,hips,knees,kneeSupports,feet,actorOrigin
    const demand=Math.max(0,-local.y-canReach)*Math.max(blend,.15)*activity;
    down=Math.max(down,demand);
   }
-  pelvis=lerp(pelvis,cap(down,0,.057),1-Math.exp(-cap(dt,0,.065)*(down>pelvis?28:17)));
+  pelvis=stationary>0?0:lerp(pelvis,cap(down,0,.057),1-Math.exp(-cap(dt,0,.065)*(down>pelvis?28:17)));
   group.position.y=-pelvis;
   group.updateWorldMatrix(true,false);mInv.copy(group.matrixWorld).invert();
   for(let i=0;i<2;i++){
@@ -94,7 +94,7 @@ export function makeFootPlacement(group,hips,knees,kneeSupports,feet,actorOrigin
    q2.setFromUnitVectors(p.n2,second);
    // Preserve the call-independent idle and non-walking poses and the art's
    // stable A-pose seam while inheriting the ankle's true ground orientation.
-   const mix=activity*(.73+Math.min(.27,blend*.33));
+   const mix=stationary>0?stationary:activity*(.73+Math.min(.27,blend*.33));
    hips[i].quaternion.slerp(q1,mix);knees[i].quaternion.slerp(q2,mix);
    kneeSupports[i].quaternion.copy(qPose.identity()).slerp(knees[i].quaternion,.51);
    const rise=groundSample(p.worldX+s*.065,p.worldZ+c*.065)-groundSample(p.worldX-s*.065,p.worldZ-c*.065);

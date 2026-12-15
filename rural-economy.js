@@ -1,5 +1,5 @@
 import {gradedProduct,tractorCondition,serviceTractor,cartCondition,serviceCart} from './player-skills.js?v=1';
-import {packedTools} from './tool-loadout.js?v=0.52.0';
+import {packedTools} from './tool-loadout.js?v=fox-flashlight1';
 import {LIVESTOCK as ANIMALS,LIVESTOCK_PRICES,vacantAnimal,purchaseAnimal,animalStatus,treatAnimal} from './animal-care.js?v=0.56.0';
 import {ITEMS,BAG_CAPACITY,migrateSeedStorage} from './simulation.js?v=0.57.0';
 const day=s=>(s.year-1)*120+s.season*30+s.day;
