@@ -49,3 +49,22 @@ test('ambient rhythm separates day cicadas from three night species and suppress
  const results=Array.from({length:16},()=>next(1,settings)).filter(Boolean);
  assert.deepEqual(results,['cricket','cricket']);
 });
+test('06:30 is bright and warmly tinted before easing into neutral daylight',()=>{
+ const before=ruralDayPhase(360),early=ruralDayPhase(390),late=ruralDayPhase(419),day=ruralDayPhase(510);
+ assert.ok(before.night>.45 && before.night<.6);
+ assert.ok(early.night<.024);
+ assert.equal(early.sunrise,1);
+ assert.equal(late.sunrise,1);
+ assert.equal(day.sunrise,0);
+ assert.ok(early.lamps<.37);
+ assert.equal(ruralDayPhase(1080).night,0);
+ assert.equal(ruralDayPhase(1260).night,1);
+ assert.equal(ruralDayPhase(1260).sunrise,0);
+ const fixture=()=>({sun:new T.DirectionalLight('#fff3df',3.25),ambient:new T.HemisphereLight('#f5f2e8','#667657',1.18),background:new T.Color('#a9b798')});
+ const morning=fixture(),rain=fixture(),noon=fixture(),dawn=fixture();
+ applyRuralLighting({minutes:390,...morning});applyRuralLighting({minutes:390,weather:'rain',...rain});
+ applyRuralLighting({minutes:720,...noon});applyRuralLighting({minutes:360,...dawn});
+ assert.ok(morning.sun.intensity>=noon.sun.intensity&&morning.sun.intensity>dawn.sun.intensity*1.8);
+ assert.ok(morning.background.r>morning.background.g);
+ assert.ok(morning.sun.color.g>morning.sun.color.b&&morning.sun.color.g<rain.sun.color.g);
+});

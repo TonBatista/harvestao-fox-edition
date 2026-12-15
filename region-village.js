@@ -1,4 +1,4 @@
-import {onVillagePavement} from './village-streets.js?v=0.55.0';
+import {onVillagePavement} from './village-streets.js?v=0.60.19';
 import {VILLAGE_BOUNDS,VILLAGE_BEACH,VILLAGE_MOUNTAIN} from './village-layout.js?v=0.50';
 import {buildGazebo} from './rural-village.js?v=0.58.8';
 import {addNewResidents} from './new-residents.js?v=0.50';

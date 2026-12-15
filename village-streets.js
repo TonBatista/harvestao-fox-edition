@@ -1,6 +1,6 @@
 import {weatherStone} from './ground-weathering.js?v=0.55.0';
 import * as T from './three.module.js';
-import {addStreetDetails} from './village-street-details.js?v=0.60.17';
+import {addStreetDetails} from './village-street-details.js?v=0.60.19';
 import {PLAZA,VILLAGE_BOUNDS,VILLAGE_BEACH,VILLAGE_BRIDGE,villageWalkHeight,distanceToStream} from './village-layout.js?v=0.50';
 
 const SIDEWALK=2.45,GUTTER=.18,VERGE=SIDEWALK+GUTTER;

@@ -2,7 +2,7 @@ import {SCORES,chooseScore} from './audio-score.js?v=0.47';
 const SETTINGS_KEY='harvestao-fox-edition-sound-v1';
 export function tractorEngineParameters({driving=false,speed=0,cutter=false,paused=false,hidden=false}={}){const pace=Math.min(1,Math.max(0,Number(speed)||0)/6.3),active=Boolean(driving&&!paused&&!hidden);return {gain:active?.14+pace*.075:0,frequency:35+pace*44,pulse:8+pace*8,cutoff:220+pace*370,cutterGain:active&&cutter?.045:0}}
 export function normalizeAudioSettings(value){const v=value&&typeof value==='object'&&!Array.isArray(value)?value:{};const volume=(key,fallback)=>Number.isFinite(v[key])?Math.max(0,Math.min(1,v[key])):fallback;return {master:volume('master',.70),music:volume('music',.55),ambience:volume('ambience',.65),muted:v.muted===true}}
-import {createRuralWildlifeAudio} from './rural-wildlife-audio.js?v=0617';
+import {createRuralWildlifeAudio} from './rural-wildlife-audio.js?v=0.60.19';
 import {rainAudioProfile} from './rural-rain.js?v=0.60.18';
 export function mountSoundscape({state,world,isPaused,save,notify,beforeOpen=()=>{}}){
  let stored={};try{stored=JSON.parse(localStorage.getItem(SETTINGS_KEY))||{}}catch{}state.audioSettings=normalizeAudioSettings(state.audioSettings||stored);let preferences=state.audioSettings,ctx=null,master=null,music=null,ambient=null,themeBus=null,noise=null,flute=null,timer=null,currentScore='',step=0,loop=0,nextNote=0,nextCrackle=0,lastPaused=null,failed=false,saveTimer=null,engine=null,lastBark=-10,whistleAudio=null,whistleBarkTimer=null;const voices=new Set(),beds={},wildlife=createRuralWildlifeAudio();

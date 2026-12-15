@@ -1,5 +1,5 @@
 import * as T from './three.module.js';
-import {createScenicLantern} from './rural-night-fx.js?v=0617';
+import {createScenicLantern} from './rural-night-fx.js?v=0.60.19';
 import {villageWalkHeight,distanceToStream} from './village-layout.js?v=0.50';
 import {colliderContains} from './scene-collisions.js?v=0.47';
 

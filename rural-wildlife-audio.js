@@ -1,4 +1,4 @@
-import {createRuralWildlifeClock} from './rural-day-cycle.js?v=0617';
+import {createRuralWildlifeClock} from './rural-day-cycle.js?v=0.60.19';
 export function createRuralWildlifeAudio(random=Math.random){
  const pick=createRuralWildlifeClock(random),notes=new Set();
  function pulse(ctx,bus,when,len,start,end,volume,type='sine',pan=0){

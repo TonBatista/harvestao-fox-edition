@@ -1,5 +1,5 @@
 import * as T from './three.module.js';
-import {ruralDayPhase,ease} from './rural-day-cycle.js?v=0617';
+import {ruralDayPhase,ease} from './rural-day-cycle.js?v=0.60.19';
 const TAU=Math.PI*2,rgba=new Uint8Array(32*32*4);
 for(let y=0;y<32;y++)for(let x=0;x<32;x++){
  const r=Math.hypot((x-15.5)/15.5,(y-15.5)/15.5), i=(y*32+x)*4;
@@ -19,19 +19,19 @@ export function createScenicLantern(parent,{x=0,y=0,z=0}={}){
  make(bulbGeo,bulb,1.69);g.userData.nightLamp={height:1.69,material:bulb};parent.add(g);return g;
 }
 const color=hex=>new T.Color(hex);
-const tint={gold:color('#ffb16f'),moon:color('#a293e2'),sky:color('#382e62'),nightBounce:color('#7566a1'),violet:color('#b0a0ee'),twilight:color('#bb7f83'),roomSky:color('#d4b7a6'),roomBounce:color('#9b6b52'),roomKey:color('#ffb96e')};
+const tint={gold:color('#ffb16f'),moon:color('#a293e2'),sky:color('#382e62'),nightBounce:color('#7566a1'),violet:color('#b0a0ee'),twilight:color('#bb7f83'),daybreakSky:color('#edb593'),daybreakFill:color('#ffd7ac'),roomSky:color('#d4b7a6'),roomBounce:color('#9b6b52'),roomKey:color('#ffb96e')};
 export function applyRuralLighting({minutes,weather,indoors,sun,ambient,background}){
- const p=ruralDayPhase(minutes),amber=p.amber*(weather==='rain'?.19:1);
+ const p=ruralDayPhase(minutes),clear=weather==='rain'?.19:1,amber=p.amber*clear,morning=p.sunrise*clear;
  if(indoors){
   ambient.color.lerp(tint.roomSky,.32*p.night);ambient.groundColor.lerp(tint.roomBounce,.56*p.night);
   ambient.intensity*=1-.26*p.night;sun.intensity*=1-.42*p.night;sun.color.lerp(tint.roomKey,.69*p.night);
  }else{
-  sun.intensity*=1-.90*p.night;
-  ambient.intensity*=1-.39*p.night;
-  ambient.color.lerp(tint.violet,.73*p.night);
+  sun.intensity*=(1-.90*p.night)*(1+.09*morning);
+  ambient.intensity*=(1-.39*p.night)*(1+.06*morning);
+  ambient.color.lerp(tint.daybreakFill,.25*morning).lerp(tint.violet,.73*p.night);
   ambient.groundColor.lerp(tint.nightBounce,.73*p.night);
   sun.color.lerp(tint.gold,.65*amber).lerp(tint.moon,p.night*.92);
-  background.lerp(tint.twilight,amber*.42).lerp(tint.sky,p.night*.95);
+  background.lerp(tint.twilight,Math.max(0,amber-morning)*.42).lerp(tint.daybreakSky,.48*morning).lerp(tint.sky,p.night*.95);
  }
  return p;
 }
