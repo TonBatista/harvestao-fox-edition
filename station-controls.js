@@ -1,5 +1,5 @@
-import {processProduct} from './rural-economy.js?v=0.57.0';
-import {stash} from './simulation.js?v=0.57.2';
+import {processProduct} from './rural-economy.js?v=0.60.18';
+import {stash} from './simulation.js?v=0.60.18';
 import {useChickenSilo} from './animal-care.js?v=0.58.0';
 
 export const productInput=kind=>kind==='cheese'?'milk':kind==='mayo'?'egg':null;

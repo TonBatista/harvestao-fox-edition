@@ -1,5 +1,5 @@
 // Autoridade única: só o dono executa operações e altera os recursos da fazenda.
-import {CROPS,TOOLS,useTool,pick,ship,buy,validSave} from './simulation.js';
+import {CROPS,TOOLS,useTool,pick,ship,buy,validSave} from './simulation.js?v=0.60.18';
 export const PROTOCOL='harvestao-coop-1';
 export const clone=value=>JSON.parse(JSON.stringify(value));
 export function validPosition(p){

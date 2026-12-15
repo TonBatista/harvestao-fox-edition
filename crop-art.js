@@ -1,5 +1,5 @@
 import * as T from './three.module.js';
-import {CROPS} from './simulation.js?v=0.56.0';
+import {CROPS} from './simulation.js?v=0.60.18';
 import {miniatureTexture} from './miniature-materials.js?v=0.58.8';
 
 // Every shape and material is shared: world.js can merge a whole field by material.

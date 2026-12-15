@@ -9,6 +9,7 @@ export const FARM_OBJECTS=Object.freeze([
  {id:'hammock',name:'Árvores e rede',w:6.2,d:2.4,default:{x:-13.5,z:-13,angle:0}},
  {id:'shipping',name:'Caixa de entregas',w:1.8*SHIPPING_BOX_SCALE,d:1.3*SHIPPING_BOX_SCALE,default:{x:2,z:-17.7,angle:0}},
  {id:'stable',name:'Abrigo do cavalo',w:3.6,d:3.6,optional:true,default:{x:22,z:12,angle:0}},
+ {id:'horseWater',name:'Bebedouro do cavalo',w:1.62,d:.82,optional:true,noPath:true,default:{x:22,z:15.65,angle:0}},
  {id:'well',name:'Poço',w:2.1,d:2.2,default:{x:15,z:-21,angle:0}}
 ]);
 const record=v=>v!==null&&typeof v==='object'&&!Array.isArray(v),TAU=Math.PI*2,byId=new Map(FARM_OBJECTS.map(d=>[d.id,d]));
@@ -16,8 +17,8 @@ export function ownedFarmObjects(s){return s.gathered?.['rural-economy']?.stable
 const normalize=a=>((a%TAU)+TAU)%TAU;
 export function validFarmLayout(value){return record(value)&&Object.keys(value).every(id=>byId.has(id))&&FARM_OBJECTS.every(d=>{const p=value[d.id];if(d.optional&&p===undefined)return true;return record(p)&&Object.keys(p).every(k=>['x','z','angle'].includes(k))&&Number.isFinite(p.x)&&Number.isFinite(p.z)&&Number.isFinite(p.angle)&&p.x>=MAIN_FARM_BOUNDS[0]&&p.x<=MAIN_FARM_BOUNDS[1]&&p.z>=MAIN_FARM_BOUNDS[2]&&p.z<=MAIN_FARM_BOUNDS[3]&&Math.abs(p.angle)<=TAU})}
 export function migrateFarmLayout(s){
- if(!record(s.farmLayout)){s.farmLayout={};for(const r of Object.values(s.herdRoutes||{}))if(r.property==='farm')delete r.version;}for(const d of ownedFarmObjects(s)){const p=s.farmLayout[d.id];if(!record(p)||!Number.isFinite(p.x)||!Number.isFinite(p.z)||!Number.isFinite(p.angle)||Math.abs(p.x)>40||Math.abs(p.z)>40)s.farmLayout[d.id]=d.id==='stable'?{x:23.5,z:22.5,angle:0}:{...d.default};else if(p.angle<0||p.angle>=TAU)p.angle=normalize(p.angle)}
- for(const id of Object.keys(s.farmLayout))if(!byId.has(id))delete s.farmLayout[id];return s.farmLayout;
+ if(!record(s.farmLayout)){s.farmLayout={};for(const r of Object.values(s.herdRoutes||{}))if(r.property==='farm')delete r.version;}for(const d of ownedFarmObjects(s)){const p=s.farmLayout[d.id];if(!record(p)||!Number.isFinite(p.x)||!Number.isFinite(p.z)||!Number.isFinite(p.angle)||Math.abs(p.x)>40||Math.abs(p.z)>40)s.farmLayout[d.id]=d.id==='stable'?{x:23.5,z:22.5,angle:0}:d.id==='horseWater'?initialHorseWaterPose(s):{...d.default};else if(p.angle<0||p.angle>=TAU)p.angle=normalize(p.angle)}
+ for(const id of Object.keys(s.farmLayout))if(!byId.has(id)||(id==='horseWater'&&!s.gathered?.['rural-economy']?.stable))delete s.farmLayout[id];return s.farmLayout;
 }
 export function farmObject(s,id){return migrateFarmLayout(s)[id]||null}
 export function farmPoint(s,id,dx=0,dz=0){const p=farmObject(s,id);if(!p)return {x:0,z:0};const c=Math.cos(p.angle),n=Math.sin(p.angle);return{x:p.x+c*dx+n*dz,z:p.z-n*dx+c*dz}}
@@ -36,10 +37,37 @@ function routeToLane(start,footprints){
 }
 export function farmPaths(s){
  const map=migrateFarmLayout(s),stamp=JSON.stringify(map),cached=pathsCache.get(s);if(cached?.stamp===stamp)return cached.value;
- const footprints=farmFootprints(s),value=fixedPaths.map(p=>({...p,angle:0}));for(const d of ownedFarmObjects(s)){const p=farmPoint(s,d.id,d.id==='coop'?-1.35:0,d.d/2+.85);value.push(...routeToLane(p,footprints))}pathsCache.set(s,{stamp,value});return value;
+ const footprints=farmFootprints(s),value=fixedPaths.map(p=>({...p,angle:0}));for(const d of ownedFarmObjects(s).filter(d=>!d.noPath)){const p=farmPoint(s,d.id,d.id==='coop'?-1.35:0,d.d/2+.85);value.push(...routeToLane(p,footprints))}pathsCache.set(s,{stamp,value});return value;
 }
 function corners(c,padding=0){const result=[],cs=Math.cos(c.angle||0),sn=Math.sin(c.angle||0);for(const dx of[-c.w/2-padding,c.w/2+padding])for(const dz of[-c.d/2-padding,c.d/2+padding])result.push({x:c.x+cs*dx+sn*dz,z:c.z-sn*dx+cs*dz});return result}
 export function overlaps(a,b,padding=.3){const ca=corners(a,padding),cb=corners(b),axes=[a.angle||0,(a.angle||0)+Math.PI/2,b.angle||0,(b.angle||0)+Math.PI/2];return axes.every(angle=>{const cs=Math.cos(angle),sn=Math.sin(angle),pa=ca.map(p=>p.x*cs+p.z*sn),pb=cb.map(p=>p.x*cs+p.z*sn);return Math.max(...pa)>Math.min(...pb)&&Math.max(...pb)>Math.min(...pa)})}
+// Existing owners get a standalone piece at the first open spot beside their own stable.
+function initialHorseWaterPose(s){
+ const stable=s.farmLayout.stable,d=byId.get('horseWater'),b=MAIN_FARM_BOUNDS;
+ const plots=s.homePlots||s.plots||[],old=plots.length===144;
+ const buildings=FARM_OBJECTS.filter(o=>o.id!==d.id).map(o=>({...o.default,...s.farmLayout[o.id],w:o.w,d:o.d}));
+ const stumps=Object.values(s.farmStumps||{}), p=s.tractor;
+ const blockedPoints=[...stumps,...(p&&(!p.area||p.area==='farm')?[p,...(p.trailer?[{x:p.trailerX,z:p.trailerZ}]:[])]:[])];
+ const clear=c=>corners(c,.4).every(q=>q.x>=b[0]&&q.x<=b[1]&&q.z>=b[2]&&q.z<=b[3])&&
+  !buildings.some(o=>overlaps(c,o,.55))&&!fixedPaths.some(o=>overlaps(c,o,.02))&&
+  !FARM_EDGE_TREES.some(t=>onRect(c,t.x,t.z,.5))&&
+  !plots.some(t=>t&&(t.crop||t.tilled||t.obstacle)&&onRect(c,(old?-6:-19.75)+t.x*1.25,(old?-3:-23)+t.z*1.25,.7))&&
+  !blockedPoints.some(t=>t&&Number.isFinite(t.x)&&Number.isFinite(t.z)&&onRect(c,t.x,t.z,.8))&&
+  !buildings.slice(0,4).some((o,i)=>[2.8,3.5,4.2].some(z=>{
+   const x=i===3?-1.35:0,a=o.angle||0;
+   return onRect(c,o.x+Math.cos(a)*x+Math.sin(a)*z,o.z-Math.sin(a)*x+Math.cos(a)*z,.7);
+  }));
+ const find=(x,z,angle)=>{if(!clear({x,z,angle,w:d.w,d:d.d}))return null;return {x,z,angle}};
+ const cs=Math.cos(stable.angle),sn=Math.sin(stable.angle);
+ for(const r of [3.65,4.35,5.1,6.2,7.15]){
+  for(const [dx,dz] of [[r,0],[-r,0],[0,-r],[0,r],[r,r],[-r,r],[r,-r],[-r,-r]]){
+   const pose=find(stable.x+cs*dx+sn*dz,stable.z-sn*dx+cs*dz,stable.angle);if(pose)return pose;
+  }
+ }
+ // A very full farm may need a spot elsewhere rather than covering a crop or passage.
+ for(let z=b[2]+1.5;z<b[3]-1;z++)for(let x=b[0]+1.5;x<b[1]-1;x++){const pose=find(x,z,0);if(pose)return pose}
+ return {...d.default};
+}
 export function validateFarmLayout(s,map){
  if(!validFarmLayout(map)||ownedFarmObjects(s).some(d=>!map[d.id]))return {ok:false,message:'Escolha uma posição e rotação válidas.'};const preview={...s,farmLayout:map},footprints=farmFootprints(preview),b=MAIN_FARM_BOUNDS;
  for(let i=0;i<footprints.length;i++){const c=footprints[i],name=byId.get(c.farmObject).name;if(corners(c,.4).some(p=>p.x<b[0]||p.x>b[1]||p.z<b[2]||p.z>b[3]))return {ok:false,message:name+' precisa ficar dentro da cerca da fazenda.'};for(let j=i+1;j<footprints.length;j++)if(overlaps(c,footprints[j],.55))return {ok:false,message:'Deixe espaço entre '+name.toLowerCase()+' e '+byId.get(footprints[j].farmObject).name.toLowerCase()+'.'};if(fixedPaths.some(p=>overlaps(c,p,.02)))return {ok:false,message:name+' está sobre um caminho principal. Mova um pouco para o lado.'};

@@ -2,8 +2,8 @@ import {buildCoopHen,COOP_HEN_SIZE} from './coop-hen-study.js?v=0.58.5';
 import {dressCoop,coopNest,coopPot,coopCorn,finishCoopChest} from './coop-look.js?v=0.58.8';
 import {createInteriorRoom,group} from './rural-room.js?v=0.58.8';
 import {LIVESTOCK as ANIMALS,animalStatus,migrateAnimalCare} from './animal-care.js?v=0.56.0';
-import {migrateTransport,indoorStall,transportRoster} from './transport-rules.js?v=0.56.0';
-import {availableEggs} from './simulation.js?v=0.56.0';
+import {migrateTransport,indoorStall,transportRoster} from './transport-rules.js?v=0.60.18';
+import {availableEggs} from './simulation.js?v=0.60.18';
 export function buildCoop(state){
  migrateAnimalCare(state);migrateTransport(state);
  const k=createInteriorRoom({id:'coop',label:'Galinheiro',w:10,d:9,wall:'#a7754c',floor:'#c4a572',windows:false,floorKind:'earth',wallKind:'wood',returnTo:'farm',returnSpawn:[-12.85,24.3]}),F=k.fixed;

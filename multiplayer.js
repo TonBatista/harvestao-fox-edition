@@ -1,8 +1,8 @@
-import {fieldForProperty} from './cultivation-layout.js?v=0.56.0';
+import {fieldForProperty} from './cultivation-layout.js?v=0.60.18';
 import {createMultiplayerConnection,BUILD} from './multiplayer-connection.js?v=0.57.0';
 import {mountMultiplayerMenu} from './multiplayer-menu.js?v=0.47';
-import {sharedSnapshot,applyShared,diffShared,applyTransaction,capturePersonal,applyPersonal,resetVisitorPersonal} from './cooperative-state.js?v=0.57.0';
-import {FIELD,TILE} from './simulation.js?v=0.57.0';
+import {sharedSnapshot,applyShared,diffShared,applyTransaction,capturePersonal,applyPersonal,resetVisitorPersonal} from './cooperative-state.js?v=0.60.18';
+import {FIELD,TILE} from './simulation.js?v=0.60.18';
 import {validRemotePose} from './remote-farmer.js?v=0.58.8';
 const copy=value=>JSON.parse(JSON.stringify(value)),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const dayKey=s=>[s.year,s.season,s.day].join(':');

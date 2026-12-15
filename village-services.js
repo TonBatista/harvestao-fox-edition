@@ -7,8 +7,8 @@ import {artisanMaterial} from './art-direction.js?v=0.58.8';
 import {createKit} from './region-kit.js?v=0.58.8';
 import {createInteriorRoom,table,chair,shelf,rug,vase,npc,group} from './rural-room.js?v=0.58.8';
 import {addResident} from './new-residents.js?v=0.50';
-import {horseModel} from './horse-cart.js?v=0.58.8';
-import {economyState} from './rural-economy.js?v=0.56.0';
+import {horseModel} from './horse-cart.js?v=0.60.18';
+import {economyState} from './rural-economy.js?v=0.60.18';
 function salePen(k,shop){
  const x=shop.x-8.1,z=shop.z+.4,ground=-1.2,w=6.9,d=5.1;
  k.floor('#a3ad75',w,d,x,z,ground+.025,'moss');

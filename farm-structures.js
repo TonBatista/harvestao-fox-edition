@@ -3,7 +3,7 @@ import {makeFieldWell} from './farm-masonry-art.js?v=0.58.8';
 import * as T from './three.module.js';
 import {finishFarmStructurePaint,addFarmFoundationPatches} from './farm-paintwork.js?v=0.58.7';
 import {cottage,artisanMaterial,treeCrown} from './art-direction.js?v=0.58.8';
-import {farmObject,farmPoint,farmFootprints,migrateFarmLayout,SHIPPING_BOX_SCALE} from './farm-customization.js?v=0.60.10';
+import {farmObject,farmPoint,farmFootprints,migrateFarmLayout,SHIPPING_BOX_SCALE} from './farm-customization.js?v=0.60.18';
 const g={box:new T.BoxGeometry(1,1,1),ball:new T.SphereGeometry(1,12,8),cyl:new T.CylinderGeometry(1,1,1,12)},mats=new Map();
 function mat(c,kind='wood'){const key=c+kind;if(!mats.has(key))mats.set(key,artisanMaterial(c,kind));return mats.get(key)}
 function part(p,geo,c,x,y,z,sx,sy,sz,kind){const o=new T.Mesh(geo,mat(c,kind));o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;o.receiveShadow=true;p.add(o);return o}
@@ -41,6 +41,25 @@ export function createFarmStructures(state,bake){
   for(const side of [-1,1]){const roof=box(p,'#718d82',side*.85,2.47,0,1.90,.14,3.65,'roof');roof.rotation.z=-side*.31;}
   box(p,'#664b30',0,2.22,1.46,3.3,.20,.17);
   box(p,'#a58b61',-1.10,.34,-.90,.49,.48,.76);ball(p,'#d1b26d',-1.1,.59,-.9,.23,.13,.33,'earth');
+ });
+ add('horseWater',p=>{
+  // Low timber trough: leave the rim open so the blue water reads from the game camera.
+  for(const x of [-.61,.61])for(const z of [-.26,.26])box(p,'#795640',x,.14,z,.16,.28,.15);
+  box(p,'#966743',0,.26,0,1.54,.13,.73);
+  box(p,'#4d5550',0,.345,0,1.40,.04,.61,'plain');
+  box(p,'#638d90',0,.376,0,1.32,.025,.53,'plain');
+  for(const z of [-.326,.326]){
+   box(p,'#a57950',0,.405,z,1.58,.29,.105);
+   box(p,'#c1996b',0,.56,z,1.61,.07,.13);
+   for(const x of [-.60,.60])box(p,'#6e7872',x,.405,z+Math.sign(z)*.055,.055,.24,.027,'plain');
+  }
+  for(const x of [-.752,.752]){
+   box(p,'#a77c50',x,.409,0,.107,.31,.67);
+   box(p,'#b78a5f',x,.56,0,.128,.07,.68);
+  }
+  const arc=new T.Mesh(new T.RingGeometry(.105,.121,30,1,.35,2.7),mat('#b0cfc9','plain'));
+  arc.rotation.x=-Math.PI/2;arc.scale.set(1.5,.58,1);arc.position.set(-.22,.391,.055);arc.castShadow=false;p.add(arc);
+  const reflection=box(p,'#90b2b2',.46,.392,-.14,.24,.002,.025,'plain');reflection.castShadow=false;
  });
  add('hammock',p=>p.add(hammock()));
  function refresh(){for(const[id,art]of objects){const pose=farmObject(state,id);art.visible=!!pose;if(!pose)continue;art.position.set(pose.x,0,pose.z);art.rotation.y=pose.angle;art.updateMatrix();art.updateMatrixWorld(true)}const footprints=farmFootprints(state);

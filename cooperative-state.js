@@ -1,8 +1,8 @@
 import {STARTER_TOOLS,packedTools,validPackedTools} from './tool-loadout.js?v=fox-flashlight1';
-import {migrateFarmLayout,validFarmLayout,validateFarmLayout} from './farm-customization.js?v=0.60.10';
-import {MAIN_FIELD,LEGACY_FIELD,MAIN_PLOT_COUNT,LEGACY_PLOT_COUNT,migrateCultivation} from './cultivation-layout.js?v=0.56.0';
+import {migrateFarmLayout,validFarmLayout,validateFarmLayout} from './farm-customization.js?v=0.60.18';
+import {MAIN_FIELD,LEGACY_FIELD,MAIN_PLOT_COUNT,LEGACY_PLOT_COUNT,migrateCultivation} from './cultivation-layout.js?v=0.60.18';
 import {migrateFarmStumps,validFarmStumps} from './farm-stumps.js?v=0.49';
-import {CROPS,ITEMS,TOOLS,validSave} from './simulation.js?v=0.57.0';
+import {CROPS,ITEMS,TOOLS,validSave} from './simulation.js?v=0.60.18';
 import {LIVESTOCK as ANIMALS} from './animal-care.js?v=0.56.0';
 
 // Network data has its own schema. Visual release numbers never participate in
