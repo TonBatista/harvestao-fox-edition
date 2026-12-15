@@ -7,7 +7,7 @@ const picker=(id,label)=>'<div class="fox-picker"><label for="'+id+'">'+label+'<
 export function mountProfileMenu({state,beforeOpen=()=>{},onApply=()=>{}}){
  const dialog=document.createElement('dialog');dialog.id='profileMenu';dialog.setAttribute('aria-labelledby','profileTitle');document.body.append(dialog);
  dialog.innerHTML=`<form class="profile-form fox-atelier-form">
- <div class="profile-heading"><div><span class="profile-eyebrow">HARVESTÃO · FOX EDITION</span><h2 id="profileTitle">Seu estilo no campo</h2><p>Combine a roupa e o chapéu do seu jeito.</p></div><button type="button" class="profile-close" aria-label="Fechar">×</button></div>
+ <div class="profile-heading"><div><span class="profile-eyebrow">HARVESTÃO · FOX EDITION</span><h2 id="profileTitle">Seu estilo no campo</h2><p>Escolha o nome da fazenda e personalize seu companheiro.</p></div><button type="button" class="profile-close" aria-label="Fechar">×</button></div>
  <div class="fox-atelier-layout"><figure class="fox-preview"><div class="fox-preview-crop"><img alt="Referência do traje nas cores originais"></div><figcaption>Referência do traje</figcaption></figure>
  <div class="fox-atelier-controls"><fieldset class="fox-character"><legend>Personagem</legend><div><label><input type="radio" name="fox-character" value="male"><span>Fazendeiro</span></label><label><input type="radio" name="fox-character" value="female"><span>Fazendeira</span></label></div></fieldset><label class="fox-braids" hidden><input type="checkbox" id="fox-braids"><span>Usar tranças</span></label>
  ${picker('fox-hat','Chapéu')}${picker('fox-outfit','Roupa')}
@@ -22,7 +22,6 @@ export function mountProfileMenu({state,beforeOpen=()=>{},onApply=()=>{}}){
  for(const [id,name] of HATS)hat.add(new Option(name,id));
  for(const [id,name] of NEW_OUTFITS)outfit.add(new Option(name,id));
  for(const c of DOG_COATS)names[3].add(new Option(c.label,c.value));
- const menuButton=document.createElement('button');menuButton.type='button';menuButton.className='secondary';menuButton.id='profileButton';menuButton.textContent='Meu perfil e avatar';document.getElementById('helpButton')?.after(menuButton);
  function preview(){
   const image=get('.fox-preview img'),f=new URL('./farmer-ton/atelier-previews/'+LOOKS[outfit.value]+'.jpg',import.meta.url).href;
   if(f!==image.src)image.src=f;
@@ -48,8 +47,8 @@ export function mountProfileMenu({state,beforeOpen=()=>{},onApply=()=>{}}){
  function changed(){preview();if(!initial)save(true);}
  function open(isInitial=false,source='profile'){
   initial=Boolean(isInitial);context=source;document.querySelector('#menu')?.close();beforeOpen();refresh();
-  get('#profileTitle').textContent=initial?'Monte seu personagem':context==='shop'?'Ateliê da Rosa':context==='wardrobe'?'Guarda-roupa':'Meu perfil e avatar';
-  details.hidden=!initial&&context!=='profile';details.open=initial;closer.hidden=initial;
+  get('#profileTitle').textContent=initial?'Monte seu personagem':context==='shop'?'Ateliê da Rosa':context==='wardrobe'?'Guarda-roupa':'Dados da fazenda';
+  dialog.classList.toggle('character-details-only',context==='details');details.hidden=false;details.open=true;closer.hidden=initial;
   submit.textContent=initial?'Entrar na fazenda':'Pronto';
   if(!dialog.open)dialog.showModal();
  }
@@ -60,5 +59,5 @@ export function mountProfileMenu({state,beforeOpen=()=>{},onApply=()=>{}}){
  form.onsubmit=e=>{e.preventDefault();if(save(false))dialog.close();};
  closer.onclick=()=>dialog.close();
  dialog.addEventListener('cancel',e=>{if(initial)e.preventDefault();});
- menuButton.onclick=()=>open();refresh();return {open,refresh};
+ refresh();return {open,refresh};
 }

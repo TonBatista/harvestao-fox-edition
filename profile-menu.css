@@ -43,3 +43,6 @@
 #profileMenu .fox-braids{display:flex;align-items:center;gap:6px;color:#4e5b38;font:700 13px/1.25 system-ui;cursor:pointer}
 #profileMenu .fox-braids[hidden]{display:none}
 #profileMenu .fox-braids input{accent-color:#667b46;width:16px;height:16px;margin:0}
+
+#profileMenu.character-details-only .fox-preview,#profileMenu.character-details-only .fox-character,#profileMenu.character-details-only .fox-braids,#profileMenu.character-details-only .fox-colors,#profileMenu.character-details-only label:has(#fox-hat),#profileMenu.character-details-only label:has(#fox-outfit),#profileMenu.character-details-only .fox-atelier-controls:has(.fox-details)>:not(.fox-details,.profile-error,.profile-submit){display:none}
+#profileMenu.character-details-only .fox-atelier-layout{display:block}

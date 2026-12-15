@@ -1,9 +1,9 @@
 import {SHIPPING_BOX_SCALE} from './farm-customization.js?v=0.60.18';
 import {lotPose,lotPoint} from './lot-layout.js?v=0.60.18';
-import {addNewResidents} from './new-residents.js?v=0.50';
+import {addNewResidents} from './new-residents.js?v=0.60.22';
 import {addInteriorEntrances} from './interior-catalog.js?v=0.50';
 import * as T from './three.module.js';
-import {createKit} from './region-kit.js?v=0.58.8';
+import {createKit} from './region-kit.js?v=0.60.22';
 import {LOTS,BUILDINGS,DEBRIS,migrateHomesteads,lotState} from './homestead-rules.js?v=0.60.18';
 import {farmGround,farmMeadow,countryTrack,homesteadLandscape,lakeLotLandscape,lakeShorePlants} from './farm-landscape.js?v=0.60.18';
 const TAU=Math.PI*2;

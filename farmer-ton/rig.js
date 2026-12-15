@@ -1,3 +1,4 @@
+import {createPlayerPilot} from '../revisao/player-pilot.js';
 import {poseSaddleLeg} from './rider-saddle-pose.js?v=1';
 import * as T from '../three.module.js';
 import {installAtelier} from './atelier.js?v=0610-sono1';
@@ -46,10 +47,11 @@ export function installTonFarmer(legacy,_data,initialProfile={},onVisualChange=(
  const skeleton=new T.Skeleton([root,h,...arms,legs[0],knees[0],feet[0],legs[1],knees[1],feet[1],...elbows,...kneeSupports,...elbowSupports,...shoulderSupports,...hands,...fingers,...thumbs,...hairBones]);
  group.updateWorldMatrix(true,true);
  const atelier=installAtelier(group,skeleton,onVisualChange);
+ const pilot=createPlayerPilot({body:legacy.body,legacyRig:group,skeleton,onVisualChange});
  function setAppearance(profile={}){
    const look={...profile,...normalizeWardrobe(profile)};
    legacy.farmer.userData.avatar=look;
-   return atelier.set(look,true);
+   return pilot.set(profile.modularAvatar).then(active=>active||atelier.set(look,true));
  }
  const grip=new T.Vector3(),anim=createAvatarMotion(),plant=makeFootPlacement(group,legs,knees,kneeSupports,feet);
  const reachGoal=new T.Vector3(),reachAxis=new T.Vector3(),reachBend=new T.Vector3(),reachKnee=new T.Vector3(),reachUpper=new T.Vector3(),reachLower=new T.Vector3();
@@ -120,7 +122,8 @@ export function installTonFarmer(legacy,_data,initialProfile={},onVisualChange=(
   }
   plant.update(pose);
    if(harvest)applyHarvestReach(harvest);
-   atelier.sync(secondary,pose.closedEyes);
+   if(group.visible)atelier.sync(secondary,pose.closedEyes);
+   pilot.sync(secondary,seated||reins,carrying);
   if(tool?.visible&&tool.parent){
    hands[1].updateWorldMatrix(true,false);
    grip.setFromMatrixPosition(hands[1].matrixWorld);

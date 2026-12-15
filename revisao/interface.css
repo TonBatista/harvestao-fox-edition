@@ -1,0 +1,5 @@
+#pilot-editor{width:min(98vw,1320px);max-width:none;height:98dvh;max-height:98dvh;box-sizing:border-box;padding:0;background:#dccda8;border:2px solid #766244;color:#344933}
+#pilot-editor[open]{display:flex;flex-direction:column}
+#pilot-editor .characters-heading{display:flex;justify-content:space-between;align-items:center;padding:4px 10px;gap:4px;font:700 .83rem system-ui;background:#344c35;color:#eddfb5}
+#pilot-editor .characters-heading button{min-height:42px;padding:5px 10px;background:#ebdaab;color:#314532;border:1px solid #c5b285;border-radius:6px}
+#pilot-frame{width:100%;flex:1;min-height:0;border:0;display:block}
