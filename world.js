@@ -59,7 +59,7 @@ import {createTractor} from './tractor-art.js?v=0.58.6';
 import {LIVESTOCK as ANIMALS,animalStatus} from './animal-care.js?v=0.56.0';
 import {createTransportDisplay} from './transport-art.js?v=0.60.18';
 import {heldArtId,productInput,stationDistance} from './station-controls.js?v=0.60.18';
-import {createRegionManager,isIndoorArea} from './region-manager.js?v=0.60.20';
+import {createRegionManager,isIndoorArea} from './region-manager.js?v=0.60.21';
 import {terrainTexture} from './terrain-materials.js?v=0.47';
 import {loadMiniatureMaterials,miniatureTexture,contactTexture,soilEdgeTexture} from './miniature-materials.js?v=0.58.8';
 import {miniatureLens} from './coop-lens.js?v=0.58.3';
@@ -261,7 +261,7 @@ const waterHandleGeometry=new T.TorusGeometry(.15,.025,5,14);const equipment=new
  }if(id==='camera'){box(equipment,'#6d7b69',0,-.38,.13,.36,.23,.19);box(equipment,'#414b42',0,-.39,.245,.30,.15,.06);const lens=cyl(equipment,'#33413f',0,-.39,.30,.10,.10);lens.rotation.x=Math.PI/2;const glass=cyl(equipment,'#9fb8af',0,-.39,.357,.071,.012);glass.rotation.x=Math.PI/2;box(equipment,'#c5c0a7',.10,-.245,.13,.075,.035,.07);box(equipment,'#c9c1a2',-.11,-.29,.235,.065,.045,.018);return}if(id==='water'){cyl(equipment,'#6f9293',0,-.43,.15,.17,.29);const handle=new T.Mesh(waterHandleGeometry,mat('#9fb2a5'));handle.position.set(0,-.25,.15);equipment.add(handle);let spout=cyl(equipment,'#a3b7ab',0,-.4,.4,.035,.3);spout.rotation.x=1.1;ball(equipment,'#b8c5ae',0,-.33,.54,.09,.035,.07)}else{let h=cyl(equipment,'#a6824b',0,-.34,.3,.035,.85);h.rotation.x=Math.PI/2;if(id==='snowShovel'){const scoop=box(equipment,'#9cb4b4',0,-.34,.76,.53,.10,.37);scoop.rotation.x=-.25;box(equipment,'#c3c9b7',0,-.32,.94,.54,.13,.035)}if(id==='hoe')box(equipment,'#879390',0,-.35,.7,.27,.2,.055);if(id==='axe')box(equipment,'#8c9992',.03,-.34,.65,.31,.07,.24);if(id==='hammer')box(equipment,'#7c8782',0,-.34,.65,.4,.2,.22);if(id==='sickle'){let blade=box(equipment,'#bcc6ab',.1,-.34,.65,.37,.035,.08);blade.rotation.y=.5}}}toolModel(state.tool);
 const playerShadow=new T.Mesh(shadowGeometry,new T.MeshBasicMaterial({map:contactTexture(),transparent:true,opacity:.30,depthWrite:false}));playerShadow.scale.set(.67,.67,.67);playerShadow.renderOrder=1;scene.add(playerShadow);
 await avatarReady;
-const carried=new T.Group();carried.name="held-item-model";body.add(carried);let lastHeld=null,lastHay=null;function heldModel(){renderDirty=true;renderer.shadowMap.needsUpdate=true;carried.clear();if(state.held){const artId=heldArtId(state.held);if(artId==='chickenFeed'){box(carried,'#c8b789',0,0,0,.32,.34,.21);box(carried,'#e3d3a7',0,.02,.114,.22,.22,.016);ball(carried,'#bd9552',0,.02,.132,.06,.07,.016)}else if(state.held==='egg'){ball(carried,'#efe5c8',0,0,0,.16,.22,.16);ball(carried,'#f9f0d8',-.045,.075,.10,.06,.10,.045)}else if(artId==='milk'||artId==='mayo'){
+const carried=new T.Group();carried.name="held-item-model";body.add(carried);let lastHeld=null,lastHay=null;function heldModel(){renderDirty=true;renderer.shadowMap.needsUpdate=true;carried.clear();if(state.held){const artId=heldArtId(state.held);if(artId==='chickenFeed'){box(carried,'#c8b789',0,0,0,.32,.34,.21);box(carried,'#e3d3a7',0,.02,.114,.22,.22,.016);ball(carried,'#bd9552',0,.02,.132,.06,.07,.016)}else if(state.held==='egg'){ball(carried,'#efe5c8',0,0,0,.16,.22,.16)}else if(artId==='milk'||artId==='mayo'){
   const milk=state.held==='milk',color=milk?'#f0e9d5':'#e8d6a0';
   cyl(carried,color,0,-.020,0,.139,.31);
   ball(carried,color,0,.113,0,.135,.08,.135);
