@@ -31,7 +31,7 @@ import {mountPhotographyUI} from './photo-ui.js?v=0.60.18';
 import {migrateBirding} from './birding.js?v=0.55.0';
 import {mountJoystick} from './controls.js?v=0.47';
 import {mountZoomControls} from './camera-controls.js?v=0.47';
-import {createWorld} from './world.js?v=0.60.19';
+import {createWorld} from './world.js?v=0.60.20';
 import {award, xpForLevel, playerLevel, skillState, canStats, CANS, stoneCount, forgeCan, forgeAxe, axeGrade, AXES, LARGE_STUMP_PRACTICE, RECIPES, canCook, cookRecipe, discardKitchenItem, maxEnergy, practiceCount, hoeChargeReady, strikeResource, WEAR_TOOLS, toolCondition, toolPrice, toolBlocked, restoreTool, wearTool, moveVehicleWear, vehicleBreakdownNotice, requestVehicleTow, tractorCondition, cartCondition} from './player-skills.js?v=5';
 import {FOX_SAVE_KEY as KEY,initialFoxSave} from './fox-save-transfer.js?v=1';
 const $=id=>document.getElementById(id);let state=freshState(),storageOK=true,hasProgress=false,copiedOriginal=false;
@@ -59,7 +59,12 @@ const portalTrigger=createPortalTrigger();
 let interiorEditor=null;let toastTimer,joy={x:0,y:0},keys=new Set(),clock=0,saveClock=0,context='';const paused=()=>!!interiorEditor?.active||travelling||sleeping||!!cooperative?.blocked||document.querySelector('dialog[open]')!==null;
 mountZoomControls($('farm'),world,paused);
 function notify(message){$('toast').textContent=message;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),3400)}
-function savedState(){return {...state,player:world?.safePlayer||state.player}}
+function savedState(){
+ const player=world?.safePlayer||state.player,landing=world?.safeHorseJump;
+ if(!landing)return {...state,player};
+ const key='rural-economy',economy=state.gathered[key];
+ return {...state,player,gathered:{...state.gathered,[key]:{...economy,horse:{...economy.horse,...landing}}}};
+}
 function save(){if(cooperative?.save())return;writeLocal()}
 function writeLocal(){try{localStorage.setItem(KEY,JSON.stringify(savedState()));storageOK=true}catch{storageOK=false}$('saveStatus').textContent=storageOK?'Progresso salvo neste navegador.':'Salvamento indisponível. Use Baixar progresso para guardar sua fazenda.'}
 function farmLabel(){return state.profile?.farmName||'Sua fazenda'}
@@ -182,7 +187,7 @@ function refreshCooperative({restore=false,full=false,rebuildArea=false}={}){
 cooperative=mountCooperative({state,world,notify,writeLocal,refresh:refreshCooperative,beforeOpen(){endX(true);resetJoy();keys.clear();world.stop()},onProfile(){profileReturn='room';profileMenu.open(false)}});
 document.getElementById('profileMenu').addEventListener('close',()=>{const destination=profileReturn;profileReturn='';if(destination==='room')cooperative.open();else if(destination==='title')titleScreen.open()});
 cooperative.menu.element.addEventListener('close',()=>{const reason=cooperative.menu.element.dataset.closeReason;if(roomsFromTitle&&reason==='back'){roomsFromTitle=false;titleScreen.open()}else if(reason==='play')roomsFromTitle=false});
-titleScreen=mountTitleScreen({build:'0.60.19',hasProgress,beforeOpen(){endX(true);resetJoy();keys.clear();world.stop()},onPlay(){if(cooperative.blocked){roomsFromTitle=true;titleScreen.close();cooperative.open();return}titleScreen.close()},onNew(){if(cooperative.role!=='solo'){notify('Encerre a sala antes de iniciar outra fazenda.');return}newFromTitle=true;titleScreen.close();open('newDialog')},onProfile(){profileReturn='title';titleScreen.close();profileMenu.open(false)},onMultiplayer(){roomsFromTitle=true;titleScreen.close();cooperative.open()},onHelp(){helpFromTitle=true;titleScreen.close();open('welcome')}});
+titleScreen=mountTitleScreen({build:'0.60.20',hasProgress,beforeOpen(){endX(true);resetJoy();keys.clear();world.stop()},onPlay(){if(cooperative.blocked){roomsFromTitle=true;titleScreen.close();cooperative.open();return}titleScreen.close()},onNew(){if(cooperative.role!=='solo'){notify('Encerre a sala antes de iniciar outra fazenda.');return}newFromTitle=true;titleScreen.close();open('newDialog')},onProfile(){profileReturn='title';titleScreen.close();profileMenu.open(false)},onMultiplayer(){roomsFromTitle=true;titleScreen.close();cooperative.open()},onHelp(){helpFromTitle=true;titleScreen.close();open('welcome')}});
 $('newDialog').addEventListener('close',()=>{if(newFromTitle){newFromTitle=false;titleScreen.open()}});
 $('welcome').addEventListener('close',()=>{if(helpFromTitle){helpFromTitle=false;titleScreen.open()}});
 const sleepTransition=mountSleepTransition({world,state,advance(){rest();clock=0},save,hud,audio:soundscape,beforeOpen(){endX(true);resetJoy();keys.clear();world.stop();sleeping=true}});
