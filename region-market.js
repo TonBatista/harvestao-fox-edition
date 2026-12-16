@@ -1,4 +1,4 @@
-import {addResident} from './new-residents.js?v=0.60.24';
+import {addResident} from './new-residents.js?v=0.60.25';
 import * as T from './three.module.js';
 import {createKit} from './region-kit.js?v=0.60.22';
 import {CROPS,SEASONS} from './simulation.js?v=0.60.18';

@@ -1,4 +1,4 @@
-// Fox • Vila Santa Cruz
+// Fox • Vila Santa Cruz · revisão de movimento
 export const presets={
  "cidinha": {
   "name": "Vó Cidinha",
@@ -19,7 +19,8 @@ export const presets={
    "Brow": "#654344",
    "Jacket": "#202c50",
    "Pants": "#4b4658"
-  }
+  },
+  "feet": "bota"
  },
  "tome": {
   "name": "Tomé",
@@ -41,7 +42,8 @@ export const presets={
    "Brow": "#624038",
    "Jacket": "#bb7534",
    "Pants": "#514034"
-  }
+  },
+  "feet": "bota"
  },
  "dandara": {
   "name": "Dandara",
@@ -63,7 +65,8 @@ export const presets={
    "Pants": "#345996",
    "BeltA": "#efb520",
    "BeltB": "#ffcf46"
-  }
+  },
+  "feet": "roda"
  },
  "emerson": {
   "name": "Mestre Emerson",
@@ -84,11 +87,11 @@ export const presets={
   "scale": 1.07,
   "colors": {
    "Skin": "#d89268",
-   "Groom": "#352a28",
-   "Tip": "#403230",
+   "Groom": "#251f22",
+   "Tip": "#302629",
    "Root": "#231c1a",
    "Brow": "#231c1a",
-   "Stubble": "#875743",
+   "Stubble": "#86624f",
    "Jacket": "#ffffff",
    "Pants": "#30549b",
    "Cloth": "#faf1dd",
@@ -99,8 +102,10 @@ export const presets={
    "Ribbon": "#ae5446",
    "Band": "#844035",
    "BeltA": "#faf1dd",
-   "BeltB": "#ddd8c4"
-  }
+   "BeltB": "#ddd8c4",
+   "Salt": "#746769"
+  },
+  "feet": "roda"
  },
  "bianca": {
   "name": "Bianca",
@@ -119,8 +124,8 @@ export const presets={
   "scale": 0.974,
   "colors": {
    "Skin": "#ffcaa7",
-   "Groom": "#e6be72",
-   "Tip": "#ffe489",
+   "Groom": "#d99942",
+   "Tip": "#f7bd59",
    "Root": "#987d4b",
    "Brow": "#805742",
    "Stubble": "#ffd37f",
@@ -135,7 +140,8 @@ export const presets={
    "Band": "#844035",
    "BeltA": "#238043",
    "BeltB": "#eeaf1c"
-  }
+  },
+  "feet": "roda"
  },
  "monica": {
   "name": "Mônica",
@@ -154,8 +160,8 @@ export const presets={
   "scale": 1,
   "colors": {
    "Skin": "#e8a979",
-   "Groom": "#6d3322",
-   "Tip": "#833d29",
+   "Groom": "#612d21",
+   "Tip": "#813f27",
    "Root": "#482216",
    "Brow": "#482216",
    "Stubble": "#793926",
@@ -170,7 +176,8 @@ export const presets={
    "Band": "#844035",
    "BeltA": "#238043",
    "BeltB": "#eeaf1c"
-  }
+  },
+  "feet": "roda"
  },
  "nico": {
   "name": "Thomas",
@@ -189,8 +196,8 @@ export const presets={
   "scale": 0.72,
   "colors": {
    "Skin": "#efb99a",
-   "Groom": "#593326",
-   "Tip": "#6b3d2e",
+   "Groom": "#522c1f",
+   "Tip": "#713d26",
    "Root": "#3b2219",
    "Brow": "#3b2219",
    "Stubble": "#63392a",
@@ -205,7 +212,8 @@ export const presets={
    "Band": "#844035",
    "BeltA": "#267345",
    "BeltB": "#4b9b4b"
-  }
+  },
+  "feet": "roda"
  },
  "davi": {
   "name": "Davi",
@@ -229,7 +237,7 @@ export const presets={
    "Tip": "#3b2422",
    "Root": "#201412",
    "Brow": "#201412",
-   "Stubble": "#512e29",
+   "Stubble": "#653726",
    "Jacket": "#ffffff",
    "Pants": "#30549b",
    "Cloth": "#3554af",
@@ -241,7 +249,8 @@ export const presets={
    "Band": "#844035",
    "BeltA": "#3554af",
    "BeltB": "#223c8a"
-  }
+  },
+  "feet": "roda"
  },
  "batista": {
   "name": "Vô Batista",
@@ -277,8 +286,10 @@ export const presets={
    "Ribbon": "#716455",
    "Band": "#564c41",
    "BeltA": "#615957",
-   "BeltB": "#e1d9c6"
-  }
+   "BeltB": "#e1d9c6",
+   "Salt": "#d4c7ba"
+  },
+  "feet": "bota"
  },
  "helena": {
   "name": "Helena",
@@ -318,7 +329,8 @@ export const presets={
    "BeltA": "#d6ac79",
    "BeltB": "#839055",
    "Cuff": "#909463"
-  }
+  },
+  "feet": "bota"
  },
  "caio": {
   "name": "Caio",
@@ -357,7 +369,8 @@ export const presets={
    "BeltA": "#525e51",
    "BeltB": "#ae6623",
    "Cuff": "#dea451"
-  }
+  },
+  "feet": "bota"
  },
  "cecilia": {
   "name": "Cecília",
@@ -395,7 +408,8 @@ export const presets={
    "BeltA": "#b97fb5",
    "BeltB": "#f4dbbe",
    "Cuff": "#fde3c3"
-  }
+  },
+  "feet": "bota"
  },
  "ravi": {
   "name": "Ravi",
@@ -434,7 +448,8 @@ export const presets={
    "BeltA": "#cca374",
    "BeltB": "#366b74",
    "Cuff": "#5d807f"
-  }
+  },
+  "feet": "bota"
  },
  "aurora": {
   "name": "Aurora",
@@ -474,7 +489,8 @@ export const presets={
    "BeltA": "#b65c3e",
    "BeltB": "#ead5ad",
    "Cuff": "#fdedd5"
-  }
+  },
+  "feet": "bota"
  },
  "antonio": {
   "name": "Seu Antônio",
@@ -515,7 +531,8 @@ export const presets={
    "Wool": "#bac9fd",
    "Cork": "#8782a4",
    "Cuff": "#718099"
-  }
+  },
+  "feet": "bota"
  },
  "joana": {
   "name": "Joana",
@@ -552,7 +569,8 @@ export const presets={
    "BeltA": "#754a33",
    "BeltB": "#708552",
    "Cuff": "#a1a472"
-  }
+  },
+  "feet": "bota"
  },
  "rosa": {
   "name": "Rosa",
@@ -591,7 +609,8 @@ export const presets={
    "BeltA": "#8c3446",
    "BeltB": "#fff0d4",
    "Cuff": "#f5d9b0"
-  }
+  },
+  "feet": "bota"
  },
  "clara": {
   "name": "Clara",
@@ -631,7 +650,8 @@ export const presets={
    "BeltB": "#f0e1ce",
    "Chestnut": "#518da6",
    "Cuff": "#a2abc3"
-  }
+  },
+  "feet": "bota"
  },
  "bento": {
   "name": "Bento",
@@ -671,7 +691,8 @@ export const presets={
    "BeltA": "#475471",
    "BeltB": "#3e4964",
    "Cuff": "#757e8e"
-  }
+  },
+  "feet": "bota"
  },
  "miguel": {
   "name": "Miguel",
@@ -710,7 +731,8 @@ export const presets={
    "BeltA": "#5e3826",
    "BeltB": "#803633",
    "Cuff": "#ba624b"
-  }
+  },
+  "feet": "bota"
  },
  "lia": {
   "name": "Lia",
@@ -747,7 +769,8 @@ export const presets={
    "Band": "#a77c39",
    "BeltA": "#566b8d",
    "BeltB": "#f8dcb8"
-  }
+  },
+  "feet": "bota"
  },
  "celia": {
   "name": "Dona Célia",
@@ -786,7 +809,8 @@ export const presets={
    "BeltA": "#eed7ae",
    "BeltB": "#a974a5",
    "Cuff": "#be96ab"
-  }
+  },
+  "feet": "bota"
  },
  "olivia": {
   "name": "Olívia",
@@ -825,7 +849,8 @@ export const presets={
    "BeltA": "#edcf9e",
    "BeltB": "#495931",
    "Cuff": "#909364"
-  }
+  },
+  "feet": "bota"
  },
  "marina": {
   "name": "Marina",
@@ -864,7 +889,8 @@ export const presets={
    "BeltA": "#886640",
    "BeltB": "#307062",
    "Cuff": "#689782"
-  }
+  },
+  "feet": "bota"
  },
  "dario": {
   "name": "Dário",
@@ -907,6 +933,7 @@ export const presets={
    "EdgeCap": "#60402a",
    "Bill": "#d7b576",
    "Cuff": "#d1954e"
-  }
+  },
+  "feet": "bota"
  }
 };

@@ -1,5 +1,5 @@
-import {instantiate} from './resident-models.js';
-import {pilotColors,PILOT_IDS} from '../personagens/interaction-pilot.mjs';
+import {instantiate} from './resident-models.js?v=0.60.25';
+import {pilotColors,PILOT_IDS} from '../personagens/interaction-pilot.mjs?v=0.60.25';
 export {PILOT_IDS};
 const active=new Set();
 let looks={};
@@ -7,7 +7,7 @@ export function refreshPilotDyes(profile){
  looks=profile?.residentLooks??{};
  for(const pair of active)pair.visual?.applyColors(pilotColors(pair.id,looks[pair.id]));
 }
-export function bindPilot(k,id,anchor,state,{patrol=false}={}){
+export function bindPilot(k,id,anchor,state,{patrol=false,activity=null,withoutFishingGear=false}={}){
  if(!PILOT_IDS.includes(id)||anchor.userData.residentModelBound)return;
  anchor.userData.residentModelBound=true;
  let dead=false,shown=null,lastX=anchor.position.x,lastZ=anchor.position.z,phase=0;
@@ -16,7 +16,7 @@ export function bindPilot(k,id,anchor,state,{patrol=false}={}){
  const homeX=lastX,homeZ=lastZ;
  anchor.userData.seasonalExclude=true;
  k.onDispose(()=>{dead=true;active.delete(pair);shown?.dispose();});
- instantiate(id,pilotColors(id,looks[id])).then(v=>{
+ instantiate(id,pilotColors(id,looks[id]),{withoutFishingGear}).then(v=>{
   if(dead){v.dispose();return;}
   shown=pair.visual=v;v.applyColors(pilotColors(id,looks[id]));anchor.add(v.root);
   for(const part of fallback)part.visible=false;
@@ -36,6 +36,6 @@ export function bindPilot(k,id,anchor,state,{patrol=false}={}){
   }
   const speed=dt>0?Math.hypot(anchor.position.x-lastX,anchor.position.z-lastZ)/dt:0;
   lastX=anchor.position.x;lastZ=anchor.position.z;
-  if(shown)shown.update(dt,Math.min(speed*1.65,1.45),0);
+  if(shown)shown.update(dt,Math.min(speed*1.65,1.45),0,activity==='roda'?{time,role:'auto'}:null);
  });
 }

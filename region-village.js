@@ -1,9 +1,9 @@
-import {bindPilot} from './revisao/resident-pilot.js?v=0.60.24';
-import {pilotIdByName} from './personagens/interaction-pilot.mjs?v=0.60.24';
+import {bindPilot} from './revisao/resident-pilot.js?v=0.60.25';
+import {pilotIdByName} from './personagens/interaction-pilot.mjs?v=0.60.25';
 import {onVillagePavement} from './village-streets.js?v=0.60.19';
 import {VILLAGE_BOUNDS,VILLAGE_BEACH,VILLAGE_MOUNTAIN} from './village-layout.js?v=0.50';
-import {buildGazebo} from './rural-village.js?v=0.60.24';
-import {addNewResidents} from './new-residents.js?v=0.60.24';
+import {buildGazebo} from './rural-village.js?v=0.60.25';
+import {addNewResidents} from './new-residents.js?v=0.60.25';
 import {addInteriorEntrances} from './interior-catalog.js?v=0.50';
 import {addMapFauna} from './fauna-art.js?v=0.47';
 import * as T from './three.module.js';

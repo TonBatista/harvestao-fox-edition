@@ -1,4 +1,3 @@
-import {instantiate as older} from './piloto.js';
-import {instantiate as village,useDistanceMesh} from './vila-loader.js';
+import {instantiate as village,useDistanceMesh} from './vila-loader.js?v=0.60.25';
 useDistanceMesh(true);
-export function instantiate(id,colors){return id==='dandara'?older(id,colors):village(id,{colors});}
+export function instantiate(id,colors,options={}){return village(id,{...options,colors});}
