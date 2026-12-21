@@ -1,4 +1,4 @@
-import {pastureModel} from './pasture-models.js?v=0.61.1';
+import {pastureModel} from './pasture-models.js?v=0.61.2';
 import * as T from './three.module.js';
 import {part,mergeParts} from './wildlife-art.js?v=0.47';
 const boxGeometry=new T.BoxGeometry(1,1,1),dummyMaterial=new T.MeshBasicMaterial();
@@ -57,7 +57,7 @@ export function createTractor(){
   const key=value?.id||value?.species||'',species=value?.species||value?.speciesId;
   if(key===cargoKey)return;cargoKey=key;cargoCow?.dispose();cargoCow=null;cargo.clear();
   if(!['cow','sheep','chicken'].includes(species))return;
-  const art=pastureModel(species,key==='pacoca'?'russet':'');cargoCow=art.cow;cargoCow?.update(0);art.root.scale.setScalar(.9);cargo.add(art.root);
+  const art=pastureModel(species,key==='pacoca'?'russet':'',true);cargoCow=art.cow;cargoCow?.update(0);art.root.scale.setScalar(.9);cargo.add(art.root);
  }
  return {root,cutter,trailer,setCargo,animate(distance,cutterOn,trailerDistance=distance){wheels.forEach((w,i)=>w.rotation.x+=distance/(i<2?.48:.30));trailerWheels.forEach(w=>w.rotation.x+=trailerDistance/.29);cutter.visible=cutterOn;}};
 }

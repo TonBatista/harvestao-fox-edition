@@ -83,9 +83,30 @@ export function horseVisual(root,head,load){
   };
  },load);
 }
-export function cowVisual(root,load){
+// Grade only the light, golden coat in linear RGB. The darker spots and
+// redder muzzle stay outside the mask. Materials are shared across clones.
+const graded=new WeakSet();
+export function whiteCoat(material){
+ if(graded.has(material))return;
+ graded.add(material);
+ material.onBeforeCompile=shader=>{
+  shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
+   #include <map_fragment>
+   vec3 coat = diffuseColor.rgb;
+   float cream = smoothstep(.23,.49,coat.g)*smoothstep(.065,.23,coat.b)
+               * (1.0-smoothstep(.38,.53,coat.r-coat.g));
+   diffuseColor.rgb = mix(coat, min(vec3(1.),coat.r*vec3(.99,1.,1.05)), cream);
+  `);
+ };
+ material.customProgramCacheKey=()=> 'vaca-pelagem-1';
+ material.needsUpdate=true;
+}
+export function cowVisual(root,load,compact=false){
  return visual(root,'cow',root.children.filter(c=>c.isSkinnedMesh),({model,sample})=>{
-  model.scale.setScalar(.93);sample('Idle',0);
+  model.scale.setScalar(.93*(compact?1:1.5));
+  model.position.y=compact?0:-.003;
+  model.traverse(o=>{if(o.isSkinnedMesh)whiteCoat(o.material)});
+  sample('Idle',0);
   let rest=0,still=0,clock=0;
   return (dt,walking=false,seed=0)=>{
    dt=Math.min(.1,dt);clock+=dt;

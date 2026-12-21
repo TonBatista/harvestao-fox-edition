@@ -1,4 +1,4 @@
-import {cowVisual} from './animal-visuals.js';
+import {cowVisual} from './animal-visuals.js?v=0.61.2';
 import {makeCartoonLivestock} from './livestock-cartoon.js?v=0.58.6m1';
 import * as T from './three.module.js';
 import {part,mergeParts} from './wildlife-art.js?v=0.47';
@@ -97,10 +97,10 @@ function hen(body,head,leg,variant){
  oval(leg,'#c99448',0,-.049,0,.026,.077,.025);oval(leg,'#daa44d',0,-.115,.035,.051,.024,.077);
  return {head:[0,.605,.138],legs:[.101,.14,.015],scale:1};
 }
-export function pastureModel(species,variant=''){
+export function pastureModel(species,variant='',compact=false){
  if(species==='cow'){
   const rig=makeCartoonLivestock(species);
-  rig.cow=cowVisual(rig.root);
+  rig.cow=cowVisual(rig.root,undefined,compact);
   return rig;
  }
  if(species==='horse'||species==='sheep')return makeCartoonLivestock(species);

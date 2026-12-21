@@ -1,7 +1,7 @@
 import {makeQuilt,makePillow,makeContact} from './bed-quilt.js?v=sono1';
 import {buildCoopHen} from './coop-hen-study.js?v=0.58.5';
 import {HOUSE_BED_NAME,houseBedPoints} from './bed-interaction.js?v=0.58.0';
-import {pastureModel} from './pasture-models.js?v=0.61.1';
+import {pastureModel} from './pasture-models.js?v=0.61.2';
 import {availableEggs} from './simulation.js?v=0.60.18';
 import {indoorLocation,transportRoster,propertyKey} from './transport-rules.js?v=0.60.18';
 import * as T from './three.module.js';
@@ -55,12 +55,12 @@ function hayBale(k,x,z,w=1,d=.75,h=.65){const existing=k.colliders.find(c=>c.w==
 function trough(k,x,z,angle=0,water=false,length=1.50){const p=group(k.fixed,x,0,z,angle);rounded(k,p,palette.dark,0,.24,0,.50,.45,length,.035,'wood');k.box(p,water?'#73968b':'#514633',0,.477,0,.36,.015,length-.17);for(const xx of [-.235,.235])k.box(p,palette.trim,xx,.50,0,.08,.20,length+.06,'wood');for(const zz of [-length/2,length/2])k.box(p,palette.trim,0,.50,zz,.50,.20,.08,'wood');k.solid(x,z,.65,length+.15,{angle,height:.62});return p}
 function barnShell(k){k.floor('#ad966d',14,11.2,0,0,0,'earth');k.box(k.fixed,'#65503b',0,-.27,0,14.25,.30,11.45,'wood');k.box(k.fixed,'#9c9b83',0,.43,-5.6,14.1,.86,.24,'stone');k.box(k.fixed,'#a79c80',-7,.43,0,.24,.86,11.2,'stone');k.box(k.fixed,'#8c7556',0,1.95,-5.62,14.1,2.2,.18,'wood');k.box(k.fixed,'#9a7d58',-7,1.95,0,.18,2.2,11.2,'wood');for(let i=0;i<29;i++)k.box(k.fixed,i%3?'#a38a63':'#b29971',-6.82+i*.486,1.95,-5.49,.447,2.17,.07,'wood');for(const x of [-6.8,-3.4,0,3.4,6.8]){k.box(k.fixed,palette.dark,x,1.6,-5.35,.23,3.2,.23,'wood');k.box(k.fixed,palette.trim,x,3.20,-5.35,.27,.10,.27,'wood')}for(const z of [-5.3,-1.8,1.8,5.3])k.box(k.fixed,palette.dark,-6.82,1.6,z,.23,3.2,.23,'wood');k.box(k.fixed,palette.dark,0,3.12,-5.35,13.9,.22,.27,'wood');k.box(k.fixed,palette.dark,-6.82,3.12,0,.27,.22,10.8,'wood');for(const x of [-3.8,3.8])k.beam(k.fixed,'#867052',[x-1.15,2.0,-5.24],[x+.95,3.0,-5.24],.07);k.path(0,.1,4.2,10.2,'#a28e6c');for(const s of [-1,1]){rounded(k,k.fixed,'#b9a476',s*4.7,.025,-.25,4.0,.035,9.6,.016,'earth');for(let i=0;i<140;i++){const x=s*4.65+Math.sin(i*127.1)*1.67,z=-4.65+((i*61.73)%9.2),a=i*2.399,len=.11+(i%5)*.025,straw=k.box(k.fixed,i%3?'#cab783':'#ad9a67',x,.055+(i%3)*.003,z,.008,.006,len);straw.rotation.y=a;straw.castShadow=false}}for(const x of [-6.5,6.5])k.box(k.fixed,palette.dark,x,.11,5.4,.7,.20,.2,'wood');k.solid(0,-5.55,14.2,.25);k.solid(-6.95,0,.25,11.3)}
 export function buildBarn(state={year:1,season:0,day:1,player:{x:0,z:4.4,angle:0}}){migrateAnimalCare(state);migrateTransport(state);const k=createInteriorKit(),p=k.fixed;barnShell(k);for(const x of[-2.55,2.55])for(const [z,length]of[[-4.85,.65],[-1.45,.60],[1.75,.6],[4.45,.55]])rail(k,x,z,length);for(const side of [-1,1])for(const z of [-4.75,-1.55,1.65]){const x=side*4.65;for(const xx of [-1.8,0,1.8])k.box(p,palette.dark,x+xx,.53,z,.12,1.06,.12,'wood');for(const y of [.36,.75])k.box(p,palette.oak,x,y,z,3.74,.12,.10,'wood');k.solid(x,z,3.85,.14)}const residents=[
- {id:'mimosa',object:cow(k,-4.85,-3.08,Math.PI/2,'Mimosa',0,'mimosa'),height:1.96},
- {id:'estrela',object:cow(k,-4.85,.07,Math.PI/2,'Estrela',1,'estrela'),height:1.96},
- {id:'amora',object:cow(k,4.9,-3.1,-Math.PI/2,'Amora',2,'amora'),height:1.96},
+ {id:'mimosa',object:cow(k,-4.85,-3.08,Math.PI/2,'Mimosa',0,'mimosa'),height:2.47},
+ {id:'estrela',object:cow(k,-4.85,.07,Math.PI/2,'Estrela',1,'estrela'),height:2.47},
+ {id:'amora',object:cow(k,4.9,-3.1,-Math.PI/2,'Amora',2,'amora'),height:2.47},
  {id:'nuvem',object:sheep(k,4.37,.02,-Math.PI/2,'Nuvem',1,'nuvem'),height:1.65},
  {id:'algodao',object:sheep(k,5.65,.72,-Math.PI*.65,'Algodão',3,'algodao'),height:1.65},
- ...[['aurora',-4.65,2.62],['floquinho',4.85,2.58],['pitanga',-5.65,2.45]].filter(([id])=>animalStatus(state,id).alive&&(id!=='pitanga'||propertyKey(state,'barn')!=='farm')).map(([id,x,z])=>{const a=ANIMALS.find(a=>a.id===id);return {id,object:stallAnimal(k,x,z,-Math.sign(x)*Math.PI/2,a.name,4,id,a.species),height:a.species==='cow'?1.96:a.species==='sheep'?1.65:1.15}}),
+ ...[['aurora',-4.65,2.62],['floquinho',4.85,2.58],['pitanga',-5.65,2.45]].filter(([id])=>animalStatus(state,id).alive&&(id!=='pitanga'||propertyKey(state,'barn')!=='farm')).map(([id,x,z])=>{const a=ANIMALS.find(a=>a.id===id);return {id,object:stallAnimal(k,x,z,-Math.sign(x)*Math.PI/2,a.name,4,id,a.species),height:a.species==='cow'?2.47:a.species==='sheep'?1.65:1.15}}),
  {id:'pipoca',object:chicken(k,-4.6,3.4,0,false,'pipoca'),height:1.15},
  {id:'pacoca',object:chicken(k,-3.45,2.8,2,false,'pacoca'),height:1.15},
  {id:'canela',object:chicken(k,4.0,3.15,3,false,'canela'),height:1.15}

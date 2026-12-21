@@ -1,3 +1,7 @@
+# Harvestão · Fox Edition 0.61.2
+
+- Postes e placas ajustados nas ruas da Vila Santa Cruz e nas trilhas. A vaca ganhou pelagem mais branca e ficou 50% maior quando livre ou na baia. Na caçamba e na carretinha, mantém o tamanho de transporte.
+
 # Harvestão · Fox Edition 0.61.1
 
 - Canela, a vaca e o carcará ganharam novos modelos animados. O jogo carrega cada modelo quando necessário e mantém o visual anterior se o arquivo não abrir. Os controles e o progresso continuam os mesmos.

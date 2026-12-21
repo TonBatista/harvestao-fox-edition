@@ -1,4 +1,4 @@
-import {cargoOptions,restorePickup} from './pickup.js?v=0.61.1';
+import {cargoOptions,restorePickup} from './pickup.js?v=0.61.2';
 import {mountValleyMap} from './valley-map.js';
 import {playEggCooking} from './egg-cooking.js?v=0.57.3';
 import {stationAction,useStation,stationDistance} from './station-controls.js?v=0.60.18';
@@ -9,7 +9,7 @@ import {claimMower,economyState,harvestAnimal,mountRuralEconomy} from './rural-e
 import {mountToolScroller} from './tool-scroller.js?v=0.51';
 import {mountSleepTransition} from './sleep-transition.js?v=sono1';
 import {mountValleyActivities,residentPortrait} from './valley-life.js?v=0.61.0';
-import {routeForPortal} from './valley-terrain.js?v=0.61.0';
+import {routeForPortal} from './valley-terrain.js?v=0.61.2';
 import {recoverTractorOnce} from './tractor-recovery.js?v=0.61.0';
 import {mountFarmEditor} from './farm-editor.js?v=0.61.0';
 import {migrateFarmLayout} from './farm-customization.js?v=0.61.0';
@@ -35,7 +35,7 @@ import {mountPhotographyUI} from './photo-ui.js?v=0.60.18';
 import {migrateBirding} from './birding.js?v=0.55.0';
 import {mountJoystick} from './controls.js?v=0.47';
 import {mountZoomControls} from './camera-controls.js?v=0.47';
-import {createWorld} from './world.js?v=0.61.1';
+import {createWorld} from './world.js?v=0.61.2';
 import {award, xpForLevel, playerLevel, skillState, canStats, CANS, stoneCount, forgeCan, forgeAxe, axeGrade, AXES, LARGE_STUMP_PRACTICE, RECIPES, canCook, cookRecipe, discardKitchenItem, maxEnergy, practiceCount, hoeChargeReady, strikeResource, WEAR_TOOLS, toolCondition, toolPrice, toolBlocked, restoreTool, wearTool, moveVehicleWear, vehicleBreakdownNotice, requestVehicleTow, tractorCondition, cartCondition} from './player-skills.js?v=5';
 import {FOX_SAVE_KEY as KEY,backupBeforeValley,openValleySave} from './fox-save-transfer.js?v=0.61.0';
 const $=id=>document.getElementById(id);let state=freshState(),storageOK=true,hasProgress=false,copiedOriginal=false;
@@ -214,7 +214,7 @@ const characters=mountCharacters({state,world,save,beforeOpen(){endX(true);reset
 cooperative=mountCooperative({state,world,notify,writeLocal,refresh:refreshCooperative,beforeOpen(){endX(true);resetJoy();keys.clear();world.stop()},onProfile(){characters.open('room')}});
 document.getElementById('profileMenu').addEventListener('close',()=>{const destination=profileReturn;profileReturn='';if(destination==='characters')characters.open(charactersReturn);else if(destination==='room')cooperative.open();else if(destination==='title')titleScreen.open()});
 cooperative.menu.element.addEventListener('close',()=>{const reason=cooperative.menu.element.dataset.closeReason;if(roomsFromTitle&&reason==='back'){roomsFromTitle=false;titleScreen.open()}else if(reason==='play')roomsFromTitle=false});
-titleScreen=mountTitleScreen({build:'0.61.1',hasProgress,beforeOpen(){endX(true);resetJoy();keys.clear();world.stop()},onPlay(){if(cooperative.blocked){roomsFromTitle=true;titleScreen.close();cooperative.open();return}titleScreen.close()},onNew(){if(cooperative.role!=='solo'){notify('Encerre a sala antes de iniciar outra fazenda.');return}newFromTitle=true;titleScreen.close();open('newDialog')},onProfile(){titleScreen.close();characters.open('title')},onMultiplayer(){roomsFromTitle=true;titleScreen.close();cooperative.open()},onHelp(){helpFromTitle=true;titleScreen.close();open('welcome')}});
+titleScreen=mountTitleScreen({build:'0.61.2',hasProgress,beforeOpen(){endX(true);resetJoy();keys.clear();world.stop()},onPlay(){if(cooperative.blocked){roomsFromTitle=true;titleScreen.close();cooperative.open();return}titleScreen.close()},onNew(){if(cooperative.role!=='solo'){notify('Encerre a sala antes de iniciar outra fazenda.');return}newFromTitle=true;titleScreen.close();open('newDialog')},onProfile(){titleScreen.close();characters.open('title')},onMultiplayer(){roomsFromTitle=true;titleScreen.close();cooperative.open()},onHelp(){helpFromTitle=true;titleScreen.close();open('welcome')}});
 $('newDialog').addEventListener('close',()=>{if(newFromTitle){newFromTitle=false;titleScreen.open()}});
 $('welcome').addEventListener('close',()=>{if(helpFromTitle){helpFromTitle=false;titleScreen.open()}});
 const sleepTransition=mountSleepTransition({world,state,advance(){rest();clock=0},save,hud,audio:soundscape,beforeOpen(){endX(true);resetJoy();keys.clear();world.stop();sleeping=true}});

@@ -269,7 +269,8 @@ function power(k,state,row){
  let prev;
  for(let n=0;n<row.length;n++){
   const [x,z,y=0]=row[n],p=[x,y+4.4,z];
-  k.cyl(F,dark,x,y+2.18,z,.082,4.43,'wood');k.roundSolid(x,z,.095);
+  k.cyl(F,dark,x,y+2.18,z,.082,4.43,'wood');
+  k.cyl(F,'#887760',x,y+.085,z,.14,.21,'stone');k.roundSolid(x,z,.14);
   k.box(F,wood,x,y+4.23,z,1.17,.102,.11,'wood');
   for(const s of [-1,1])k.cyl(F,'#687777',x+s*.43,y+4.354,z,.055,.16);
   k.beam(F,dark,[x,y+3.52,z],[x+.48,y+3.86,z],.038,'wood');
@@ -294,8 +295,8 @@ function power(k,state,row){
  }
  k.animate(()=>{dusk.emissiveIntensity=ruralDayPhase(state.minutes).lamps*2.8+.05})
 }
-export function square(k,state){
- for(const x of [-11.61,11.61])power(k,state,[-15,-4,7,17].map(z=>[x,z]));
+export function square(k,state,lift=()=>0){
+ for(const x of [-11.61,11.61])power(k,state,[-8,-3,6,11.4].map(z=>[x,z,lift(x,z)]));
  for(const x of [-6.72,6.72])for(const z of [-2.95,3.72]){
   k.box(k.fixed,'#89a854',x,.091,z,4.35,.132,4.34,'moss');
   for(const s of [-1,1])for(const i of [-2,-1,0,1,2]){
@@ -335,7 +336,7 @@ export function buildCrossroads(state,bake){
    previous=[u,h+.84,v];
   }
  }
- power(k,state,[[43,10],[54,12],[63,20],[70,29],[73,37],[85,41],[89,48]].map(([x,z])=>[x,z,valleyHeight(x,z)]));
+ power(k,state,[[43,10],[53,13],[63,20],[69,30],[73,37],[85,41],[88,49]].map(([x,z])=>[x,z,valleyHeight(x,z,true)-.048]));
  const occupied=[...Object.values(homes).flat(),[-55,12.7],[-50,32.7],[95,-55]];
  // Reuse the project tree silhouettes; place small thickets off the paths.
  for(let i=0;i<363;i++){

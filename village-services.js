@@ -1,6 +1,6 @@
 import {farmGround,shoreTrack} from './farm-landscape.js?v=0.61.0';
 import {ridingYard} from './lot-fronts.js';
-import {pastureModel} from './pasture-models.js?v=0.61.1';
+import {pastureModel} from './pasture-models.js?v=0.61.2';
 import {SERVICES,SERVICE_BOUNDS} from './service-layout.js?v=0.50';
 import {serviceFrontage} from './service-signs.js?v=0.51.1';
 export {SERVICES} from './service-layout.js?v=0.50';
@@ -9,7 +9,7 @@ import {artisanMaterial} from './art-direction.js?v=0.61.0';
 import {createKit} from './region-kit.js?v=0.61.0';
 import {createInteriorRoom,table,chair,shelf,rug,vase,npc,group} from './rural-room.js?v=0.60.25';
 import {addResident} from './new-residents.js?v=0.60.25';
-import {horseModel} from './horse-cart.js?v=0.61.1';
+import {horseModel} from './horse-cart.js?v=0.61.2';
 import {economyState} from './rural-economy.js?v=0.61.0';
 function salePen(k,shop){
  const x=shop.x-8.1,z=shop.z+.4,ground=-1.2,w=6.9,d=5.1;

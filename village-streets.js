@@ -1,6 +1,6 @@
 import {weatherStone} from './ground-weathering.js?v=0.55.0';
 import * as T from './three.module.js';
-import {addStreetDetails} from './village-street-details.js?v=0.60.19';
+import {addStreetDetails} from './village-street-details.js?v=0.61.2';
 import {PLAZA,VILLAGE_BOUNDS,VILLAGE_BEACH,VILLAGE_BRIDGE,villageWalkHeight,distanceToStream} from './village-layout.js?v=0.50';
 
 const SIDEWALK=2.45,GUTTER=.18,VERGE=SIDEWALK+GUTTER;
@@ -72,7 +72,10 @@ function section(street,x,z){
  if(distance<VERGE)return {kind:'walk',street};
  return null;
 }
-function pavement(x,z){
+export function pavingLift(kind){
+ return kind==='walk'?.043:kind==='gutter'?.018:kind?.029:0;
+}
+export function pavement(x,z){
  let best=null;
  for(const street of streets){
   const mark=section(street,x,z);
@@ -111,7 +114,7 @@ export function addVillageStreets(region){
   for(let k=0;k<=strips;k++){
    const zz=z0+(z1-z0)*k/strips;
    for(const xx of [x0,x1]){
-    const lift=kind==='walk'?.043:kind==='gutter'?.018:.029;
+    const lift=pavingLift(kind);
     b.position.push(xx,villageWalkHeight(xx,zz)+lift,zz);
     if(kind==='gutter'){
      const across=crosswise?zz:xx,along=crosswise?xx:zz;
@@ -134,5 +137,5 @@ export function addVillageStreets(region){
   const mesh=new T.Mesh(geometry,material);
   mesh.name='village-'+kind;mesh.receiveShadow=true;region.fixed.add(mesh);
  }
- addStreetDetails(region,pavement);
+ addStreetDetails(region,pavement,pavingLift);
 }

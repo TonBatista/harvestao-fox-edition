@@ -2,7 +2,7 @@ import {locate,trailSupports} from './v5-layout.js';
 import {farmObject} from './farm-customization.js?v=0.60.18';
 import * as T from './three.module.js';
 import {part,mergeParts} from './wildlife-art.js?v=0.47';
-import {pastureModel} from './pasture-models.js?v=0.61.1';
+import {pastureModel} from './pasture-models.js?v=0.61.2';
 import {LIVESTOCK,animalAlive} from './animal-care.js?v=0.56.0';
 import {ITEMS,BAG_CAPACITY} from './simulation.js?v=0.60.18';
 import {indoorLocation,propertyKey} from './transport-rules.js?v=0.60.18';
@@ -168,7 +168,7 @@ export function pickupArt(){
   const key=JSON.stringify([d.animal,d.bed]);if(key===stamp)return;stamp=key;load.clear();
   if(d.animal){
    const species=LIVESTOCK.find(a=>a.id===d.animal)?.species;
-   if(!cache.has(species)){const rig=pastureModel(species);rig.cow?.update(0);const a=rig.root;a.scale.setScalar(species==='cow'?.63:.76);a.position.set(0,.74,-1.01);cache.set(species,a)}
+   if(!cache.has(species)){const rig=pastureModel(species,'',true);rig.cow?.update(0);const a=rig.root;a.scale.setScalar(species==='cow'?.63:.76);a.position.set(0,.74,-1.01);cache.set(species,a)}
    load.add(cache.get(species));
   }else d.bed.forEach((item,i)=>{
    const kind=['wood','hay'].includes(item)?item:'crate',id=kind+i;

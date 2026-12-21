@@ -31,7 +31,7 @@ export function applyRelief(region){
  for(const p of region.signs||[])if(p.sign)p.sign.y+=landHeight(region.id,p.sign.x,p.sign.z);
  const last=new WeakMap();
  for(const o of region.dynamic.children)if(o.isInstancedMesh){for(let i=0;i<o.count;i++){o.getMatrixAt(i,matrix);pos.setFromMatrixPosition(matrix);matrix.elements[13]+=landHeight(region.id,pos.x,pos.z);o.setMatrixAt(i,matrix)}o.instanceMatrix.needsUpdate=true;o.computeBoundingSphere()}
- const previous=region.update.bind(region);region.update=(dt,time)=>{for(const o of region.dynamic.children){const p=last.get(o);if(p&&o.position.y===p.y)o.position.y-=p.h}previous(dt,time);for(const o of region.dynamic.children){if(o.isInstancedMesh)continue;const h=landHeight(region.id,o.position.x,o.position.z);o.position.y+=h;last.set(o,{y:o.position.y,h})}};
+ const previous=region.update.bind(region);region.update=(dt,time)=>{for(const o of region.dynamic.children){const p=last.get(o);if(p&&o.position.y===p.y)o.position.y-=p.h}previous(dt,time);for(const o of region.dynamic.children){if(o.isInstancedMesh||o.userData.absoluteSurface)continue;const h=landHeight(region.id,o.position.x,o.position.z);o.position.y+=h;last.set(o,{y:o.position.y,h})}};
 }
 const center=z=>3.6*Math.sin(z*Math.PI/28)*Math.sin(Math.PI*Math.max(0,Math.min(1,(z+30)/60)));
 export function buildValleyTrail(state){
