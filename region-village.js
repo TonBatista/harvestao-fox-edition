@@ -5,7 +5,7 @@ import {pavement,pavingLift,onVillagePavement} from './village-streets.js?v=0.61
 import {VILLAGE_BOUNDS,VILLAGE_BEACH,VILLAGE_MOUNTAIN} from './village-layout.js?v=0.50';
 import {buildGazebo} from './rural-village.js?v=0.61.0';
 import {addNewResidents} from './new-residents.js?v=0.60.25';
-import {addInteriorEntrances} from './interior-catalog.js?v=0.61.6';
+import {addInteriorEntrances} from './interior-catalog.js?v=0.61.7';
 import {addMapFauna} from './fauna-art.js?v=0.61.0';
 import * as T from './three.module.js';
 import {createKit} from './region-kit.js?v=0.61.0';

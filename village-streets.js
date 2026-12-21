@@ -33,36 +33,50 @@ const priority={plaza:0,walk:1,gutter:2,road:4};
 const noise=n=>{const f=Math.sin(n*91.173+39.3)*16453.495;return f-Math.floor(f)};
 export function pavingTexture(kind){
  const canvas=document.createElement('canvas');
- canvas.width=canvas.height=256;
+ canvas.width=canvas.height=kind==='walk'||kind==='plaza'?512:256;
  const ctx=canvas.getContext('2d');
  const mosaic=kind==='walk'||kind==='plaza';
- ctx.fillStyle=mosaic?'#a39b83':'#666760';
- ctx.fillRect(0,0,256,256);
- if(kind==='gutter'){
+ ctx.fillStyle=mosaic?'#826e50':'#666760';ctx.fillRect(0,0,canvas.width,canvas.height);
+ if(mosaic){
+  // U ao longo da caminhada. Cada faixa atravessa o passeio em V.
+  // Quatro ondas por repetição e juntas de cerca de um centímetro.
+  const light=['#dfbd82','#d6b476','#d3af74','#e6cb96','#cfaa68','#dfc590'];
+  const dark=['#60412e','#684730','#523927','#775238','#523628'];
+  const tau=2*Math.PI;
+  for(let j=0;j<64;j++)for(let i=-1;i<64;i++){
+   const n=j*64+(i+64)%64,x=i*8+(j%2)*4,y=j*8;
+   const phase=4*(x+4)/512-.23*Math.sin(tau*2*(y+4)/512);
+   const colors=phase-Math.floor(phase)<.275?dark:light;
+   const hole=Math.min(Math.hypot(x-93,y-182)*.75,Math.hypot(x-380,y-341),Math.hypot(x-258,y-49)*1.55)<10+noise(n+33)*9;
+   ctx.fillStyle=hole?(noise(n)>.5?'#916637':'#805736'):colors[Math.floor(noise(n)*colors.length)];
+   const gap=k=>.29+noise(n*13+k)*.75;
+   ctx.beginPath();ctx.moveTo(x+gap(1),y+gap(2));ctx.lineTo(x+8-gap(3),y+gap(4));
+   ctx.lineTo(x+8-gap(5),y+8-gap(6));ctx.lineTo(x+gap(7),y+8-gap(8));ctx.closePath();ctx.fill();
+   if(noise(n+988)>(hole?.82:.996)){
+    ctx.strokeStyle=noise(n+117)>.5?'#687637':'#4b582d';ctx.lineWidth=1.2;
+    ctx.beginPath();for(let t=-1;t<=1;t++){ctx.moveTo(x,y+6);ctx.lineTo(x+t*3,y+1+Math.abs(t)*2)}ctx.stroke()
+   }
+  }
+ }else if(kind==='gutter'){
   ctx.fillStyle='#555a55';ctx.fillRect(0,0,256,256);
   ctx.fillStyle='#777c72';ctx.fillRect(12,0,232,256);
   ctx.fillStyle='#909082';ctx.fillRect(21,0,27,256);ctx.fillRect(208,0,27,256);
   ctx.fillStyle='#666b62';ctx.fillRect(51,0,154,256);
  }else{
-  const plaza=kind==="plaza",cols=mosaic?36:8,rows=mosaic?36:10,dx=256/cols,dz=256/rows;
-  const stone=kind==='plaza'?['#c4bda9','#c0b8a4','#b6ae9e','#d0c7b4']:['#9a9b94','#8e918d','#a5a7a0','#878d87','#969991'];
-  const cream=['#e0d4b6','#e8ddc2','#d5c7a9','#cfc3a7','#f0e1c2'];
-  for(let row=0;row<rows;row++)for(let col=-1;col<cols;col++){
-   const c=(col+cols)%cols,n=row*cols+c,x=col*dx+(row%2)*dx*.5,y=row*dz;
-   const u=(col+(row%2)*.5)/cols,v=row/rows;
-   const wave=((u-.22*Math.sin(v*Math.PI*2))%1+1)%1;
-   const dark=plaza?wave<.21||wave>.32&&wave<.37:mosaic&&(c<2||c>=34||((row+2)%12<2&&c%12<2));
-   const palette=plaza&&dark?['#644a41','#766052','#614a42','#3b3434']:dark?['#333633','#43443e','#535149']:mosaic||plaza?cream:stone;
-   ctx.fillStyle=palette[Math.floor(noise(n)*palette.length)];
-   ctx.beginPath();if(mosaic){const jitter=()=>.13+noise(n+ctx.currentSeed++)*.48;ctx.currentSeed=1;ctx.moveTo(x+jitter(),y+jitter());ctx.lineTo(x+dx-jitter(),y+jitter());ctx.lineTo(x+dx-jitter(),y+dz-jitter());ctx.lineTo(x+jitter(),y+dz-jitter());ctx.closePath()}else ctx.roundRect(x+1,y+1,dx-2,dz-2,5);ctx.fill();
+  const stone=['#9a9b94','#8e918d','#a5a7a0','#878d87','#969991'];
+  const dx=32,dz=25.6;
+  for(let row=0;row<10;row++)for(let col=-1;col<8;col++){
+   const n=row*8+(col+8)%8,x=col*dx+(row%2)*dx*.5,y=row*dz;
+   ctx.fillStyle=stone[Math.floor(noise(n)*stone.length)];
+   ctx.beginPath();ctx.roundRect(x+1,y+1,dx-2,dz-2,5);ctx.fill();
    ctx.save();ctx.clip();
-   ctx.fillStyle=dark?'#ffffff18':'#ffffff32';if(!plaza)ctx.fillRect(x+4,y+2,dx-8,1.2);
+   ctx.fillStyle='#ffffff32';ctx.fillRect(x+4,y+2,dx-8,1.2);
    // Occasional worn stones, rather than noise on every tile.
-   if(noise(n+1901)>.91){ctx.strokeStyle='#44483c88';ctx.lineWidth=mosaic?.55:1;ctx.beginPath();ctx.moveTo(x+dx*.36,y);ctx.lineTo(x+dx*.48,y+dz*.42);ctx.lineTo(x+dx*.29,y+dz*.68);ctx.lineTo(x+dx*.53,y+dz);ctx.stroke()}
+   if(noise(n+1901)>.91){ctx.strokeStyle='#44483c88';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x+dx*.36,y);ctx.lineTo(x+dx*.48,y+dz*.42);ctx.lineTo(x+dx*.29,y+dz*.68);ctx.lineTo(x+dx*.53,y+dz);ctx.stroke()}
    if(noise(n+2107)>.94){ctx.fillStyle='#68775177';ctx.beginPath();ctx.ellipse(x+dx*.18,y+dz*.79,dx*.24,dz*.2,-.3,0,Math.PI*2);ctx.fill()}
    if(noise(n+3011)>.94){ctx.fillStyle='#62675a';ctx.beginPath();ctx.moveTo(x,y+dz);ctx.lineTo(x+dx*.28,y+dz);ctx.lineTo(x,y+dz*.72);ctx.fill()}
    ctx.restore();
-   if(!mosaic)weatherStone(ctx,x,y,dx,dz,n+600);
+   weatherStone(ctx,x,y,dx,dz,n+600);
   }
  }
  const map=new T.CanvasTexture(canvas);
@@ -106,16 +120,37 @@ function breaks(axis){
  else for(const z of [plazaNorth,plazaSouth,22.4,26.8,VILLAGE_BRIDGE.start,VILLAGE_BRIDGE.end])values.add(z);
  return [...values].sort((a,b)=>a-b);
 }
+// Quatro panos em meia-esquadria. A fase é simétrica em torno do
+// centro da faixa escura, inclusive nas duas diagonais invertidas.
+function squareWaves(buffers){
+ const corners=[[-1,-1],[-1,1],[1,1],[1,-1]];
+ for(let side=0;side<4;side++){
+  const corner=(i,r)=>{const [a,b]=corners[i%4];return [a*(PLAZA.width/2+r),PLAZA.z+b*(PLAZA.depth/2+r),a*(2+r/5.6),b*(2+r/5.6)]};
+  for(const kind of ['plaza','walk']){
+   const b=buffers[kind],base=b.position.length/3;
+   const points=kind==='plaza'?[[0,PLAZA.z,0,0],corner(side,0),corner(side+1,0)]:
+    [corner(side,0),corner(side,SIDEWALK),corner(side+1,SIDEWALK),corner(side+1,0)];
+   for(const [x,z,u,v] of points){
+    b.position.push(x,pavingLift(kind),z);
+    b.uv.push((side%2?u:v)+.275/8,side%2?v:u)
+   }
+   b.index.push(base,base+1,base+2);
+   if(kind==='walk')b.index.push(base,base+2,base+3)
+  }
+ }
+}
 export function addVillageStreets(region){
  if(region.id!=='village')return;
  const buffers=Object.fromEntries(Object.keys(priority).map(kind=>[kind,{position:[],uv:[],index:[]}]));
+ squareWaves(buffers);
  const xs=breaks('x'),zs=breaks('z');
  for(let j=1;j<zs.length;j++)for(let i=1;i<xs.length;i++){
   const x0=xs[i-1],x1=xs[i],z0=zs[j-1],z1=zs[j],x=(x0+x1)/2,z=(z0+z1)/2;
   if(x1-x0<1e-5||z1-z0<1e-5)continue;
   const mark=pavement(x,z);
   if(!mark)continue;
-  if(x>=-35&&x<=-31&&(Math.abs(z-16.18)<3.4||Math.abs(z+12.78)<3.4))continue;
+  if(Math.abs(x)<PLAZA.width/2+SIDEWALK&&Math.abs(z-PLAZA.z)<PLAZA.depth/2+SIDEWALK)continue;
+  if(x>=-35&&x<=-31&&(Math.abs(z-16.18)<6.1||Math.abs(z+12.78)<3.4))continue;
   const {kind,street}=mark,b=buffers[kind],crosswise=street?.axis==='x';
   const strips=Math.max(1,Math.ceil((z1-z0)/.55)),base=b.position.length/3;
   for(let k=0;k<=strips;k++){
@@ -128,7 +163,9 @@ export function addVillageStreets(region){
      const side=(crosswise?z:x)<street.a;
      const width=GUTTER,edge=side?street.a:street.b;
      b.uv.push(Math.abs(across-edge)/width,along/1.2);
-    }else if(kind==='plaza')b.uv.push(xx/3.8,(zz-1.7)/3.8);else if(kind==='walk')b.uv.push(zz/3.6,-xx/3.6);else b.uv.push(xx/2.35,zz/2.35);
+    }else if(kind==='plaza'||kind==='walk'){
+     if(crosswise||!street)b.uv.push(xx/5.6,zz/5.6);else b.uv.push(zz/5.6,-xx/5.6);
+    }else b.uv.push(xx/2.35,zz/2.35);
    }
    if(k<strips){const n=base+k*2;b.index.push(n,n+2,n+1,n+1,n+2,n+3)}
   }

@@ -33,7 +33,7 @@ export function mountCharacters({state,world,save,beforeOpen,onReturn,openDetail
  function open(destination=''){
   beforeOpen();from=destination;details=false;
   try{seed=snapshotDraft(localStorage,state.profile);}catch{seed=null;}
-  iframe.src='./personagens/?jogo=1&v=0.61.6';
+  iframe.src='./personagens/?jogo=1&v=0.61.7';
   if(!box.open)box.showModal();
  }
  document.getElementById('charactersButton').onclick=()=>{document.getElementById('menu').close();open();};

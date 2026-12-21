@@ -1,4 +1,4 @@
-import {pavingTexture} from './village-streets.js?v=0.61.6';
+import {pavingTexture} from './village-streets.js?v=0.61.7';
 import {switchbacks,hike,decks,stream} from './serra-course.js';
 import {ruralDayPhase} from './rural-day-cycle.js?v=0.60.19';
 import {buildCanyon,bankPlants} from './river-art.js';
@@ -9,7 +9,7 @@ import {waterMaterial,waterRibbon} from './region-nature.js?v=0.61.3';
 import * as T from './three.module.js';
 import {createKit} from './region-kit.js?v=0.60.22';
 import {buildLaneHomes} from './rural-village.js?v=0.61.3';
-import {lanePoint,reaches,forkX,brookX,bridges,overBrook,districts,locate,distance,paths,homes,closest,valleyHeight,shoreX,shoreZ,ravine} from './v5-layout.js?v=0.61.6';
+import {lanePoint,reaches,forkX,brookX,bridges,overBrook,districts,locate,distance,paths,homes,closest,valleyHeight,shoreX,shoreZ,ravine} from './v5-layout.js?v=0.61.7';
 
 import {routeCue,sightlineClear} from './fox-route-cues.js';
 const routeTints=new Map(['#e7c996','#aeaa91'].map(x=>[x,new T.Color(x)]));
@@ -378,7 +378,7 @@ export function buildCrossroads(state,bake){
   }
  }
  power(k,state,[[43,10],[53,13],[63,20],[69,30],[73,37],[85,41],[88,49]].map(([x,z])=>[x,z,valleyHeight(x,z,true)-.048]));
- const occupied=[...Object.values(homes).flat(),[-55,12.7],[-50,32.7],[95,-55]];
+ const occupied=[[41,-71],[61,-71],...Object.values(homes).flat(),[-55,12.7],[-50,32.7],[95,-55]];
  // Reuse the project tree silhouettes; place small thickets off the paths.
  for(let i=0;i<363;i++){
   const r=roads[Math.floor(noise(98+i)*roads.length)],t=noise(i+577);
@@ -431,7 +431,7 @@ function blendEdges(k,roads,map){
      // A faixa de transição da borda não pode tampar a água nem a calçada.
      const cut=id==='village'&&x< -36.9&&((z>=-34&&z<=36&&Math.abs(x-forkX(z))<2.2)
        ||(z>13&&z<39&&closest(paths[18],x,z)[0]<2));
-     const alpha=skip||cut?0:smooth((2.88-Math.abs(f)+.57*Math.sin(i*.73)+.57*seed)*.58);
+     const alpha=skip||cut||(id==='village'&&x>=-37.5&&x<=-30.5&&Math.abs(z-16.18)<6.8)?0:smooth((2.88-Math.abs(f)+.57*Math.sin(i*.73)+.57*seed)*.58);
      const verge=side-w+(street?1.18:0)*(1-factor);
      const lane=f<0?roadDist(roads,x,z):verge;
      c.copy(meadow).lerp(shade,.28+.18*Math.cos(z*.31+x*.5));
@@ -451,7 +451,7 @@ function blendEdges(k,roads,map){
      const tuft=k.fixed.children.at(-1);if(tuft?.position){tuft.position.y+=h;tuft.updateMatrix()}
     }
     // Broken rows of setts provide a visible transition to the earth tracks.
-    if(street&&side<w-.14)for(let j=0;j<6;j++){
+    if(street&&side<w-.14&&!(id==='village'&&a===-37&&b0===16.2))for(let j=0;j<6;j++){
      const f=j*.403+.2;
      if(noise(i*27+j*2.7)<j*.155)continue;
      const x=u-f*dx,z=v-f*dz;
@@ -482,6 +482,7 @@ function groves(k,roads,bake){
   const x=-230+noise(i*13.47)*388,z=-143+noise(i*12.03+54)*281;
   const border=Math.min(...['lake','haras','farm','village','beach','mountain'].map(id=>distance(id,x,z)));
   if(hike(x,z).d<5||stream(x,z).d<2.6||sightlineClear(x,z)||routeCue(x,z)?.clear||border<1.2||x>shoreX(z)-7||z>shoreZ(x)-6||roadDist(roads,x,z)<2.45||ravine(x,z)<8||Math.abs(x-brookX(z))<3||Math.hypot(x-113,z+110)<9)continue;
+  if(Math.abs(z+71)<5&&Math.abs(Math.abs(x-51)-10)<5)continue;
   if(border>5&&Math.sin(x*.18+z*.031)+Math.cos(z*.22+x*.046)<.98)continue;
   if(k.colliders.some(c=>Math.abs(c.x-x)<(c.w||1)*.5+1.36&&Math.abs(c.z-z)<(c.d||1)*.5+1.36))continue;
   const size=.78+noise(i+14)*.74,id=Math.floor(x/42)+'/'+Math.floor(z/42),kind=Math.abs(Math.floor(x/42+3*z/42))%3;

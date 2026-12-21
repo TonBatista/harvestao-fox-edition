@@ -136,6 +136,15 @@ export function valleyHeight(x,z,ground=false,water=false){
     y+=.40*smooth((3.24-Math.abs(x-brookX(crossing)))/2.2);
   }
  }
+ // A treliça está a 9 m, o piso da Serra a 8,5. A transição termina
+ // nas duas faces do canto sudoeste da região, fora do vão.
+ if(x>=58&&x<70&&z>=-108&&z< -62){
+  const ease=smooth((x-58)/2)*(1-smooth((x-64)/6))*smooth((z+108)/5)*(1-smooth((z+67)/5));
+  // A borda oeste acompanha o mesmo perfil de serraHeight, inclusive
+  // acima do pinheiro. A faixa termina antes do canal da cachoeira.
+  const west=8.5+3.5*smooth((-z-88)/14);
+  y+=(west-y)*ease;
+ }
  const sea=Math.min(shoreX(z)-x,shoreZ(x)-z);
  y+=(16.2-y)*(1-smooth((Math.max(Math.abs(x-113),Math.abs(z+110))-4)/6));
  if(!ground&&seaDeck(x,z))return .065;

@@ -1,7 +1,7 @@
 import {bathingVisual,bathPose} from './banho.js';
 import {attachTractor} from './tractor-v2.js';
 import {truck,chassis,pickupArt} from './pickup.js?v=0.61.2';
-import {trailSupports} from './v5-layout.js?v=0.61.6';
+import {districts,locate,trailSupports} from './v5-layout.js?v=0.61.7';
 import {RUN_CYCLE_DISTANCE,RUN_DEAD_ZONE,playerRunSpeed,playerRunMotion} from './farmer-ton/run-control.js?v=0605';
 import {poseSaddleLeg,SADDLE_RIDER_LIFT} from './farmer-ton/rider-saddle-pose.js?v=1';
 import {sampleStride,runSuspension,sampleArmSwing} from './farmer-ton/avatar-motion.js?v=0606';
@@ -32,7 +32,7 @@ import {axeGrade,rideBonus,tractorCondition,markTractorWork,tractorEfficiency,ca
 import {createHorseCart,OWNED_HORSE_SCALE} from './horse-cart.js?v=0.61.2';
 import {createCartReins} from './cart-reins.js?v=0.61.2';
 import {clearSnow} from './snow-rules.js?v=0.60.18';
-import {terrainHeight} from './valley-terrain.js?v=0.61.6';
+import {terrainHeight} from './valley-terrain.js?v=0.61.7';
 import {createActivityArt} from './valley-life.js?v=0.61.0';
 import {createFarmEntrance} from './farm-entrance.js?v=0.60.18';
 import {createFarmStructures} from './farm-structures.js?v=0.61.0';
@@ -43,7 +43,7 @@ import {migrateFarmStumps,findFarmStump,moveFarmStump,snapFarmStump} from './far
 import {createFarmStumpArt} from './farm-stumps-art.js?v=0.49';
 import {createRemoteFarmer,validRemotePose} from './remote-farmer.js?v=0608';
 import {vehicleAccess} from './vehicle-access.js?v=0.60.18';
-import {buildHomestead} from './region-homesteads.js?v=0.61.6';
+import {buildHomestead} from './region-homesteads.js?v=0.61.7';
 import {colliderContains,planAutoHop,hopPosition} from './collision-rules.js?v=0.47';
 import {createFarmPets} from './farm-pets.js?v=0.58.8';
 import {applyRuralLighting,createRuralNightEffects,createScenicLantern} from './rural-night-fx.js?v=0.61.0';
@@ -53,7 +53,7 @@ import {createNightVisitors} from './night-visitors.js?v=0.58.8';
 import {createCompanionDog} from './companion-dog.js?v=0.58.8';
 import {createWildlifeDefense} from './companion-threats.js?v=0.47';
 import {createTractorTracks} from './tractor-tracks.js?v=0.47';
-import {createSeasonalScenery} from './seasonal-scenery.js?v=0.61.6';
+import {createSeasonalScenery} from './seasonal-scenery.js?v=0.61.7';
 import {createSeasonalParticles} from './seasonal-particles.js?v=0.47';
 import {propertyKey} from './transport-rules.js?v=0.61.0';
 import {solveTrailer} from './trailer-physics.js?v=0.47';
@@ -63,7 +63,7 @@ import {createTractor} from './tractor-art.js?v=0.61.2';
 import {LIVESTOCK as ANIMALS,animalStatus} from './animal-care.js?v=0.61.0';
 import {createTransportDisplay} from './transport-art.js?v=0.61.2';
 import {heldArtId,productInput,stationDistance} from './station-controls.js?v=0.60.18';
-import {createRegionManager,isIndoorArea} from './region-manager.js?v=0.61.6';
+import {createRegionManager,isIndoorArea} from './region-manager.js?v=0.61.7';
 import {terrainTexture} from './terrain-materials.js?v=0.47';
 import {loadMiniatureMaterials,miniatureTexture,contactTexture,soilEdgeTexture} from './miniature-materials.js?v=0.58.8';
 import {miniatureLens} from './coop-lens.js?v=0.58.3';
@@ -384,15 +384,27 @@ function nearTruck(){
 }
 function truckExit(){
  const d=truck(state),a=d.angle;
- for(const [u,v] of [[1.37,.25],[-1.37,.25],[1.38,-1],[-1.38,-1],[0,2.51],[0,-2.51]]){
+ // Tente as portas antes das extremidades. Uma célula cercada
+ // por obstáculos não é uma saída, mesmo que o centro esteja livre.
+ const slots=[];
+ for(const lateral of [1.48,1.78,1.9])for(const offset of [.25,-.45,.95,-1.2,1.55,-1.7])
+  for(const side of [1,-1])slots.push([side*lateral,offset]);
+ for(const end of [2.58,-2.58,2.88,-2.88])for(const offset of [0,.6,-.6])slots.push([offset,end]);
+ for(const [u,v] of slots){
   const x=d.x+u*Math.cos(a)+v*Math.sin(a),z=d.z-u*Math.sin(a)+v*Math.cos(a);
-  if(clearDismountPoint(x,z))return {x,z,angle:a};
+  // A saída não deve trocar o distrito e deixar a picape fora do alcance.
+  const origin=districts[d.area];
+  if(origin&&locate(x+origin[0],z+origin[1])!==d.area)continue;
+  if(colliderContains(parkedBox(),x,z,.4)||!clearDismountPoint(x,z))continue;
+  for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){
+   if([.22,.44,.66].every(r=>clearDismountPoint(x+dx*r,z+dz*r)))return {x,z,angle:a};
+  }
  }
 }
 function togglePickup(){
  const d=truck(state);
  if(inTruck){
-  const p=truckExit();if(!p)return {message:'Estacione em um local livre para descer.'};
+  stop();const p=truckExit();if(!p)return {changed:false,message:'Sem espaço para descer. Manobre ou use Menu → Resgatar caminhonete.'};
   Object.assign(state.player,p);driving=inTruck=false;
  }else{
   if(networkRole!=='solo'||!nearTruck()||state.held||state.carryingHay||hop||stumpSelection)return {message:'Use no modo solo com as mãos livres.'};
@@ -850,6 +862,10 @@ regions=createRegionManager({scene,state,bake,farmRoot:farmArt,farmColliders:col
    d.trailerX+=delta.x;d.trailerZ+=delta.z;d.trailerArea=next.id;
   }
   d.area=next.id;d.lotId=next.id==='homestead'?state.homesteads?.selected:null;d.x=state.player.x;d.z=state.player.z;d.angle=state.player.angle}}plots.visible=cropShadows.visible=next.id==='farm'||next.id==='homestead';rebuild();if(delta){follow.x+=delta.x;follow.z+=delta.z}else{stop();follow.set(state.player.x,0,state.player.z)}farmer.rotation.y=state.player.angle;pendingEffect=null;actionTime=0;for(const q of particles)scene.remove(q.m);particles.length=0;renderDirty=true;renderer.shadowMap.needsUpdate=true;resize()}});companion.travel({player:state.player,area:regions.active.id,blocked});tractorTracks.setArea(trackArea());farmPets.travel({player:state.player,area:regions.active.id,bounds:regions.active.bounds,blocked,indoors:regions.active.indoors});nightVisitors.travel({player:state.player,area:regions.active.id,bounds:regions.active.bounds,blocked,indoors:regions.active.indoors});resize();
+// Saves antigos podem ter sido gravados sob a cabine.
+if(parkedHere()&&colliderContains(parkedBox(),state.player.x,state.player.z,.23)){
+ const free=truckExit();if(free)Object.assign(state.player,free);
+}
 function refreshFarmLayout(){migrateFarmLayout(state);const signature=JSON.stringify(state.farmLayout);if(signature===layoutSignature)return false;layoutSignature=signature;if(regions?.isFarm)seasonalScenery.release(farmArt);for(let i=colliders.length-1;i>=0;i--)if(colliders[i].farmObject)colliders.splice(i,1);colliders.push(...farmStructures.refresh());syncFarmPaths();regions?.refreshFarmLayout?.();if(regions?.isFarm){rememberHerdGround(regions.active);setSeasonalArea(regions.active);if(blocked(state.player.x,state.player.z)){const gate=farmPoint(state,'house',0,4.3);state.player.x=gate.x;state.player.z=gate.z;follow.set(gate.x,0,gate.z)}}rebuild();renderDirty=true;renderer.shadowMap.needsUpdate=true;return true}
 function restInHammock(duration=6){if(!regions?.isFarm||driving||state.held||state.carryingHay||stumpSelection||hammockTime>0)return false;const pose=farmObject(state,'hammock');if(Math.hypot(state.player.x-pose.x,state.player.z-pose.z)>4.5)return false;stop();hammockExit={x:state.player.x,z:state.player.z};hammockTime=Math.max(1,Math.min(10,Number(duration)||6));renderDirty=true;return true}
 function rememberHerdGround(region){if(!['farm','homestead'].includes(region.id))return;const key=region.id==='farm'?'farm':'homestead:'+region.lotId;herdGrounds.set(key,{bounds:[...region.bounds],colliders:region.id==='farm'?region.colliders:region.colliders.map(c=>({...c,passages:c.passages?.map(p=>({...p}))}))})}

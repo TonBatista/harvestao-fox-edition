@@ -129,3 +129,48 @@ test('afluente da fazenda, curva pavimentada e ponte norte',async()=>{
   }
  }
 });
+
+test('treliça da Lua encontra a serra sem degrau e com espaço de manobra',async()=>{
+ const {buildMountain}=await import('./region-nature.js');
+ const {terrainHeight}=await import('./valley-terrain.js');
+ const m=buildMountain(freshState());
+ const field=collisionField(m.colliders,[-20,20,-19,19]);
+ for(let z=-103;z<=-71;z+=.25){
+  const gap=Math.abs(valleyHeight(60,z)-8.5-terrainHeight('mountain',-17,z+87));
+  assert.ok(gap<.001,'desnível na emenda '+gap);
+ }
+ for(let x=-17;x<=-12;x+=.25)for(let z=11;z<=16;z+=.25)
+  for(let i=0;i<8;i++)assert.ok(field.allows(chassis({x,z,angle:i*Math.PI/4})),[x,z,i].join('/'));
+});
+
+test('vão da entrada da vila sem triângulos de rua, sarjeta ou passeio',()=>{
+ const v=buildVillage(freshState());addVillageStreets(v);
+ for(const name of ['walk','road','gutter']){
+  const g=v.fixed.getObjectByName('village-'+name).geometry;
+  const a=g.attributes.position;
+  let west=false,east=false;
+  for(let i=0;i<g.index.count;i+=3){
+   const ids=[0,1,2].map(t=>g.index.getX(i+t)),xs=ids.map(j=>a.getX(j)),zs=ids.map(j=>a.getZ(j));
+   if(Math.max(...zs)<=10.2||Math.min(...zs)>=22.1)continue;
+   assert.ok(Math.max(...xs)<=-35||Math.min(...xs)>=-31,name);
+   west||=Math.max(...xs)===-35;east||=Math.min(...xs)===-31;
+  }
+  assert.ok(west&&east);
+ }
+});
+
+test('morango na mão, mochila e caçamba permanece único após salvar',async()=>{
+ const {retrieveNext,stash,validSave}=await import('./simulation.js');
+ const {truck,cargoOptions,restorePickup}=await import('./pickup.js');
+ let s=freshState();s.inventory=['strawberry'];
+ Object.assign(truck(s),{x:-15.4,z:12.1,area:'mountain',angle:Math.PI/2,bed:['wood']});
+ assert.ok(retrieveNext(s).changed);assert.ok(stash(s).changed);assert.deepEqual(s.inventory,['strawberry']);
+ assert.ok(retrieveNext(s).changed);
+ let choices;const show=(_,text,options)=>choices=options;
+ cargoOptions(s,'mountain',show,()=>{});
+ const add=choices.find(b=>b.name==='Guardar Morango');add.run();add.run();
+ s=JSON.parse(JSON.stringify(s));assert.ok(validSave(s));assert.equal(restorePickup(s),false);
+ assert.deepEqual(s.pickup.bed,['wood','strawberry']);assert.ok(!s.held);assert.deepEqual(s.inventory,[]);
+ cargoOptions(s,'mountain',show,()=>{});
+ choices.find(b=>b.name==='Retirar Morango').run();assert.deepEqual(s.pickup.bed,['wood']);assert.deepEqual(s.inventory,['strawberry']);
+});
