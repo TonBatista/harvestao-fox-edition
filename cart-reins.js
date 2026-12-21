@@ -31,7 +31,7 @@ export function createCartReins(scene){
   side.set(Math.cos(horseYaw),0,-Math.sin(horseYaw));
   for(let n=0;n<2;n++){
    const s=n===0?-1:1,geo=pieces[n].geometry;
-   head.localToWorld(start.set(HALTER[0]*s,HALTER[1],HALTER[2]));handGrip(n,end);
+   if(head.reinAnchors)head.reinAnchors[n].getWorldPosition(start);else head.localToWorld(start.set(HALTER[0]*s,HALTER[1],HALTER[2]));handGrip(n,end);
    const distance=start.distanceTo(end);
    // A soft outward lead clears the horse's cheeks and neck before the
    // leather bows down; the inner and outer reins tighten differently in a turn.

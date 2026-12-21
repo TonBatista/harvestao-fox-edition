@@ -1,6 +1,6 @@
 import {farmGround,shoreTrack} from './farm-landscape.js?v=0.61.0';
 import {ridingYard} from './lot-fronts.js';
-import {pastureModel} from './pasture-models.js?v=0.58.6';
+import {pastureModel} from './pasture-models.js?v=0.61.1';
 import {SERVICES,SERVICE_BOUNDS} from './service-layout.js?v=0.50';
 import {serviceFrontage} from './service-signs.js?v=0.51.1';
 export {SERVICES} from './service-layout.js?v=0.50';
@@ -9,7 +9,7 @@ import {artisanMaterial} from './art-direction.js?v=0.61.0';
 import {createKit} from './region-kit.js?v=0.61.0';
 import {createInteriorRoom,table,chair,shelf,rug,vase,npc,group} from './rural-room.js?v=0.60.25';
 import {addResident} from './new-residents.js?v=0.60.25';
-import {horseModel} from './horse-cart.js?v=0.60.20';
+import {horseModel} from './horse-cart.js?v=0.61.1';
 import {economyState} from './rural-economy.js?v=0.61.0';
 function salePen(k,shop){
  const x=shop.x-8.1,z=shop.z+.4,ground=-1.2,w=6.9,d=5.1;
@@ -27,8 +27,8 @@ function salePen(k,shop){
  k.interact(selling);k.signs.push(selling);
  k.box(k.fixed,barnwood,x,ground+.80,f+.04,1.05,.45,.09,'wood');
  for(const [species,dx,dz,yaw] of [['cow',-1.8,-.2,.45],['sheep',.75,-.4,-.38],['chicken',1.75,.96,-.66]]){
-  const art=pastureModel(species);art.root.position.set(x+dx,ground+.04,z+dz);art.root.rotation.y=yaw;k.dynamic.add(art.root);
-  k.animate((dt,t)=>{art.head.rotation.x=Math.sin(t*.9+dx)*.07;art.head.rotation.y=Math.sin(t*.51+dx)*.16});
+  const art=pastureModel(species);if(art.cow)k.onDispose?.(()=>art.cow.dispose());art.root.position.set(x+dx,ground+.04,z+dz);art.root.rotation.y=yaw;k.dynamic.add(art.root);
+  k.animate((dt,t)=>{art.cow?.update(dt,false,dx);art.head.rotation.x=Math.sin(t*.9+dx)*.07;art.head.rotation.y=Math.sin(t*.51+dx)*.16});
  }
 }
 export function addVillageServices(region){if(region.id!=='village')return;const k=createKit();for(const a of SERVICES){if(a.id==='agroShop')salePen(k,a);const h=k.house(a.x,a.z,5.8,4.1,a.color,a.id==='mechanic'?'#707f7e':a.id==='clothesShop'?'#9d7e92':a.id==='birdClub'?'#6d9080':'#8a8079');h.position.y=-1.2;k.portal({x:a.x-.5,z:a.z+2.65,to:a.id,label:a.name,spawn:[0,3.4],autoRadius:.78});serviceFrontage(k,a);for(const side of[-1,1]){const p=k.plant(a.x+side*3.35,a.z-.4,.85,side>0?'#b9a5b0':'#d7bd82');p.position.y=-1.18}}for(const side of[-1,1])for(const z of[59,76]){const p=k.tree(side*11,z,.76);p.position.y=-1.2;const bed=k.floor('#9cae7b',6,5,side*11,z,-1.18,'moss');for(let i=0;i<7;i++){const plant=k.plant(side*11+Math.sin(i*2.4)*2,z+Math.cos(i*2.4)*1.7,.60,i%2?'#b99aa8':'#d4bd83');plant.position.y=-1.15}}const e=k.finish({id:'village-services',indoors:true,bounds:SERVICE_BOUNDS});const update=region.update;region.update=(dt,t)=>{update(dt,t);e.update(dt,t)};region.fixed.add(e.fixed);region.dynamic.add(e.dynamic);region.colliders.push(...e.colliders);region.portals.push(...e.portals);region.interactions.push(...e.interactions);region.signs.push(...e.signs);}

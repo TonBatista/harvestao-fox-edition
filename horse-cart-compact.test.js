@@ -34,7 +34,9 @@ test('legacy parking centers and area survive migration; coupled axle distance a
  wagon.commit(h,next);wagon.update(0,'farm',true,true,1);
  close(wagon.wheels[0].rotation.x,.50/(.5*.8));
  assert.ok(wagon.toggle('farm',true,()=>true).changed);
- const parked={...h.cartPose};wagon.recall(h,{x:6,z:7,angle:Math.PI},'farm');
+ const parked={...h.cartPose},beforeRecall=[h.x,h.z];
+ wagon.parkForRecall(h);
+ assert.deepEqual([h.x,h.z],beforeRecall);
  assert.deepEqual(h.cartPose,parked);
 });
 test('migration of a coupled legacy save re-seats the drawbar without changing track angle or generating false wheel travel',()=>{

@@ -1,7 +1,7 @@
 import {makeQuilt,makePillow,makeContact} from './bed-quilt.js?v=sono1';
 import {buildCoopHen} from './coop-hen-study.js?v=0.58.5';
 import {HOUSE_BED_NAME,houseBedPoints} from './bed-interaction.js?v=0.58.0';
-import {pastureModel} from './pasture-models.js?v=0.58.6';
+import {pastureModel} from './pasture-models.js?v=0.61.1';
 import {availableEggs} from './simulation.js?v=0.60.18';
 import {indoorLocation,transportRoster,propertyKey} from './transport-rules.js?v=0.60.18';
 import * as T from './three.module.js';
@@ -40,9 +40,10 @@ function batchParts(part){part.updateMatrixWorld(true);const inv=part.matrixWorl
 function oval(k,p,color,x,y,z,sx,sy,sz,segments=14,rings=9){const g=new T.SphereGeometry(1,segments,rings),o=k.ball(p,color,x,y,z,sx,sy,sz);o.geometry=g;return o}
 function stallAnimal(k,x,z,yaw,name,seed,animalId,species){
  const rig=pastureModel(species,animalId==='pacoca'?'russet':''),hen=species==='chicken';
+ if(rig.cow)k.onDispose?.(()=>rig.cow.dispose());
  rig.root.position.set(x,0,z);rig.root.rotation.y=yaw;k.dynamic.add(rig.root);
  if(!hen)k.roundSolid(x,z,species==='cow'?.72:.54);
- k.animate((dt,time)=>{rig.body.scale.y=1+Math.sin(time*1.8+seed)*.009;
+ k.animate((dt,time)=>{if(rig.root.visible)rig.cow?.update(dt,false,seed);rig.body.scale.y=1+Math.sin(time*1.8+seed)*.009;
   rig.head.rotation.y=Math.sin(time*.65+seed)*.11;rig.head.rotation.x=hen?.08+Math.pow(Math.max(0,Math.sin(time*1.45+seed)),4)*.45:Math.sin(time*.83+seed)*.052});
  k.interact({x:hen?x:Math.sign(x)*2.35,z,label:'Acariciar '+name,type:'pet',data:{name,animal:species,animalId},radius:hen?1.3:1.65});return rig.root;
 }

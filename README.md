@@ -1,3 +1,7 @@
+# Harvestão · Fox Edition 0.61.1
+
+- Canela, a vaca e o carcará ganharam novos modelos animados. O jogo carrega cada modelo quando necessário e mantém o visual anterior se o arquivo não abrir. Os controles e o progresso continuam os mesmos.
+
 # Harvestão · Fox Edition 0.61.0
 
 - Vila Santa Cruz e regiões conectadas por trilhas e pontes, com iluminação noturna, haras, margens e desfiladeiro. Abra o mapa pelo botão ou com M. Os números identificam locais.
