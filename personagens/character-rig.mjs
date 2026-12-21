@@ -1,3 +1,4 @@
+import {bibPattern} from './jardineira.mjs';
 import {fieldFabric,FABRIC_IDS} from './field-fabric.mjs';
 import {residentParts} from './resident-parts.mjs';
 // Shared visual rig. No DOM, scene, storage or game state dependencies.
@@ -111,6 +112,7 @@ function makeAvatar(source,opts,phase=0){
   if(!o.isSkinnedMesh)return;
   const id=partId(o);parts.push({o,id,color:o.material.color.clone()});
   if(id==='Mangas')sleeveWeights(o);
+  if(id==='RoupaSafari'&&o.material.name.includes('lona'))bibPattern(o.material);
   if((id==='Mangas'||id==='Blusa')&&!/couro/i.test(o.material.name))fieldFabric(o.material);
   if(id==='Calca')garmentWeights(o,id);
   if(id==='Face_F'||id==='Face_M')garmentShader(o.material,'faceHair');
@@ -124,11 +126,15 @@ function makeAvatar(source,opts,phase=0){
   skinFactor.set(o.colors.skin??'#e1a584');skinFactor.r/=neutralSkin.r;skinFactor.g/=neutralSkin.g;skinFactor.b/=neutralSkin.b;
   for(const {o:m,id,color} of parts){
    if(id.startsWith('resident:'))continue;
-   const isHat=id.startsWith('Chapeu'),alt=id.startsWith('Roupa'),acc=id.startsWith('Acessorio'),shortTop=o.outfit==='explorer'||o.outfit==='safari';
+   const bib=o.outfit==='overalls';
+   const isHat=id.startsWith('Chapeu'),alt=id.startsWith('Roupa'),acc=id.startsWith('Acessorio'),shortTop=bib||o.outfit==='explorer'||o.outfit==='safari';
    const hair=id.startsWith('Cabelo'),scalp=id.startsWith('Crânio'),face=id.startsWith('Face');
    m.visible=(hair||scalp||face)?id.endsWith('_'+o.face)&&(!hair||['short','braids'].includes(o.hair)):id==='Trancas'?o.hair==='braids':
    isHat?id==='Chapeu'+o.hat:acc?id==='Acessorio'+o.accessory:alt?id===({explorer:'RoupaExplorador',rain:'RoupaChuva',safari:'RoupaSafari'}[o.outfit]):
    (id==='Blusa'||id==='Mangas'||id==='Cinto')?o.outfit==='field':id==='Bracos'?o.outfit!=='rain':true;
+   if(m.material.userData.bib)m.material.userData.bib.value=bib;
+   if(bib&&alt)m.visible=Boolean(m.material.userData.bib);
+   if(bib&&id==='Cinto')m.visible=true;
    const sub=m.material.name.toLowerCase(),shader=m.material.userData.shade;
    if(shader){shader.skin.value.copy(skinFactor);shader.tone.value.set(o.colors.hair);shader.clip.value=id==='Bracos'?(shortTop?.116:.025):.218+.152*o.pants;}
    const role=isHat?'hat':acc?(/metal|vidro|lente|fivela|rebite/.test(sub)?null:'accessory'):alt?(/metal|vidro|lente|fivela|rebite/i.test(sub)?null:'top'):hair||id==='Trancas'&&!sub.includes('couro')||scalp&&!sub.includes('pele')?'hair':
@@ -145,6 +151,8 @@ function makeAvatar(source,opts,phase=0){
     if(id==='Blusa'&&sub.includes('canesu'))m.material.color.multiplyScalar(.84);
     if(role==='boot'&&sub.includes('sola'))m.material.color.multiplyScalar(.50);
    }else{m.material.color.copy(color);if(!face&&sub.includes('pele'))m.material.color.multiply(skinFactor);}
+   if(bib&&id==='Calca')m.material.color.set(sub.includes('ocre')?'#938b9c':'#777181');
+   if(bib&&id==='Cinto')m.material.color.set(sub.includes('caqui')?'#777181':sub.includes('fivela')?'#cb9851':'#79533a');
    if(m.material.userData.fabric)m.material.userData.fabric.value=Math.max(0,FABRIC_IDS.indexOf(o.fabric));
    const dict=m.morphTargetDictionary;
    if(dict){

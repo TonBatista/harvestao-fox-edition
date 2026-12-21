@@ -1,6 +1,6 @@
 import {TEST_PLAYER,TEST_NPCS,PILOT_IDS,pilotDefault,pilotColors} from './interaction-pilot.mjs?v=0.60.25';
 import { RESIDENT_GROUPS, RESIDENTS, residentLook } from './resident-catalog.mjs';
-import {createCharacterRig} from './character-rig.mjs?v=7';
+import {createCharacterRig} from './character-rig.mjs?v=8';
 import {createHistory} from './editor-history.mjs';
 import {optionArt} from './editor-options.mjs';
 import {normalizeLook,encodeLook,decodeLook} from './character-look.mjs';

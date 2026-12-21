@@ -82,6 +82,8 @@ uniform float seasonClearEnabled;
 uniform float seasonFoliageMix;
 uniform float seasonVariation;
 uniform vec2 atlasOrigin;
+uniform sampler2D cloudField;
+uniform vec3 cloudDrift;
 uniform float continuousGround;
 uniform vec3 seasonTintA;
 uniform vec3 seasonTintB;
@@ -95,6 +97,11 @@ uniform vec2 seasonSnowThreshold;
 const fragmentSurface = `
 #include <color_fragment>
 if ( seasonEnabled > .5 ) {
+  if(cloudDrift.z>0.0){
+    vec2 uvCloud=(vSeasonWorldPosition.xz+atlasOrigin+cloudDrift.xy)/96.;
+    float field=texture2D(cloudField,uvCloud).r*.78+texture2D(cloudField,uvCloud*2.0+.31).r*.22;
+    diffuseColor.rgb*=1.-cloudDrift.z*smoothstep(.40,.70,field)*smoothstep(.12,.66,vSeasonWorldNormal.y);
+  }
   float seasonLuminance = clamp( dot( diffuseColor.rgb, vec3( .2126, .7152, .0722 ) ), 0.0, 1.0 );
   if ( seasonFoliageMix > .001 ) {
     // Continuous ground colour. Per-crown variation stays discrete on trees.
@@ -135,7 +142,22 @@ export function createSeasonalScenery({season = 0, indoors = false} = {}) {
   let clearStamp='';const clearTexture=new T.DataTexture(new Uint8Array(4),1,1,T.RGBAFormat);clearTexture.needsUpdate=true;
   const origin=new T.Vector2();
   function setOrigin(x=0,z=0){origin.set(x,z)}
-  const clearUniforms={atlasOrigin:{value:origin},seasonClearMap:{value:clearTexture},seasonClearBounds:{value:new T.Vector4(0,0,1,1)},seasonClearEnabled:{value:0}};
+  // Campo periódico suavizado uma vez, deslocamento contínuo entre distritos.
+  const seed=Float32Array.from({length:64},()=>Math.random());
+  const pixels=new Uint8Array(128*128);
+  const at=(i,j)=>seed[(i%8)+8*(j%8)],fade=u=>u*u*(3-2*u);
+  for(let n=0;n<pixels.length;n++){
+    const x=(n%128)/16,z=Math.floor(n/128)/16,i=Math.floor(x),j=Math.floor(z);
+    const u=fade(x-i),v=fade(z-j);
+    pixels[n]=255*((at(i,j)*(1-u)+at(i+1,j)*u)*(1-v)+(at(i,j+1)*(1-u)+at(i+1,j+1)*u)*v);
+  }
+  const noise=new T.DataTexture(pixels,128,128,T.RedFormat);
+  noise.wrapS=noise.wrapT=T.RepeatWrapping;noise.minFilter=noise.magFilter=T.LinearFilter;noise.needsUpdate=true;
+  const drift=new T.Vector3();
+  function clouds(time,night,weather){
+    drift.set(time*.126,time*.057,inside?0:.24*(1-night)**2*(weather==='rain'?.25:1));
+  }
+  const clearUniforms={cloudField:{value:noise},cloudDrift:{value:drift},atlasOrigin:{value:origin},seasonClearMap:{value:clearTexture},seasonClearBounds:{value:new T.Vector4(0,0,1,1)},seasonClearEnabled:{value:0}};
   function updateSnowMask(state){const active=state.season===3&&['farm','homestead'].includes(state.region);clearUniforms.seasonClearEnabled.value=active?1:0;if(!active)return;const f=fieldForState(state),r=snowRecord(state),wet=(state.plots||[]).filter(p=>p.wet).map(p=>p.z*f.cols+p.x),key=JSON.stringify([state.region,state.homesteads?.selected,r.day,r.tiles,wet]);if(key===clearStamp)return;clearStamp=key;const data=new Uint8Array(f.cols*f.rows*4);for(const i of r.tiles)if(Number.isInteger(i)&&i>=0&&i<f.cols*f.rows){data[i*4]=255;data[i*4+3]=255}for(const i of wet)if(i>=0&&i<f.cols*f.rows){data[i*4+1]=255;data[i*4+3]=255}clearTexture.image={data,width:f.cols,height:f.rows};clearTexture.needsUpdate=true;clearUniforms.seasonClearBounds.value.set(f.x-TILE/2,f.z-TILE/2,f.cols*TILE,f.rows*TILE)}
 
 
@@ -251,6 +273,6 @@ export function createSeasonalScenery({season = 0, indoors = false} = {}) {
     return {season:currentSeason, indoors:inside, roots:roots.size, materials, meshes, bindings:meshes};
   }
 
-  function dispose() { for (const root of [...roots.keys()]) release(root); }
-  return {setOrigin,updateSnowMask,bind, setSeason, setIndoors, release, disposeRoot:release, dispose, inspect};
+  function dispose() { noise.dispose();for (const root of [...roots.keys()]) release(root); }
+  return {clouds,setOrigin,updateSnowMask,bind, setSeason, setIndoors, release, disposeRoot:release, dispose, inspect};
 }

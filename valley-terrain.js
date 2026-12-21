@@ -1,6 +1,6 @@
 import {serraHeight} from './serra.js';
 import {porchHeight} from './lake-bank.js?v=0.61.3';
-import {valleyHeight} from './v5-layout.js?v=0.61.3';
+import {valleyHeight} from './v5-layout.js?v=0.61.5';
 import {villageGroundHeight,villageWalkHeight} from './village-layout.js?v=0.50';
 import {buildLaneHomes,gazeboFloorHeight} from './rural-village.js?v=0.61.3';
 import {coastalGroundHeight} from './coastal-layout.js?v=0.47';

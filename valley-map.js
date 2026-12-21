@@ -1,6 +1,6 @@
 import {districts} from './v5-layout.js?v=0.61.3';
 import {lakeLots} from './homestead-rules.js?v=0.61.3';
-import {INTERIOR_DESTINATIONS} from './interior-catalog.js?v=0.50';
+import {INTERIOR_DESTINATIONS} from './interior-catalog.js?v=0.61.5';
 // Câmera ortográfica vertical, norte no topo. Uma unidade da vista = um metro.
 const project=(area,x,z)=>[districts[area][0]+x+240,districts[area][1]+z+156];
 const pins=[

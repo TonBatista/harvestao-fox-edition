@@ -32,7 +32,8 @@ export function distanceToStream(x,z){
 }
 export function villageGroundHeight(x,z){
  const land=villageLandHeight(x,z),distance=distanceToStream(x,z);
- return land-(z<26.8?.46:.71)*(1-clamp((distance-.87)/.46));
+ const floor=Math.min(land-(z<26.8?.46:.71),villageWaterHeight(z)-.38);
+ return lerp(floor,land,clamp((distance-.87)/.46));
 }
 export function villageWaterHeight(z){
  if(z<22.4)return villageLandHeight(-33,z)-.10;

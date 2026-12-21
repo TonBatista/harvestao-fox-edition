@@ -1,0 +1,111 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+// Only canvas painting is stubbed: geometry, materials, transforms, colliders,
+// animation callbacks and path finding all run against the real Three module.
+const noop=()=>{};
+const context={};
+for(const method of ['fillRect','clearRect','strokeRect','beginPath','closePath','moveTo','lineTo','arc','ellipse','roundRect','fill','stroke','save','restore','translate','rotate','scale','drawImage','fillText','strokeText','bezierCurveTo','quadraticCurveTo'])context[method]=noop;
+context.createLinearGradient=context.createRadialGradient=()=>({addColorStop:noop});
+context.measureText=text=>({width:String(text).length*8});
+context.createImageData=(w,h)=>({data:new Uint8ClampedArray(w*h*4)});
+context.putImageData=noop;
+globalThis.document={createElement(name){assert.equal(name,'canvas');return {width:256,height:256,getContext(){return context}}}};
+context.rect=context.clip=context.setLineDash=noop;
+context.getImageData=(x,y,w,h)=>context.createImageData(w,h);
+context.createPattern=()=>null;
+const {freshState}=await import('./simulation.js');
+const {buildVillage}=await import('./region-village.js');
+const {addVillageExpansion}=await import('./village-expansion.js');
+const {addVillageStreets,pavement}=await import('./village-streets.js');
+const {applyRelief}=await import('./valley-terrain.js');
+const {colliderContains}=await import('./scene-collisions.js');
+const {paths,closest,bridges,brookX,locate,trailSupports,valleyHeight}=await import('./v5-layout.js');
+const {crossings}=await import('./canyon.js');
+const {decks,switchbacks}=await import('./serra-course.js');
+const {tractorFootprint,collisionField}=await import('./vehicle-collisions.js');
+const {chassis}=await import('./pickup.js');
+const {buildCrossroads}=await import('./santa-cruz.js');
+const T=await import('./three.module.js');
+
+test('a malha termina em outro eixo ou na divisa de um destino',()=>{
+ for(const p of paths)for(const [x,z] of [p[0],p.at(-1)]){
+  if(locate(x,z)!=='valleyTrail')continue;
+  const gap=Math.min(...paths.filter(q=>p!==q).map(q=>closest(q,x,z)[0]));
+  assert.ok(gap<.1,`${x}, ${z} sem ligação, distância ${gap}`);
+ }
+});
+test('vias da vila, capela e ponte do portão livres',()=>{
+ const state=freshState(),v=buildVillage(state);
+ applyRelief(v);addVillageExpansion(v,state);addVillageStreets(v);
+ const free=(x,z)=>!v.colliders.some(c=>colliderContains(c,x,z));
+ const entry=v.portals.find(o=>o.to==='chapel');
+ assert.ok(free(entry.x,entry.z));assert.equal(v.gardenBeds.length,4);
+ for(const x of [-12,12])for(let z=-27;z<-13;z+=.2)assert.ok(free(x,z)&&pavement(x,z)?.kind==='road',x+','+z);
+ const field=collisionField(v.colliders,[-41,41,-31,98]);
+ for(const z of [16.18,-12.78])for(let x=-37;x<-13;x+=.15){
+  assert.ok(free(x,z)&&pavement(x,z)?.kind==='road',x+','+z);
+  for(const fn of [tractorFootprint,chassis])for(const angle of [-Math.PI/2,Math.PI/2])assert.ok(field.allows(fn({x,z,angle})),x+','+z);
+ }
+});
+test('pontes do vale e guarda-corpo real do pico',()=>{
+ const v=buildCrossroads(freshState(),g=>new T.Group());
+ const free=(x,z)=>!v.colliders.some(c=>colliderContains(c,x,z));
+ for(const [x,z] of switchbacks)assert.ok(free(x,z),x+','+z);
+ for(let i=0;i<=100;i++){
+  const x=129.35+3.3*i/100,z=-108.48+2.96*i/100;
+  assert.ok(!free(x,-108.48)&&!free(x,-105.52)&&!free(132.65,z));
+ }
+ assert.ok(free(129.35,-107)&&free(131,-107));
+ const nearby=(x,z)=>collisionField(v.colliders.filter(c=>Math.abs(c.x-x)<14&&Math.abs(c.z-z)<14),v.bounds);
+ for(const [x,z,ns] of [[70,-41,false],...crossings,...bridges.map(z=>[brookX(z),z,false]),...decks.map(([x,z])=>[x,z,false])]){
+  let grade=0;const field=nearby(x,z);
+  for(const direction of [-1,1])for(const fn of [tractorFootprint,chassis]){
+   let last;
+   for(let i=-80;i<=80;i++){
+    const u=x+(ns?0:i*.1),w=z===-68?z-Math.max(0,67-u)*.5-Math.max(0,u-75)*.25:z+(ns?i*.1:0),h=valleyHeight(u,w);
+    if(last!=null)grade=Math.max(grade,Math.abs(last-h)*10);
+    last=h;
+    const points=fn({x:u,z:w,angle:Math.atan2(ns?0:direction,ns?direction:0)});
+    assert.ok(trailSupports('valleyTrail',points)&&field.allows(points),u+','+w);
+   }
+  }
+  assert.ok(grade<.55);
+  console.log('ponte',x,z,'inclinação máxima em 8m',grade.toFixed(3));
+ }
+});
+
+test('sombra contínua na troca de distrito, atenuada na chuva e ausente à noite e dentro de casa',async()=>{
+ const {createSeasonalScenery}=await import('./seasonal-scenery.js');
+ const scenery=createSeasonalScenery(),mesh=new T.Mesh(new T.PlaneGeometry(),new T.MeshStandardMaterial());
+ mesh.material.userData.seasonSurface='ground';scenery.bind(mesh);
+ const shader={vertexShader:'#include <begin_vertex>',fragmentShader:'#include <color_fragment>',uniforms:{}};
+ mesh.material.onBeforeCompile(shader);
+ const {cloudDrift,cloudField,atlasOrigin}=shader.uniforms;
+ assert.equal(cloudField.value.image.width,128);
+ scenery.clouds(42,0,'sun');
+ const daylight=cloudDrift.value.clone();
+ scenery.setOrigin(-85,51);scenery.clouds(42,0,'sun');
+ assert.equal(26+atlasOrigin.value.x,-59);assert.deepEqual(cloudDrift.value,daylight);
+ scenery.clouds(43,0,'rain');assert.ok(cloudDrift.value.z<daylight.z&&cloudDrift.value.z>0);
+ assert.ok(Math.abs(cloudDrift.value.x-daylight.x-.126)<1e-6);
+ scenery.clouds(43,1,'sun');assert.equal(cloudDrift.value.z,0);
+ scenery.setIndoors(true);scenery.clouds(45,0,'sun');assert.equal(cloudDrift.value.z,0);
+ scenery.dispose();
+});
+
+test('jardineira no fluxo de Personagens mantém perfil e opções anteriores',async()=>{
+ const {applyDraft,snapshotDraft,currentEditorLook}=await import('./revisao/interface.js');
+ const {TEST_PLAYER}=await import('./personagens/interaction-pilot.mjs');
+ const {normalizeLook,encodeLook}=await import('./personagens/character-look.mjs');
+ const store=new Map(),storage={getItem:key=>store.get(key),setItem:(key,value)=>store.set(key,value)};
+ for(const face of ['F','M'])for(const shape of ['Classic','Esbelto','Robusto','Forte']){
+  const profile={outfit:'summer',modularAvatar:encodeLook({face,shape,outfit:'safari',hat:'Safari'})};
+  const seed=snapshotDraft(storage,profile);
+  const next=normalizeLook({...currentEditorLook(profile),outfit:'overalls'});
+  storage.setItem(TEST_PLAYER,JSON.stringify(encodeLook(next)));
+  assert.ok(applyDraft(storage,profile,seed));
+  assert.equal(profile.outfit,'summer');assert.equal(next.outfit,'overalls');
+  assert.deepEqual(currentEditorLook(JSON.parse(JSON.stringify(profile))),next);
+ }
+});

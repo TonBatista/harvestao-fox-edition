@@ -6,7 +6,7 @@ let length=0;
 const spans=nodes.slice(1).map(([u,v],i)=>{
  const [x,z]=nodes[i],dx=u-x,dz=v-z,n=Math.hypot(dx,dz),s=length;
  length+=n;
- return {x,z,a:dx/n,b:dz/n,n,s,l:Math.min(x,u)-15,r:Math.max(x,u)+15,t:Math.min(z,v)-15,d:Math.max(z,v)+15};
+ return {x,z,a:dx/n,b:dz/n,n,s,l:Math.min(x,u)-36,r:Math.max(x,u)+36,t:Math.min(z,v)-36,d:Math.max(z,v)+36};
 });
 export const channelLength=length;
 const bridge=spans[8].s+10;
@@ -17,16 +17,16 @@ export function section(s){
  const p=spans.find(p=>s<=p.s+p.n)||spans.at(-1),t=s-p.s;
  return {x:p.x+p.a*t,z:p.z+p.b*t,nx:p.b,nz:-p.a};
 }
-export function channel(x,z){
- if(x<29||z>-6)return null;
- let d2=225,s=0;
+export function channel(x,z,radius=15){
+ if(x<44-radius||z>-21+radius)return null;
+ let d2=radius*radius,s=0;
  for(const p of spans){
   if(x<p.l||x>p.r||z<p.t||z>p.d)continue;
   const u=x-p.x,v=z-p.z,t=Math.max(0,Math.min(p.n,u*p.a+v*p.b));
   const dd=(u-t*p.a)**2+(v-t*p.b)**2;
   if(dd<d2){d2=dd;s=p.s+t}
  }
- return d2<225?{d:Math.sqrt(d2),s}:null;
+ return d2<radius*radius?{d:Math.sqrt(d2),s}:null;
 }
 // x, z, eixo norte-sul, acabamento. A mesma faixa guia a malha e as rodas.
 export const crossings=[[48,-107,false,'stone'],[51,-71,false,'truss'],[110,-22,true,'stone']];
@@ -44,13 +44,17 @@ export function cutBank(y,x,z,ground){
   const w=smooth((5-Math.abs(x-87))/3)*smooth((-3-z)/9);
   y+=(3.5-y)*w;
  }
- const c=channel(x,z);if(!c)return y;
+ const c=channel(x,z,z<-42?36:15);if(!c)return y;
  const {d,s}=c,h=level(s),rim=12*smooth((60-s)/18)+4.8+7.1*smooth((bridge-s-12)/48)-4.8*smooth((s-bridge-25)/65);
- let top=y+(rim-y)*smooth((14-d)/7);
+ // O talude externo começa longe da borda. A parede de rocha e o leito mantêm seu perfil.
+ const reach=14+21*smooth((-z-42)/17);
+ const shoulder=4.8+4.2*smooth((-z-46)/23)+2.9*smooth((-z-76)/25)+12*smooth((-z-110)/18);
+ const grade=rim+(shoulder-rim)*smooth((-z-48)/18);
+ let top=y+(grade-y)*smooth((reach-d)/(reach-7));
  // O tabuleiro fica nivelado também no sentido transversal.
- if(d<9&&archDistance(x,z)<5){
+ if(d<11&&archDistance(x,z)<5){
   const target=z< -90?11.9:z< -55?9:3;
-  top+=(target-top)*smooth((5-archDistance(x,z))/2)*smooth((9-d)/2);
+  top+=(target-top)*smooth((5-archDistance(x,z))/2)*smooth((11-d)/4);
  }
  if(!ground&&Math.abs(z+41)<=1.72&&Math.abs(x-70)<=6.8)return 4.8;
  if(d>6.55&&!(Math.abs(x-87)<2.7&&z>=-22.5&&z<=-11))return top;

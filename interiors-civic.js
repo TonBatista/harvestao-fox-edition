@@ -15,7 +15,7 @@ function bottle(k,p,x,y,z,color='#a0b7a5',r=.10){k.cyl(p,color,x,y+r*1.5,z,r,r*3
 function leafPrint(k,x,z){const g=group(k.fixed,x,1.78,z);k.box(g,C.oak,0,0,0,1.22,1.46,.08,'wood');k.box(g,'#e2d5b6',0,0,.046,1.07,1.30,.018);for(let i=0;i<5;i++){const y=-.4+i*.19,s=i%2?-1:1;k.beam(g,'#85946a',[0,-.5,.061],[0,.48,.061],.012,'plain');const l=k.ball(g,'#8fa177',s*.14,y,.064,.21,.065,.019);l.rotation.z=s*.4}return g}
 
 export function buildChapel(state={}){
- const k=createInteriorRoom({id:'chapel',label:'Capela Sta Julieta',w:12,d:11,wall:'#ded6bd',returnTo:'village',returnSpawn:[-19.5,-18.35]}),F=k.fixed;
+ const k=createInteriorRoom({id:'chapel',label:'Capela Sta Julieta',w:12,d:11,wall:'#ded6bd',returnTo:'village',returnSpawn:[-.65,-17.65]}),F=k.fixed;
  rug(k,0,.35,1.65,8.5,'#a69b82');for(const x of[-.72,.72])k.box(F,'#d5c398',x,.068,.35,.035,.01,8.2);
  for(const z of[-.75,1.35,3.45])for(const s of[-1,1])pew(k,s*3.15,z,3.25);
  // A timber-framed stained glass garden catches the warm afternoon light.
@@ -37,7 +37,7 @@ export function buildChapel(state={}){
 }
 
 export function buildLibrary(){
- const k=createInteriorRoom({id:'library',label:'Biblioteca do Vale',w:13,d:10.5,wall:'#d3d8c0',returnTo:'village',returnSpawn:[2.3,-18.85]}),F=k.fixed;
+ const k=createInteriorRoom({id:'library',label:'Biblioteca do Vale',w:13,d:10.5,wall:'#d3d8c0',returnTo:'village',returnSpawn:[-19.5,-18.35]}),F=k.fixed;
  for(const [x,w]of[[-5.4,1.65],[0,2.6],[5.4,1.65]])shelf(k,x,-4.55,w,'books');
  rug(k,.7,.45,4.35,4.25,'#9da58a');for(const x of[-1.24,2.64])k.box(F,'#d5c8a2',x,.066,.45,.055,.012,3.91);
  const reading=table(k,2.10,-.20,2.6,1.9,.80);for(const [x,z,a]of[[2.10,1.35,Math.PI],[3.90,-.2,-Math.PI/2]])chair(k,x,z,a);book(k,reading,-.60,.91,.22,'#8b9a77',true);book(k,reading,.60,.91,-.24,'#aa8b75',true);vase(k,reading,0,.92,-.53,'#b3a07b');

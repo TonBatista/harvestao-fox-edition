@@ -1,8 +1,8 @@
 export const INTERIOR_DESTINATIONS=[
  {id:'capoeiraHall',label:'Grupo Alforria · salão de treino',description:'Varanda elevada, roda no piso de madeira, berimbaus e atabaque',icon:'◎',exterior:'beach',entry:[-31,-3.28],returnSpawn:[-31,-2.35],replaces:[]},
  {id:'lighthouseUpper',label:'Galeria do Farol',description:'Lanterna central, janelas para o mar e luneta da ilha',icon:'☼',exterior:'lighthouse',entry:[-2.7,.45],returnSpawn:[-2.7,.7],replaces:[]},
- {id:'chapel',label:'Capela Sta Julieta',description:'Vó Cidinha, flores e acolhimento da comunidade',icon:'✧',exterior:'village',entry:[-19.5,-19.5],returnSpawn:[-19.5,-18.35],replaces:['Capela da vila']},
- {id:'library',label:'Biblioteca do Vale',description:'Livros, herbário e cadernos de aves',icon:'▤',exterior:'village',entry:[2.3,-20],returnSpawn:[2.3,-18.85],replaces:['Ler na biblioteca']},
+ {id:'chapel',label:'Capela Sta Julieta',description:'Vó Cidinha, flores e acolhimento da comunidade',icon:'✧',exterior:'village',entry:[-.65,-18.81],returnSpawn:[-.65,-17.65],replaces:['Capela da vila']},
+ {id:'library',label:'Biblioteca do Vale',description:'Livros, herbário e cadernos de aves',icon:'▤',exterior:'village',entry:[-19.5,-19.55],returnSpawn:[-19.5,-18.35],replaces:['Ler na biblioteca']},
  {id:'clinic',label:'Clínica da Clara',description:'Botica, ervas e cuidados do campo',icon:'✚',exterior:'village',entry:[-23.7,12.5],returnSpawn:[-23.7,13.6],replaces:['Clínica da Clara']},
  {id:'inn',label:'Pousada Girassol',description:'Café, tortas, recepção e quarto de hóspedes',icon:'☕',exterior:'village',entry:[23.5,2.1],returnSpawn:[23.5,3.25],replaces:['Pousada Girassol']},
  {id:'rosaHouse',label:'Casa da Rosa',description:'Costura, cozinha e colchas artesanais',icon:'⌂',exterior:'village',entry:[20.75,-19.1],returnSpawn:[20.75,-17.95],replaces:[]},

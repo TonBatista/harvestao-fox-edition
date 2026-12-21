@@ -3,7 +3,7 @@ export const LOOK_VERSION=1;
 const options=Object.freeze({
  face:['M','F'],hair:['short','braids','crop','swept','curls','waves','bob','bun','spiky','sidebraid'],shape:['Classic','Esbelto','Robusto','Forte'],
  fabric:FABRIC_IDS,
- outfit:['field','safari','explorer','rain'],
+ outfit:['field','overalls','safari','explorer','rain'],
  hat:['none','Bone','Invertido','Safari','Bucket','Gorro','Ushanka','Newsboy','Turban','Bandana','Mineiro'],
  beard:['none','moustache','full','goatee','stubble'],trim:['none','scarf','shawl','apron','vest','cord'],glasses:['none','glasses','roundGlasses'],
  accessory:['none','Mochila','Binoculo','Cantil']

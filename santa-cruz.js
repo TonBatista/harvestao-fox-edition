@@ -8,7 +8,7 @@ import {waterMaterial,waterRibbon} from './region-nature.js?v=0.61.3';
 import * as T from './three.module.js';
 import {createKit} from './region-kit.js?v=0.60.22';
 import {buildLaneHomes} from './rural-village.js?v=0.61.3';
-import {lanePoint,reaches,brookX,bridges,overBrook,districts,locate,distance,paths,homes,closest,valleyHeight,shoreX,shoreZ,ravine} from './v5-layout.js?v=0.61.3';
+import {lanePoint,reaches,brookX,bridges,overBrook,districts,locate,distance,paths,homes,closest,valleyHeight,shoreX,shoreZ,ravine} from './v5-layout.js?v=0.61.5';
 
 import {routeCue,sightlineClear} from './fox-route-cues.js';
 const routeTints=new Map(['#e7c996','#aeaa91'].map(x=>[x,new T.Color(x)]));
@@ -18,7 +18,7 @@ const wood='#a97449',dark='#644431';
 const smooth=(x)=>Math.max(0,Math.min(1,x));
 function lanes(){
  const all=paths.slice();
- all.push([[84,-1],[87,-6],[87,-13],[87,-21]]);
+ all.push([[87,-1.6],[87,-6],[87,-13],[87,-21]]);
  for(const [x,z,angle] of Object.values(homes).flat()){
   if(angle){
    const step=lanePoint(x,z,angle,3.8);
@@ -33,7 +33,7 @@ function lanes(){
  }
  return all.flatMap((p,i)=>p.slice(1).map(([X,Z],j)=>{
   const [x,z]=p[j],a=X-x,b=Z-z;
-  return {x,z,a,b,u:X,v:Z,len:1/(a*a+b*b),width:i>=paths.length?.84:[7,0,1,15].includes(i)?2.25:i===8||i===9?1.43:1.85}
+  return {x,z,a,b,u:X,v:Z,len:1/(a*a+b*b),width:i>=paths.length?.84:[7,0,1,15].includes(i)?2.25:[8,9,11,18,19,24,25].includes(i)?2.16:1.85}
  }))
 }
 function roadDist(roads,x,z){
@@ -240,7 +240,7 @@ function routeWayfinding(k,roads){
 function summit(k){
  const F=k.fixed;
  for(const [x,z,y] of decks){
-  for(let j=-10;j<=10;j++)k.box(F,j%3?wood:'#c69661',x+j*.36,y-.095,z,.354,.19,5.2,'wood');
+  for(let j=-10;j<=10;j++)k.box(F,j%3?wood:'#c69661',x+j*.36,y-.095,z,.354,.19,5.2,'bridgeOak');
   for(const side of [-1,1]){
    const v=z+side*2.54;
    k.box(F,dark,x,y-.23,v,7.7,.33,.2,'wood');
@@ -266,17 +266,19 @@ function summit(k){
  k.interact({type:'info',x:115,z:-82,radius:1.5,label:'Trilha do Pico',data:{text:'Deixe o veículo aqui e siga a trilha a pé até o alto.'}});
  for(let j=-5;j<=5;j++)k.box(F,j%3?wood:'#c69661',131,27.53,-107+j*.29,3.5,.19,.28,'wood');
  for(const x of [129.35,132.65])for(const z of [-108.48,-105.52])k.cyl(F,dark,x,27.45,z,.09,2.25,'wood');
- for(const h of [28,28.5]){
-  k.box(F,wood,131,h,-108.48,3.4,.1,.12,'wood');
-  k.box(F,wood,132.65,h,-107,.12,.1,3,'wood');
+ // O último trecho entra pela face oeste. Os três lados e os cantos restantes são contínuos.
+ for(const [x,z,w,d] of [[131,-108.48,3.47,.16],[132.65,-107,.16,3.12],[131,-105.52,3.47,.16]]){
+  k.solid(x,z,w,d,{kind:'pico-rail'});
+  for(const h of [28,28.5])k.box(F,wood,x,h,z,w,.1,d,'wood');
  }
+ for(const z of [-108.48,-105.52])k.roundSolid(129.35,z,.1);
  k.interact({type:'info',x:131,z:-107,radius:1.6,label:'Pico da Lua',data:{text:'Daqui dá para seguir o caminho do rio até o mar.'}});
 }
 function mountain(k){
  const F=k.fixed;
  for(let j=0;j<38;j++){
   const x=63.525+.35*j;
-  k.box(F,j%4?wood:'#bd8b57',x,4.731+.019*noise(j),-41,.333,.182,3.44,'wood');
+  k.box(F,j%4?wood:'#bd8b57',x,4.731+.019*noise(j),-41,.333,.182,3.44,'bridgeOak');
  }
  for(const s of [-1,1]){
   const z=-41+1.63*s;
@@ -398,7 +400,7 @@ function blendEdges(k,roads,map){
  const mat=new T.MeshStandardMaterial({map,vertexColors:true,transparent:true,depthWrite:false,roughness:1,side:T.DoubleSide});
  mat.userData.seasonSurface='ground';
  const joins={
-  village:[[37,6.8,3.6],[-37,-12.75,3.45],[0,94,3.75],[0,-27,1.9],[-37,36,1.9],[-37,83,1.9],[37,83,1.9]],
+  village:[[37,6.8,3.6],[-37,-12.75,3.45],[0,94,3.75],[-12,-27,2.2],[12,-27,2.2],[-37,16.2,3.4],[37,59,1.85],[-37,36,1.9],[-37,78,2.2],[37,83,1.9]],
   beach:[[98,65,1.62],[59,89,1.45],[107,65,1.4]],
   lake:[[-88.5,-47,1.35],[-108,-136,1.44],[-158,-118.5,1.5],[-58,-117,1.44]],
   farm:[[-59,36,1.67],[-107,59,1.45],[-73,77,1.45]],
@@ -512,7 +514,7 @@ function watercourse(k){
   const x=brookX(z);
   for(let j=-12;j<=12;j++){
    const u=x+j*.273,h=valleyHeight(u,z);
-   k.box(F,j%4?wood:'#b98752',u,h-.054,z,.274,.15,4.48,'wood').rotation.z=Math.atan2(valleyHeight(u+.14,z)-valleyHeight(u-.14,z),.28)
+   k.box(F,j%4?wood:'#b98752',u,h-.054,z,.274,.15,4.48,'bridgeOak').rotation.z=Math.atan2(valleyHeight(u+.14,z)-valleyHeight(u-.14,z),.28)
   }
   for(const sign of [-1,1])for(let n=-2;n<=2;n++){
    const u=x+n*1.32,h=valleyHeight(u,z),v=z+2.21*sign;

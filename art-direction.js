@@ -8,6 +8,20 @@ function surfaceTexture(kind){
  if(textures.has(kind))return textures.get(kind);
  const c=document.createElement('canvas');c.width=c.height=256;const q=c.getContext('2d');q.fillStyle='#d8d3c6';q.fillRect(0,0,256,256);
  for(let i=0;i<6000;i++){q.fillStyle=i%2?'#ffffff14':'#30261916';q.fillRect(random(i)*256,random(i+8000)*256,1+random(i+40)*2,1)}
+ if(kind==='bridgeOak'){
+  // Longas fibras e nós ao longo de cada prancha, com a junta entre as tábuas.
+  q.fillStyle='#e3c9a5';q.fillRect(0,0,256,256);
+  for(let i=0;i<115;i++){
+   q.strokeStyle=i%3?'#58351f55':'#fffae180';q.lineWidth=.55+random(i)*2.5;q.beginPath();
+   for(let y=0;y<=256;y+=3){
+    const x=i*2.25,dy=(y-154)/11;
+    q.lineTo(x+5*Math.sin(y*.065+i*.1)+26*Math.exp(-dy*dy)*Math.tanh((x-88)*.12),y);
+   }
+   q.stroke();
+  }
+  q.fillStyle='#764d34';q.beginPath();q.ellipse(88,154,11,3,.03,0,Math.PI*2);q.fill();
+  q.fillStyle='#523d2a';q.fillRect(0,0,5,256);q.fillRect(253,0,3,256);
+ }
  if(kind==='wood')for(let i=0;i<100;i++){q.strokeStyle=i%3?'#604b2920':'#fff5db28';q.lineWidth=.4+random(i+10);q.beginPath();for(let y=0;y<=256;y+=8){const x=i*2.6+Math.sin(y*.025+i)*1.4+Math.sin(y*.07+i)*.5;y?q.lineTo(x,y):q.moveTo(x,y)}q.stroke()}
  if(kind==='leaf')for(let i=0;i<800;i++){q.fillStyle=i%3?'#78915c2e':'#ffffff30';q.beginPath();q.ellipse(random(i)*256,random(i+20)*256,2+random(i+42)*4,1+random(i+56)*3,random(i+30)*6,0,Math.PI*2);q.fill()}
  if(kind==='cottageStone'){
@@ -28,7 +42,7 @@ export function artisanMaterial(color,kind='stone'){
   if(photograph)tint.lerp(new T.Color('#fff9ee'),kind==='leaf'?.38:kind==='bark'?.38:kind==='wood'||kind==='siding'?.64:kind==='clay'?.57:.58);
   const material=new T.MeshStandardMaterial({color:tint,map,bumpMap:map,bumpScale:kind==='fabric'?.007:kind==='leaf'?.011:kind==='wood'||kind==='siding'?.026:kind==='bark'?.055:.033,roughness:kind==='clay'?.98:1});
   if(kind==='leaf')leafLight(material);
-  material.userData.seasonSurface=({leaf:'leaf',moss:'grass',clay:'roof',wood:'wood',siding:'wood',bark:'wood',stone:'stone',cottageStone:'stone',earth:'soil',fabric:'fabric'})[kind]||kind;materials.set(key,material);
+  material.userData.seasonSurface=({leaf:'leaf',moss:'grass',clay:'roof',wood:'wood',siding:'wood',bark:'wood',stone:'stone',bridgeOak:'wood',cottageStone:'stone',earth:'soil',fabric:'fabric'})[kind]||kind;materials.set(key,material);
  }return materials.get(key);
 }
 const square=new T.Shape();square.moveTo(-.46,-.46);square.lineTo(.46,-.46);square.lineTo(.46,.46);square.lineTo(-.46,.46);square.closePath();

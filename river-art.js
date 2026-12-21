@@ -123,7 +123,7 @@ function buildSpan(k,x,z,ns,style){
  const h=valleyHeight(x,z),stone=style==='stone',F=k.fixed;
  const at=(u,y,v)=>[x+(ns?-v:u),h+y,z+(ns?u:v)];
  function block(color,u,y,v,w,b,d,angle=0){
-  const o=k.box(F,color,...at(u,y,v),w,b,d,stone?'stone':'wood');
+  const o=k.box(F,color,...at(u,y,v),w,b,d,stone?'cottageStone':b<.21?'bridgeOak':'wood');
   if(ns)o.rotateY(-Math.PI/2);
   if(angle)o.rotateZ(angle);
  }

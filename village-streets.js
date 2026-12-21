@@ -9,6 +9,11 @@ const inner=PLAZA.width/2+VERGE,outer=inner+6.8;
 const upper=plazaNorth-VERGE,lower=plazaSouth+VERGE;
 const [west,east,,south]=VILLAGE_BOUNDS;
 const streets=[
+ // Contorno da capela, acesso da fazenda e travessas do bairro de serviços.
+ ...[-12,12].map(x=>({axis:'z',lo:-27,hi:upper-3,a:x-2.1,b:x+2.1})),
+ {axis:'x',lo:west,hi:-inner,a:lower,b:lower+6.8},
+ {axis:'x',lo:west,hi:0,a:76,b:80},
+ {axis:'x',lo:0,hi:east,a:57,b:61},
  {axis:'x',lo:west,hi:outer+VERGE,a:upper-6.8,b:upper},
  {axis:'x',lo:-outer-VERGE,hi:outer+VERGE,a:lower,b:lower+6.8},
  {axis:'z',lo:upper-6.8,hi:lower+6.8,a:-outer,b:-inner},
@@ -17,6 +22,7 @@ const streets=[
  {axis:'z',lo:lower+3.4,hi:south,a:-3.8,b:3.8}
 ];
 const walks=[
+ [-4.8,4.8,-26,-18],
  [-20.4,-18.45,-20,-18.25],[1.55,3.35,-20,-18.25],[19.9,21.7,-20,-18.25],
  [-24.7,-21.9,.8,3.2],[21.9,24.8,1.8,4.2],
  [-24.65,-21.9,12.05,14.15],[21.9,24.3,12.6,14.9],
@@ -29,7 +35,7 @@ function pavingTexture(kind){
  const canvas=document.createElement('canvas');
  canvas.width=canvas.height=256;
  const ctx=canvas.getContext('2d');
- const mosaic=kind==='walk';
+ const mosaic=kind==='walk'||kind==='plaza';
  ctx.fillStyle=mosaic?'#a39b83':'#666760';
  ctx.fillRect(0,0,256,256);
  if(kind==='gutter'){
@@ -38,17 +44,17 @@ function pavingTexture(kind){
   ctx.fillStyle='#909082';ctx.fillRect(21,0,27,256);ctx.fillRect(208,0,27,256);
   ctx.fillStyle='#666b62';ctx.fillRect(51,0,154,256);
  }else{
-  const plaza=kind==="plaza",cols=plaza?64:mosaic?32:8,rows=plaza?60:mosaic?32:10,dx=256/cols,dz=256/rows;
+  const plaza=kind==="plaza",cols=mosaic?36:8,rows=mosaic?36:10,dx=256/cols,dz=256/rows;
   const stone=kind==='plaza'?['#c4bda9','#c0b8a4','#b6ae9e','#d0c7b4']:['#9a9b94','#8e918d','#a5a7a0','#878d87','#969991'];
   const cream=['#e0d4b6','#e8ddc2','#d5c7a9','#cfc3a7','#f0e1c2'];
   for(let row=0;row<rows;row++)for(let col=-1;col<cols;col++){
    const c=(col+cols)%cols,n=row*cols+c,x=col*dx+(row%2)*dx*.5,y=row*dz;
    const u=(col+(row%2)*.5)/cols,v=row/rows;
    const wave=((u-.22*Math.sin(v*Math.PI*2))%1+1)%1;
-   const band=(Math.abs(u-.5)+Math.abs(v-.5))*3.8;const dark=plaza?band%1<.25:mosaic&&wave<.30;
+   const dark=plaza?wave<.21||wave>.32&&wave<.37:mosaic&&(c<2||c>=34||((row+2)%12<2&&c%12<2));
    const palette=plaza&&dark?['#644a41','#766052','#614a42','#3b3434']:dark?['#333633','#43443e','#535149']:mosaic||plaza?cream:stone;
    ctx.fillStyle=palette[Math.floor(noise(n)*palette.length)];
-   ctx.beginPath();if(plaza){ctx.rect(x+.12,y+.12,dx-.24,dz-.24)}else if(mosaic){const jitter=()=>.8+noise(n+ctx.currentSeed++)*1.1;ctx.currentSeed=1;ctx.moveTo(x+jitter(),y+jitter());ctx.lineTo(x+dx-jitter(),y+jitter());ctx.lineTo(x+dx-jitter(),y+dz-jitter());ctx.lineTo(x+jitter(),y+dz-jitter());ctx.closePath()}else ctx.roundRect(x+1,y+1,dx-2,dz-2,5);ctx.fill();
+   ctx.beginPath();if(mosaic){const jitter=()=>.13+noise(n+ctx.currentSeed++)*.48;ctx.currentSeed=1;ctx.moveTo(x+jitter(),y+jitter());ctx.lineTo(x+dx-jitter(),y+jitter());ctx.lineTo(x+dx-jitter(),y+dz-jitter());ctx.lineTo(x+jitter(),y+dz-jitter());ctx.closePath()}else ctx.roundRect(x+1,y+1,dx-2,dz-2,5);ctx.fill();
    ctx.save();ctx.clip();
    ctx.fillStyle=dark?'#ffffff18':'#ffffff32';if(!plaza)ctx.fillRect(x+4,y+2,dx-8,1.2);
    // Occasional worn stones, rather than noise on every tile.
@@ -56,7 +62,7 @@ function pavingTexture(kind){
    if(noise(n+2107)>.94){ctx.fillStyle='#68775177';ctx.beginPath();ctx.ellipse(x+dx*.18,y+dz*.79,dx*.24,dz*.2,-.3,0,Math.PI*2);ctx.fill()}
    if(noise(n+3011)>.94){ctx.fillStyle='#62675a';ctx.beginPath();ctx.moveTo(x,y+dz);ctx.lineTo(x+dx*.28,y+dz);ctx.lineTo(x,y+dz*.72);ctx.fill()}
    ctx.restore();
-   weatherStone(ctx,x,y,dx,dz,n+600);
+   if(!mosaic)weatherStone(ctx,x,y,dx,dz,n+600);
   }
  }
  const map=new T.CanvasTexture(canvas);
@@ -96,7 +102,7 @@ function breaks(axis){
   }
  }
  for(const walk of walks){const i=axis==='x'?0:2;values.add(walk[i]);values.add(walk[i+1])}
- if(axis==='x'){values.add(-PLAZA.width/2);values.add(PLAZA.width/2)}
+ if(axis==='x'){values.add(-35);values.add(-31);values.add(-PLAZA.width/2);values.add(PLAZA.width/2)}
  else for(const z of [plazaNorth,plazaSouth,22.4,26.8,VILLAGE_BRIDGE.start,VILLAGE_BRIDGE.end])values.add(z);
  return [...values].sort((a,b)=>a-b);
 }
@@ -109,6 +115,7 @@ export function addVillageStreets(region){
   if(x1-x0<1e-5||z1-z0<1e-5)continue;
   const mark=pavement(x,z);
   if(!mark)continue;
+  if(x>=-35&&x<=-31&&(Math.abs(z-16.18)<3.4||Math.abs(z+12.78)<3.4))continue;
   const {kind,street}=mark,b=buffers[kind],crosswise=street?.axis==='x';
   const strips=Math.max(1,Math.ceil((z1-z0)/.55)),base=b.position.length/3;
   for(let k=0;k<=strips;k++){
@@ -121,7 +128,7 @@ export function addVillageStreets(region){
      const side=(crosswise?z:x)<street.a;
      const width=GUTTER,edge=side?street.a:street.b;
      b.uv.push(Math.abs(across-edge)/width,along/1.2);
-    }else if(kind==='plaza')b.uv.push(xx/20+.5,(zz-1.7)/16.905+.5);else if(kind==='walk')b.uv.push(zz/3.6,-xx/3.6);else b.uv.push(xx/2.35,zz/2.35);
+    }else if(kind==='plaza')b.uv.push(xx/3.8,(zz-1.7)/3.8);else if(kind==='walk')b.uv.push(zz/3.6,-xx/3.6);else b.uv.push(xx/2.35,zz/2.35);
    }
    if(k<strips){const n=base+k*2;b.index.push(n,n+2,n+1,n+1,n+2,n+3)}
   }

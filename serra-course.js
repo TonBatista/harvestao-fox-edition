@@ -11,7 +11,7 @@ export const decks=[[85,-119,18.1],[71.1,-68,8.5],[80,-41,4.8]];
 export const switchbacks=[[112,-82,8.6]];
 for(let i=0;i<=80;i++){
  const u=i/16;
- switchbacks.push([125-6*Math.cos(Math.PI*u),-82-5*u,8.6+3.8*(u-Math.sin(2*Math.PI*u)*.105)]);
+ switchbacks.push([125-6*Math.cos(Math.PI*u),-82-5*u-1.34*smooth((u-4.25)/.42)*(1-smooth((u-4.67)/.33)),8.6+3.8*(u-Math.sin(2*Math.PI*u)*.105)]);
 }
 function spans(line){
  return line.slice(1).map(([a,b,h],i)=>{
@@ -47,18 +47,24 @@ export function ridge(y,x,z,ground){
   y+=(27.6-y)*smooth(1-pad/1.25);
  }
  const c=stream(x,z);
- if(c.d>10)return y;
+ const upperRamp=Math.abs(z+119)<8&&Math.abs(x-85)<20;
+ const eastRamp=Math.abs(z+41)<8&&x>=80&&x<96;
+ if(c.d>10&&!upperRamp&&!eastRamp)return y;
  const main=channel(x,z);
  // Junto à costura norte, a encosta termina antes da parede lateral da região.
  const seam=z<-100?smooth((-z-103)/4)+smooth((94-x)/2):1;
  const weight=Math.min(1,seam)*(main?smooth((main.d-1.7)/1.7):1);
- const shelf=c.y+(z<-100?1.24:1.35);
+ // A encosta usa uma cota contínua além das curvas, mesmo quando muda a seção mais próxima.
+ const bank=z<-100?17.95:8.2-.148*(z+71);
+ const shelf=c.y+1.28+(bank-c.y-1.28)*smooth((c.d-2.2)/2.8);
  y+=(shelf-y)*weight*smooth((10-c.d)/7)*smooth((Math.abs(z+71)+.05)/4);
  for(const [a,b,h] of decks){
   const dx=Math.abs(x-a),dz=Math.abs(z-b);
-  if(dx>=8||dz>=5)continue;
+  const width=b===-119?20:b===-41&&x>=80?16:8;
+  const verge=b===-68?5:8;
+  if(dx>=width||dz>=verge)continue;
   if(!ground&&dx<=3.8&&dz<=2.55)return h;
-  y+=(h-y)*smooth((8-dx)/4)*smooth((5-dz)/2.35);
+  y+=(h-y)*smooth((width-dx)/(width-4))*smooth((verge-dz)/(verge-2.65));
  }
  const depth=.55*smooth(Math.abs(z+71)/2);
  const bed=c.y-depth;

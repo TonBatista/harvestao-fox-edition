@@ -1,3 +1,10 @@
+# Harvestão · Fox Edition 0.61.5
+
+- Do portão da fazenda, atravesse o riacho e siga a curva à esquerda até a ponte da praça. Duas ruas ladeiam a capela e se encontram na estrada da serra.
+- A subida para as pontes começa mais cedo. O guarda-corpo do Pico da Lua protege três lados do tablado, com acesso pela trilha.
+- A praça ganhou mosaico, jardins retangulares, bandeirinhas e uma capela maior. As sombras das nuvens passam devagar pelos exteriores durante o dia.
+- Em Personagens, abra a aba de roupas para escolher a Jardineira original.
+
 # Harvestão · Fox Edition 0.61.4
 
 - Um braço do rio alimenta a cachoeira e volta ao desfiladeiro. Três pontes mantêm as passagens abertas.

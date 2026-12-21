@@ -1,7 +1,7 @@
 import {bathingVisual,bathPose} from './banho.js';
 import {attachTractor} from './tractor-v2.js';
 import {truck,chassis,pickupArt} from './pickup.js?v=0.61.2';
-import {trailSupports} from './v5-layout.js?v=0.61.4';
+import {trailSupports} from './v5-layout.js?v=0.61.5';
 import {RUN_CYCLE_DISTANCE,RUN_DEAD_ZONE,playerRunSpeed,playerRunMotion} from './farmer-ton/run-control.js?v=0605';
 import {poseSaddleLeg,SADDLE_RIDER_LIFT} from './farmer-ton/rider-saddle-pose.js?v=1';
 import {sampleStride,runSuspension,sampleArmSwing} from './farmer-ton/avatar-motion.js?v=0606';
@@ -32,7 +32,7 @@ import {axeGrade,rideBonus,tractorCondition,markTractorWork,tractorEfficiency,ca
 import {createHorseCart,OWNED_HORSE_SCALE} from './horse-cart.js?v=0.61.2';
 import {createCartReins} from './cart-reins.js?v=0.61.2';
 import {clearSnow} from './snow-rules.js?v=0.60.18';
-import {terrainHeight} from './valley-terrain.js?v=0.61.4';
+import {terrainHeight} from './valley-terrain.js?v=0.61.5';
 import {createActivityArt} from './valley-life.js?v=0.61.0';
 import {createFarmEntrance} from './farm-entrance.js?v=0.60.18';
 import {createFarmStructures} from './farm-structures.js?v=0.61.0';
@@ -43,7 +43,7 @@ import {migrateFarmStumps,findFarmStump,moveFarmStump,snapFarmStump} from './far
 import {createFarmStumpArt} from './farm-stumps-art.js?v=0.49';
 import {createRemoteFarmer,validRemotePose} from './remote-farmer.js?v=0608';
 import {vehicleAccess} from './vehicle-access.js?v=0.60.18';
-import {buildHomestead} from './region-homesteads.js?v=0.61.4';
+import {buildHomestead} from './region-homesteads.js?v=0.61.5';
 import {colliderContains,planAutoHop,hopPosition} from './collision-rules.js?v=0.47';
 import {createFarmPets} from './farm-pets.js?v=0.58.8';
 import {applyRuralLighting,createRuralNightEffects,createScenicLantern} from './rural-night-fx.js?v=0.61.0';
@@ -53,7 +53,7 @@ import {createNightVisitors} from './night-visitors.js?v=0.58.8';
 import {createCompanionDog} from './companion-dog.js?v=0.58.8';
 import {createWildlifeDefense} from './companion-threats.js?v=0.47';
 import {createTractorTracks} from './tractor-tracks.js?v=0.47';
-import {createSeasonalScenery} from './seasonal-scenery.js?v=0.61.0';
+import {createSeasonalScenery} from './seasonal-scenery.js?v=0.61.5';
 import {createSeasonalParticles} from './seasonal-particles.js?v=0.47';
 import {propertyKey} from './transport-rules.js?v=0.61.0';
 import {solveTrailer} from './trailer-physics.js?v=0.47';
@@ -63,7 +63,7 @@ import {createTractor} from './tractor-art.js?v=0.61.2';
 import {LIVESTOCK as ANIMALS,animalStatus} from './animal-care.js?v=0.61.0';
 import {createTransportDisplay} from './transport-art.js?v=0.61.2';
 import {heldArtId,productInput,stationDistance} from './station-controls.js?v=0.60.18';
-import {createRegionManager,isIndoorArea} from './region-manager.js?v=0.61.4';
+import {createRegionManager,isIndoorArea} from './region-manager.js?v=0.61.5';
 import {terrainTexture} from './terrain-materials.js?v=0.47';
 import {loadMiniatureMaterials,miniatureTexture,contactTexture,soilEdgeTexture} from './miniature-materials.js?v=0.58.8';
 import {miniatureLens} from './coop-lens.js?v=0.58.3';
@@ -799,7 +799,7 @@ if(bathing&&bathing.start!==null){
   camera.updateProjectionMatrix();
  }
 }
-camera.position.copy(look).add(inCoop?coopOffset:regions?.indoors?offset:dioramaOffset);camera.lookAt(look);const evening=ruralDayPhase(state.minutes).night;sun.intensity=3.25;sun.color.set(state.weather==='rain'?'#e4e9d9':'#fff2df');ambient.intensity=state.weather==='rain'?1.25:1.18;ambient.color.set('#f5f2e8');scene.background.set('#a9b798');if(regions?.indoors){sun.intensity=1.55;sun.color.set("#ffe4b5");ambient.intensity=1.6;scene.background.set("#b8ac94");scene.fog.density=0}else scene.fog.density=regions?.isFarm&&zoomValue<.4?.005:.012;ambient.color.set('#f5f2e8');coopFill.visible=inCoop;coopRim.visible=inCoop;renderer.toneMappingExposure=inCoop?1.11:1.12;
+camera.position.copy(look).add(inCoop?coopOffset:regions?.indoors?offset:dioramaOffset);camera.lookAt(look);const evening=ruralDayPhase(state.minutes).night;seasonalScenery.clouds(t,evening,state.weather);sun.intensity=3.25;sun.color.set(state.weather==='rain'?'#e4e9d9':'#fff2df');ambient.intensity=state.weather==='rain'?1.25:1.18;ambient.color.set('#f5f2e8');scene.background.set('#a9b798');if(regions?.indoors){sun.intensity=1.55;sun.color.set("#ffe4b5");ambient.intensity=1.6;scene.background.set("#b8ac94");scene.fog.density=0}else scene.fog.density=regions?.isFarm&&zoomValue<.4?.005:.012;ambient.color.set('#f5f2e8');coopFill.visible=inCoop;coopRim.visible=inCoop;renderer.toneMappingExposure=inCoop?1.11:1.12;
 if(orchardFade.update(camera,state.player,dt,regions?.active.id==='farm')){renderDirty=true;renderer.shadowMap.needsUpdate=true;}
 if(farmEntrance.updateArch(state.player.x,state.player.z,regions?.active.id==='farm')){renderDirty=true;renderer.shadowMap.needsUpdate=true;}
 livingVerges.root.visible=!!regions?.isFarm&&state.season!==3;

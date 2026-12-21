@@ -7,14 +7,34 @@ import {VILLAGE_BOUNDS,VILLAGE_MOUNTAIN,VILLAGE_RAMP,VILLAGE_STAIRS as S,VILLAGE
 const random=n=>{const v=Math.sin(n*127.1+45.9)*43758.5453;return v-Math.floor(v)};
 function own(color,options={}){const m=new T.MeshStandardMaterial({color,roughness:.92,...options});m.userData.regionOwned=true;return m}
 function normalTexture(color,flower=false){const c=document.createElement('canvas');c.width=c.height=256;const q=c.getContext('2d');q.clearRect(0,0,256,256);for(let i=0;i<(flower?7:18);i++){const x=18+random(i+83)*220,h=flower?85+random(i+7)*100:90+random(i+1)*130;q.strokeStyle=i%2?'#769653':'#a1b576';q.lineWidth=flower?3:3+random(i)*3;q.beginPath();q.moveTo(x,250);q.quadraticCurveTo(x-15,180,x+(random(i+9)-.5)*45,250-h);q.stroke();if(flower){const xx=x+(random(i+9)-.5)*45,yy=250-h;for(let j=0;j<5;j++){const a=j*Math.PI*2/5;q.fillStyle=color;q.beginPath();q.ellipse(xx+Math.sin(a)*11,yy+Math.cos(a)*11,10,7,a,0,Math.PI*2);q.fill()}q.fillStyle='#e5c67a';q.beginPath();q.arc(xx,yy,5,0,Math.PI*2);q.fill();q.fillStyle='#7c995e';for(const side of[-1,1]){q.beginPath();q.ellipse(x+side*10,yy+37,15,5,side*.5,0,Math.PI*2);q.fill()}}}const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;return map}
-function triangleShape(){const points=[new T.Vector2(0,1.55),new T.Vector2(1.45,-1),new T.Vector2(-1.45,-1)],shape=new T.Shape(),r=.32;for(let i=0;i<3;i++){const p=points[i],before=points[(i+2)%3],after=points[(i+1)%3],a=p.clone().add(before.clone().sub(p).normalize().multiplyScalar(r)),b=p.clone().add(after.clone().sub(p).normalize().multiplyScalar(r));if(i===0)shape.moveTo(a.x,a.y);else shape.lineTo(a.x,a.y);shape.quadraticCurveTo(p.x,p.y,b.x,b.y)}shape.closePath();return shape}
-function gardenBeds(k){const beds=[];for(const cx of[-12.5,14.4]){beds.push({x:cx,z:27.1,r:1.22});for(const [dx,dz,a]of[[-2.2,-1.4,-.45],[2.2,-1.4,.45],[0,2.45,Math.PI]])beds.push({x:cx+dx,z:27.1+dz,a})}
- const shape=triangleShape();for(const b of beds){const g=b.r?new T.CylinderGeometry(b.r,b.r,.20,32):new T.ExtrudeGeometry(shape,{depth:.20,bevelEnabled:true,bevelSegments:2,bevelSize:.055,bevelThickness:.04,curveSegments:10});if(!b.r)g.rotateX(-Math.PI/2);const m=k.mesh(k.fixed,g,'#bbb197',b.x,-1.10,b.z,1,1,1,'stone');m.rotation.y=b.a||0;const soil=b.r?new T.CylinderGeometry(b.r*.88,b.r*.88,.028,32):new T.ShapeGeometry(shape);if(!b.r)soil.rotateX(-Math.PI/2);const s=k.mesh(k.fixed,soil,'#6f624b',b.x,-.975,b.z,.88,1,.88,'earth');s.rotation.y=b.a||0;k.roundSolid(b.x,b.z,b.r||1.35)}return beds}
-function gardenPlants(k,beds){const coarse=typeof matchMedia==='function'&&matchMedia('(pointer: coarse)').matches,count=coarse?54:90,points=[];for(const [bi,b]of beds.entries())for(let i=0;i<count;i++){let x,z;if(b.r){const a=random(i+bi*31)*Math.PI*2,r=Math.sqrt(random(i+bi*71+9))*.92;x=Math.sin(a)*r;z=Math.cos(a)*r}else{let a=random(i+bi*53),c=random(i+bi*61+201);if(a+c>1){a=1-a;c=1-c}x=(-1.45*a+1.45*c)*.78;z=(-1.55+(a+c)*2.55)*.78;const co=Math.cos(b.a),si=Math.sin(b.a),xx=x*co+z*si;z=-x*si+z*co;x=xx}points.push({x:b.x+x,z:b.z+z,size:.70+random(i+bi*30)*.36,phase:i+bi*31})}
+function gardenBeds(k){
+ const beds=[];
+ for(const x of [-13.5,15])for(const z of [26.45,29.15]){
+  beds.push({x,z});
+  k.box(k.fixed,'#775337',x,-1.10,z,5.1,.2,1.8,'earth');
+  for(const side of [-1,1]){
+   k.box(k.fixed,'#c6b692',x,-1.06,z+side*.91,5.28,.28,.15,'stone');
+   k.box(k.fixed,'#d6c4a0',x+side*2.56,-1.06,z,.16,.28,1.72,'stone');
+  }
+  // Flores vistas também por cima, entre as folhas animadas.
+  for(let i=0;i<14;i++){
+   const u=x-2.14+.71*(i%7),v=z+(i<7?-.38:.38)+.11*Math.sin(i*4+x);
+   k.ball(k.fixed,i%2?'#779747':'#557745',u,-.88,v,.4,.24,.35,'moss');
+   for(let j=0;j<3;j++)k.ball(k.fixed,['#ffbd47','#df5860','#f9e8b3','#af79c9'][(i+j)%4],u+.21*Math.cos(j*2),-.656+.05*Math.sin(i+j),v+.19*Math.sin(j*2),.103,.083,.11);
+  }
+  k.solid(x,z,5.27,1.97);
+ }
+ return beds;
+}
+function gardenPlants(k,beds){
+ const coarse=typeof matchMedia==='function'&&matchMedia('(pointer: coarse)').matches,count=coarse?54:90,points=[];
+ for(const [bi,b]of beds.entries())for(let i=0;i<count;i++){
+  const x=(random(i+bi*53)-.5)*4.85,z=(random(i+bi*61+201)-.5)*1.54;
+  points.push({x:b.x+x,z:b.z+z,size:.70+random(i+bi*30)*.36,phase:i+bi*31})}
  const geometry=new T.PlaneGeometry(.7,.75),matrix=new T.Matrix4(),q=new T.Quaternion(),color=new T.Color(),groups=[];for(let kind=0;kind<4;kind++){const map=normalTexture(['#c5a4be','#e6d59c','#e6dfcd'][kind%3],kind>0),m=own('#ffffff',{map,alphaTest:.4,side:T.DoubleSide,normalMap:leafNormalMap(map),normalScale:new T.Vector2(.14,.14)});m.userData.seasonSurface=kind?'exclude':'grass';const mesh=new T.InstancedMesh(geometry,m,points.length*2);mesh.castShadow=false;mesh.receiveShadow=true;mesh.frustumCulled=false;k.dynamic.add(mesh);groups.push(mesh)}
  k.animate((dt,time)=>{groups.forEach((mesh,kind)=>{let n=0;points.forEach((p,i)=>{if(kind&&i%3!==kind-1)return;for(let side=0;side<2;side++){const bend=Math.sin(time*1.3+p.phase)*.035;q.setFromEuler(new T.Euler(bend,p.phase*2.4+side*Math.PI/2,0));matrix.compose(new T.Vector3(p.x,-.99+p.size*.35,p.z),q,new T.Vector3(p.size,kind?p.size:p.size*.8,p.size));mesh.setMatrixAt(n++,matrix)}});mesh.count=n;mesh.instanceMatrix.needsUpdate=true})});
 }
-function stream(k){const vertices=[],uv=[],indices=[],samples=[];for(let i=1;i<streamPoints.length;i++){const a=streamPoints[i-1],b=streamPoints[i],len=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.ceil(len/.4);for(let j=0;j<n;j++){const t=j/n;samples.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t])}}samples.push(streamPoints.at(-1));samples.forEach((p,i)=>{const before=samples[Math.max(0,i-1)],after=samples[Math.min(samples.length-1,i+1)],dx=after[0]-before[0],dz=after[1]-before[1],len=Math.hypot(dx,dz)||1,half=p[1]<29?1.0:1.18;vertices.push(p[0]-dz/len*half,villageWaterHeight(p[1]),p[1]+dx/len*half,p[0]+dz/len*half,villageWaterHeight(p[1]),p[1]-dx/len*half);uv.push(0,i*.08,1,i*.08);if(i<samples.length-1){const n=i*2;indices.push(n,n+1,n+2,n+1,n+3,n+2)}if(i%2===0)k.roundSolid(p[0],p[1],half+.04,{kind:'village-water',passages:[{x:0,z:B.waterZ,w:B.width-.16,d:7.2},{x:-33,z:VILLAGE_MOUNTAIN.z,w:6.7,d:8.1}]})});const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(indices);g.computeVertexNormals();const c=document.createElement('canvas');c.width=c.height=128;const ctx=c.getContext('2d');ctx.fillStyle='#6eb6b3';ctx.fillRect(0,0,128,128);for(let i=0;i<32;i++){ctx.strokeStyle=i%3?'#c5e2d64b':'#3c8f9d5c';ctx.lineWidth=1+random(i)*2;ctx.beginPath();for(let x=0;x<=128;x+=8){const y=i*4+Math.sin(x*.06+i)*2;x?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke()}const map=new T.CanvasTexture(c);map.wrapS=map.wrapT=T.RepeatWrapping;map.colorSpace=T.SRGBColorSpace;const mat=own('#80c0bd',{map,roughness:.24,metalness:.08,side:T.DoubleSide});mat.userData.seasonSurface='water';const water=new T.Mesh(g,mat);water.receiveShadow=true;k.dynamic.add(water);k.animate((dt)=>{map.offset.y+=dt*.025});for(let i=0;i<samples.length;i+=7){const [x,z]=samples[i];if(Math.abs(x)<B.width/2+.8&&z>29||x<-30&&Math.abs(z-VILLAGE_MOUNTAIN.z)<5.5)continue;for(const side of[-1,1]){const r=k.rock(x+side*(z<29?1.35:1.65),z,.36+(i%3)*.07);r.position.y=villageLandHeight(x,z)+.10}}}
+function stream(k){const vertices=[],uv=[],indices=[],samples=[];for(let i=1;i<streamPoints.length;i++){const a=streamPoints[i-1],b=streamPoints[i],len=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.ceil(len/.4);for(let j=0;j<n;j++){const t=j/n;samples.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t])}}samples.push(streamPoints.at(-1));samples.forEach((p,i)=>{const before=samples[Math.max(0,i-1)],after=samples[Math.min(samples.length-1,i+1)],dx=after[0]-before[0],dz=after[1]-before[1],len=Math.hypot(dx,dz)||1,half=p[1]<29?1.0:1.18;vertices.push(p[0]-dz/len*half,villageWaterHeight(p[1]),p[1]+dx/len*half,p[0]+dz/len*half,villageWaterHeight(p[1]),p[1]-dx/len*half);uv.push(0,i*.08,1,i*.08);if(i<samples.length-1){const n=i*2;indices.push(n,n+1,n+2,n+1,n+3,n+2)}if(i%2===0)k.roundSolid(p[0],p[1],half+.04,{kind:'village-water',passages:[{x:-33,z:16.18,w:6.7,d:6.7},{x:0,z:B.waterZ,w:B.width-.16,d:7.2},{x:-33,z:VILLAGE_MOUNTAIN.z,w:6.7,d:8.1}]})});const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(indices);g.computeVertexNormals();const c=document.createElement('canvas');c.width=c.height=128;const ctx=c.getContext('2d');ctx.fillStyle='#6eb6b3';ctx.fillRect(0,0,128,128);for(let i=0;i<32;i++){ctx.strokeStyle=i%3?'#c5e2d64b':'#3c8f9d5c';ctx.lineWidth=1+random(i)*2;ctx.beginPath();for(let x=0;x<=128;x+=8){const y=i*4+Math.sin(x*.06+i)*2;x?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke()}const map=new T.CanvasTexture(c);map.wrapS=map.wrapT=T.RepeatWrapping;map.colorSpace=T.SRGBColorSpace;const mat=own('#80c0bd',{map,roughness:.24,metalness:.08,side:T.DoubleSide});mat.userData.seasonSurface='water';const water=new T.Mesh(g,mat);water.receiveShadow=true;k.dynamic.add(water);k.animate((dt)=>{map.offset.y+=dt*.025});for(let i=0;i<samples.length;i+=7){const [x,z]=samples[i];if(Math.abs(x)<B.width/2+.8&&z>29||x<-30&&(Math.abs(z-VILLAGE_MOUNTAIN.z)<5.5||Math.abs(z-16.18)<4.4))continue;for(const side of[-1,1]){const r=k.rock(x+side*(z<29?1.35:1.65),z,.36+(i%3)*.07);r.position.y=villageLandHeight(x,z)+.10}}}
 function stairs(k){
  const end=S.start+S.tread*S.count,half=S.width/2,edge=VILLAGE_RAMP.width/2;
  for(let i=0;i<S.count;i++){
@@ -30,7 +50,7 @@ function stairs(k){
  for(const z of [S.start,end])k.cyl(k.fixed,'#927959',-edge-.08,villageLandHeight(0,z)+.48,z,.065,.97,'wood');
  k.beam(k.fixed,'#ae9470',[-edge-.08,.91,S.start],[-edge-.08,-.29,end],.048,'wood');
  const [left,right]=VILLAGE_BOUNDS;
- for(const [a,b] of [[left,-edge-.1],[S.x+half+.1,right]]){
+ for(const [a,b] of [[left,-34.9],[-30.6,-edge-.1],[S.x+half+.1,right]]){
   const x=(a+b)/2,z=24.62,w=b-a;
   k.box(k.fixed,'#9b9d93',x,-.58,z,w,1.2,.36,'stone');
   k.box(k.fixed,'#b7b4a6',x,.03,z,w,.18,.48,'stone');
@@ -41,6 +61,14 @@ function stairs(k){
 function bridge(k){const h=z=>villageWalkHeight(0,z),p=[],uv=[],idx=[];for(let i=0;i<=30;i++){const z=B.start+(B.end-B.start)*i/30;p.push(-B.width/2,h(z),z,B.width/2,h(z),z);uv.push(0,i*.25,3,i*.25);if(i<30){const n=i*2;idx.push(n,n+2,n+1,n+1,n+2,n+3)}}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();k.mesh(k.fixed,g,'#b8b9aa',0,0,0,1,1,1,'stone');for(const side of[-1,1]){const x=side*(B.width/2+.12);for(let i=0;i<=8;i++){const z=B.start+(B.end-B.start)*i/8;k.cyl(k.fixed,'#9a815f',x,h(z)+.50,z,.07,1.0,'wood');if(i<8){const zz=z+(B.end-B.start)/8;for(const lift of[.5,.96])k.beam(k.fixed,'#baa17a',[x,h(z)+lift,z],[x,h(zz)+lift,zz],.045,'wood')}}k.solid(x,(B.start+B.end)/2,.13,B.end-B.start+.1);
  const shape=new T.Shape();shape.moveTo(B.start,h(B.start));for(let i=1;i<=30;i++){const z=B.start+(B.end-B.start)*i/30;shape.lineTo(z,h(z))}for(let i=30;i>=0;i--){const z=B.start+(B.end-B.start)*i/30;shape.lineTo(z,-1.85+.82*Math.sin(Math.PI*i/30))}shape.closePath();const face=new T.ShapeGeometry(shape);const a=face.attributes.position;for(let i=0;i<a.count;i++)a.setXYZ(i,x,a.getY(i),a.getX(i));face.computeVertexNormals();const mat=artisanMaterial('#a4a695','stone').clone();mat.side=T.DoubleSide;mat.userData.regionOwned=true;mat.map=mat.map?.clone();mat.bumpMap=mat.map;k.mesh(k.fixed,face,mat);}
 
+ for(const z of [-12.78,16.18]){
+  for(let j=0;j<16;j++)k.box(k.fixed,j%3?'#be905f':'#a77a50',-34.875+j*.25,-.018,z,.247,.11,6.81,'bridgeOak');
+ }
+ for(const z of [12.82,19.54]){
+  k.solid(-33,z,4,.13);
+  for(const x of [-34.92,-33,-31.08])k.cyl(k.fixed,'#896147',x,.49,z,.085,1.02,'wood');
+  for(const h of [.45,.94])k.beam(k.fixed,'#b38252',[-35,h,z],[-31,h,z],.057,'wood');
+ }
  // Timber rails frame the street crossing at the mountain end of the stream.
  for(const z of [VILLAGE_MOUNTAIN.z-4.1,VILLAGE_MOUNTAIN.z+4.1]){
   for(const x of [-34.4,-31.6])k.cyl(k.fixed,'#927a58',x,.53,z,.065,1,'wood');

@@ -5,7 +5,7 @@ import {pavement,pavingLift,onVillagePavement} from './village-streets.js?v=0.61
 import {VILLAGE_BOUNDS,VILLAGE_BEACH,VILLAGE_MOUNTAIN} from './village-layout.js?v=0.50';
 import {buildGazebo} from './rural-village.js?v=0.61.0';
 import {addNewResidents} from './new-residents.js?v=0.60.25';
-import {addInteriorEntrances} from './interior-catalog.js?v=0.50';
+import {addInteriorEntrances} from './interior-catalog.js?v=0.61.5';
 import {addMapFauna} from './fauna-art.js?v=0.61.0';
 import * as T from './three.module.js';
 import {createKit} from './region-kit.js?v=0.61.0';
@@ -30,8 +30,29 @@ function lamp(x,z){
  marker.userData.nightLamp={height:2.28,material:lanternGlass};D.add(marker);
  k.cyl(F,C.dark,x,1.1,z,.045,2.2,'plain');k.cyl(F,C.stone,x,.10,z,.16,.18,'stone');k.box(F,lanternGlass,x,2.28,z,.25,.38,.25,'plain');for(const dx of [-.145,.145])for(const dz of [-.145,.145])k.box(F,C.dark,x+dx,2.28,z+dz,.035,.46,.035,'plain');const roof=k.box(F,C.dark,x,2.53,z,.40,.08,.40,'plain');roof.rotation.y=Math.PI/4;k.ball(F,C.dark,x,2.63,z,.065,.10,.065,'plain');for(const part of F.children.slice(first))part.position.y+=lift;k.roundSolid(x,z,.16)}
 buildGazebo(k,state);square(k,state,(x,z)=>pavingLift(pavement(x,z)?.kind));for(const s of [-1,1])for(const z of [-2.2,2.2])bench(s*3.77,z,-s*Math.PI/2);for(const x of [-9.2,9.2])for(const z of [-5.9,9.1])lamp(x,z);k.interact({x:0,z:-1.4,label:'Praça São Benedito',type:'info',data:{text:'Vila Santa Cruz — Praça São Benedito. Ao norte fica a Capela Santa Julieta; a trilha oeste sobe até a montanha e a rua leste segue para a praia.'},radius:1.7});
-frontage(9,-12,()=>{k.house(-9,-10.2,5.2,4.2,'#ded7c0','#6e7b82','Capela');const church=new T.Group();church.position.set(-10.55,0,-8.75);F.add(church);k.box(church,'#d4cfb8',0,2.4,0,1.48,4.8,1.52,'stone');for(const y of [.22,3.45,4.65])k.box(church,'#a8ad9f',0,y,0,1.67,.15,1.70,'stone');k.box(church,'#414f4c',0,4.05,.78,.68,.72,.035,'plain');k.cyl(church,'#b39d65',0,3.97,.81,.23,.42,'plain');const steeple=new T.Mesh(new T.ConeGeometry(1.22,1.92,4),k.box(church,C.slate,0,4.76,0,1.75,.08,1.75,'clay').material);steeple.rotation.y=Math.PI/4;steeple.position.y=5.65;steeple.castShadow=steeple.receiveShadow=true;church.add(steeple);k.beam(church,'#d9d0ae',[0,6.45,0],[0,7.05,0],.036,'wood');k.beam(church,'#d9d0ae',[-.18,6.86,0],[.18,6.86,0],.036,'wood');k.interact({x:-9.5,z:-7.5,label:'Capela da vila',type:'info',data:{text:'A pequena capela da Vila Santa Cruz. O sino marca as horas e o jardim recebe os encontros da comunidade.'},radius:1.6});
-const clockCanvas=document.createElement('canvas');clockCanvas.width=clockCanvas.height=128;const q=clockCanvas.getContext('2d');q.fillStyle='#eee1bd';q.beginPath();q.arc(64,64,60,0,Math.PI*2);q.fill();q.strokeStyle='#615747';q.lineWidth=4;q.stroke();for(let i=0;i<12;i++){const a=i*Math.PI/6;q.beginPath();q.moveTo(64+Math.sin(a)*46,64-Math.cos(a)*46);q.lineTo(64+Math.sin(a)*53,64-Math.cos(a)*53);q.stroke()}q.lineWidth=6;q.lineCap='round';q.beginPath();q.moveTo(64,64);q.lineTo(64,30);q.moveTo(64,64);q.lineTo(87,77);q.stroke();const clockMap=new T.CanvasTexture(clockCanvas);clockMap.colorSpace=T.SRGBColorSpace;const clock=new T.Mesh(new T.CircleGeometry(.44,32),new T.MeshStandardMaterial({map:clockMap,roughness:1}));clock.material.userData.regionOwned=true;clock.position.set(-10.55,2.70,-7.976);F.add(clock);});
+frontage(9,-12,()=>{
+ const chapel=new T.Group();chapel.position.set(-9,.15,-10.2);chapel.scale.setScalar(1.3);F.add(chapel);
+ const nave=k.house(-9,-10.2,5.2,4.2,'#ded7c0','#6e7b82');
+ const wall=k.colliders.at(-1);wall.w=6.9;wall.d=5.6;
+ chapel.add(nave);nave.position.set(0,0,0);
+ k.sign(-4.88,-7.14,'Capela');
+ const church=new T.Group();church.position.set(-1.55,0,1.64);chapel.add(church);k.box(church,'#d4cfb8',0,2.4,0,1.48,4.8,1.52,'stone');for(const y of [.22,3.45,4.65])k.box(church,'#a8ad9f',0,y,0,1.67,.15,1.70,'stone');k.box(church,'#414f4c',0,4.05,.78,.68,.72,.035,'plain');k.cyl(church,'#b39d65',0,3.97,.81,.23,.42,'plain');const steeple=new T.Mesh(new T.ConeGeometry(1.22,1.92,4),k.box(church,C.slate,0,4.76,0,1.75,.08,1.75,'clay').material);steeple.rotation.y=Math.PI/4;steeple.position.y=5.65;steeple.castShadow=steeple.receiveShadow=true;church.add(steeple);k.beam(church,'#d9d0ae',[0,6.45,0],[0,7.05,0],.036,'wood');k.beam(church,'#d9d0ae',[-.18,6.86,0],[.18,6.86,0],.036,'wood');k.interact({x:-9.65,z:-6.65,label:'Capela da vila',type:'info',data:{text:'A pequena capela da Vila Santa Cruz. O sino marca as horas e o jardim recebe os encontros da comunidade.'},radius:1.6});
+const clockCanvas=document.createElement('canvas');clockCanvas.width=clockCanvas.height=128;const q=clockCanvas.getContext('2d');q.fillStyle='#eee1bd';q.beginPath();q.arc(64,64,60,0,Math.PI*2);q.fill();q.strokeStyle='#615747';q.lineWidth=4;q.stroke();for(let i=0;i<12;i++){const a=i*Math.PI/6;q.beginPath();q.moveTo(64+Math.sin(a)*46,64-Math.cos(a)*46);q.lineTo(64+Math.sin(a)*53,64-Math.cos(a)*53);q.stroke()}q.lineWidth=6;q.lineCap='round';q.beginPath();q.moveTo(64,64);q.lineTo(64,30);q.moveTo(64,64);q.lineTo(87,77);q.stroke();const clockMap=new T.CanvasTexture(clockCanvas);clockMap.colorSpace=T.SRGBColorSpace;const clock=new T.Mesh(new T.CircleGeometry(.44,32),new T.MeshStandardMaterial({map:clockMap,roughness:1}));clock.material.userData.regionOwned=true;clock.position.set(-1.55,2.70,2.414);chapel.add(clock);});
+for(const [z,w,h] of [[-19.37,7.14,.15],[-18.96,4.2,.10],[-18.61,3.8,.067]]){
+ const step=k.box(F,'#c5b39b',0,h/2,z,w,h,.46,'stone');step.userData.absoluteSurface=true;
+}
+k.box(F,'#bcb29b',0,.072,-22.2,7.14,.15,5.6,'stone');
+for(const z of [-18,-7.7]){
+ for(const x of [-6,6]){k.cyl(F,'#966441',x,2.42,z,.076,4.84,'wood');k.roundSolid(x,z,.09)}
+ const cord=x=>4.75-.82*(1-x*x/36);
+ for(let i=0;i<24;i++){
+  const x=-6+i*.5,y=cord(x+.25);
+  k.beam(F,'#705942',[x,cord(x),z],[x+.5,cord(x+.5),z],.014,'wood');
+  const color=['#ce5041','#f7bb3b','#598eaa','#84aa68','#f4e7b9','#c16a84'][(i*5+Math.round(-z))%6];
+  const flag=k.box(F,color,x+.25,y-.243,z,.42,.5,.035,'plain');
+  flag.rotation.z=Math.atan(.0456*(x+.25));flag.rotation.x=.14*Math.sin(i*2);
+ }
+}
 frontage(-21.8,-12,()=>{k.house(2.8,-10.8,5.4,3.8,'#ded7c0','#80927b','Biblioteca');const bookPorch=porch(2.8,-8.78,3.9,'#80917f');for(const dx of [-1,1]){k.box(bookPorch,C.cream,dx,.16,.38,.54,.25,.95,'stone');k.solid(2.8+dx,-8.40,.54,.95)}k.interact({x:2.3,z:-8,label:'Ler na biblioteca',type:'info',data:{text:'Caderno de campo: regue as plantações todos os dias, deixe caminhos livres e visite a montanha para encontrar materiais. A praia é um bom lugar para descansar.'},radius:1.8});});
 frontage(10,-12,()=>{k.house(11.25,-10.5,4.6,4,'#d4c7ab','#a98565','Casa da Rosa');for(const x of[9.5,10,11.5,12.62]){k.box(F,'#c7c1a7',x,.45,-7.35,.075,.9,.08,'wood');k.roundSolid(x,-7.35,.055)}for(const [a,b]of[[9.5,10],[11.5,12.62]]){k.box(F,'#c7c1a7',(a+b)/2,.56,-7.35,b-a,.09,.06,'wood');k.solid((a+b)/2,-7.35,b-a,.08)}for(const x of [8.25,13.9]){k.plant(x,-8,.7,'#c3a8b0');k.plant(x,-9.1,.8,'#d5c58a')}});
 frontage(-13,0,()=>{k.house(-11,-2.4,5.3,4.1,'#d4c7ab','#a98565','Mercado');const market=porch(-10.9,-.20,5.55,'#8e9b77',true);for(const [x,z] of [[-1.7,.46],[1.4,.46]]){k.box(market,'#a28a5c',x,.34,z,.83,.68,.67,'wood');for(let i=0;i<5;i++)k.box(market,'#c4ac7d',x-.37+i*.18,.33,z+.35,.13,.59,.05,'wood');k.box(market,'#695a3d',x,.70,z,.73,.025,.57,'earth');for(let i=0;i<6;i++)k.ball(market,i%2?'#c79167':'#a4ab67',x-.25+(i%3)*.24,.77+Math.floor(i/3)*.06,z-.1+Math.floor(i/3)*.23,.10,.11,.10,'plain');k.solid(-10.9+x,-.20+z,.85,.69)}k.portal({x:-10.4,z:1,label:'Entrar no mercado',to:'market',spawn:[0,3],radius:1.7});});

@@ -1,6 +1,7 @@
 const icon=id=>'<svg viewBox="0 0 48 48" aria-hidden="true"><use href="personagens-icons.svg#'+id+'"/></svg>';
 const svg=(body)=>'<svg viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="24" cy="42" rx="15" ry="3" fill="#695136" opacity=".23"/>'+body+'</svg>';
 const outfits={
+ overalls:['M16 8 8 12 3 22l8 4 4-5-2 18q11 4 22 0l-2-18 4 5 8-4-5-10-8-4-8 5Z','#777181','#f4dfb7','M16 9v13h16V9M19 25h10v6l-5 2-5-2Zm-3-7v2m16-2v2'],
  field:['M17 8l-7 4-7 22 7 3 6-13-2 15q10 4 20 0l-2-15 6 13 7-3-7-22-7-4-7 6Z','#819664','#b3c792','M24 14v25m-9-20 8 3 9-3m-16 9h5v5h-5m12-5h5v5h-5'],
  safari:['M17 8 9 12l-6 10 9 5 4-5-2 17q10 4 20 0l-2-17 4 5 9-5-6-10-8-4-7 6Z','#b89462','#e8cb98','m18 10 6 6 7-6m-7 6v22m-9-15h6v5h-6m12-5h6v5h-6'],
  explorer:['M16 8 9 12l-5 10 8 5 4-7-2 18q10 5 20 0l-2-18 4 7 8-5-5-10-7-4-8 7Z','#9e7852','#e2b982','m14 10 5 22-1 7m16-29-5 22 1 7m-6-26v25m-10-11h7v6h-7m13-6h7v6h-7'],
