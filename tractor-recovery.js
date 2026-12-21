@@ -1,11 +1,21 @@
+import {trailSupports,locate} from './v5-layout.js';
+import {tractorFootprint} from './vehicle-collisions.js?v=0.61.0';
+import {solveTrailer} from './trailer-physics.js';
 import {MAIN_FARM_BOUNDS} from './farm-layout.js?v=0.47';
-import {FARM_GATES,FARM_EDGE_TREES,farmFootprints,farmPoint,migrateFarmLayout} from './farm-customization.js?v=0.60.18';
-import {MAIN_FIELD,LEGACY_FIELD,TILE} from './cultivation-layout.js?v=0.60.18';
+import {FARM_GATES,FARM_EDGE_TREES,farmFootprints,farmPoint,migrateFarmLayout} from './farm-customization.js?v=0.61.0';
+import {MAIN_FIELD,LEGACY_FIELD,TILE} from './cultivation-layout.js?v=0.61.0';
 import {colliderContains} from './scene-collisions.js?v=0.47';
 const RECOVERY_VERSION=1;
 /** Recover an old save once; normal parking remains untouched on later loads. */
 export function recoverTractorOnce(state){
- if(state.tractorRecoveryVersion>=RECOVERY_VERSION)return false;
+ // A inspeção é repetível. Só resgate uma posição insegura, mesmo após a migração antiga.
+ const saved=state.tractor;
+ const onTrail=saved?.area==='valleyTrail';
+ if(onTrail){
+  const trailer=saved.trailer?solveTrailer(saved,{x:saved.trailerX,z:saved.trailerZ,angle:saved.trailerAngle}):null;
+  const pose={x:saved.x,z:saved.z,angle:saved.angle??Math.PI};
+  if(locate(pose.x,pose.z)==='valleyTrail'&&trailSupports(saved.area,tractorFootprint(pose,trailer)))return false;
+ }else if(state.tractorRecoveryVersion>=RECOVERY_VERSION)return false;
  migrateFarmLayout(state);const vehicle=state.tractor&&typeof state.tractor==='object'&&!Array.isArray(state.tractor)?state.tractor:(state.tractor={});
  const ground=state.homePlots||state.plots||[],field=ground.length===144?LEGACY_FIELD:MAIN_FIELD,footprints=farmFootprints(state),bounds=MAIN_FARM_BOUNDS,doors=[...Object.values(FARM_GATES),...['house','barn','toolroom'].map(id=>farmPoint(state,id,0,2.6))],stumps=Object.values(state.farmStumps||{});
  function clear(x,z,w,d){
@@ -17,7 +27,9 @@ export function recoverTractorOnce(state){
  }
  const candidates=[[20.5,5],[18,4.7],[18,0],[18,12],[18,17],[-18,-6],[-18,2],[-18,-11],[21,19],[21,-11],[14,15],[0,-16],[7,-16],[-7,-16]];
  for(let z=-22;z<=21;z+=3)for(let x=-18;x<=22;x+=3)candidates.push([x,z]);
- const point=candidates.find(([x,z])=>clear(x,z,1.35,2.1)&&clear(x,z+2.8,1.6,1.92))||[18,4.7];
- Object.assign(vehicle,{x:point[0],z:point[1],angle:Math.PI,area:'farm',lotId:null,cutter:false,trailerX:point[0],trailerZ:point[1]+2.8,trailerAngle:Math.PI,trailerArea:'farm',trailerLot:null});
- state.coopDriver=null;state.tractorRecoveryVersion=RECOVERY_VERSION;return true;
+ const point=candidates.find(([x,z])=>clear(x,z,1.50,2.56)&&clear(x,z+2.8,1.6,1.92));
+ if(!point)return false;
+ Object.assign(vehicle,{x:point[0],z:point[1],angle:Math.PI,area:'farm',lotId:null});
+ if(vehicle.trailer||!onTrail)Object.assign(vehicle,{trailerX:point[0],trailerZ:point[1]+2.8,trailerAngle:Math.PI,trailerArea:'farm',trailerLot:null});
+ state.coopDriver=null;state.tractorRecoveryVersion=Math.max(state.tractorRecoveryVersion||0,RECOVERY_VERSION);return true;
 }

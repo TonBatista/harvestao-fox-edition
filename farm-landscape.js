@@ -1,7 +1,7 @@
 import * as T from './three.module.js';
 import {miniatureTexture} from './miniature-materials.js?v=0.58.8';
-import {meadowGeometry} from './art-direction.js?v=0.58.8';
-import {FIELD,TILE} from './simulation.js?v=0.60.18';
+import {meadowGeometry} from './art-direction.js?v=0.61.0';
+import {FIELD,TILE} from './simulation.js?v=0.61.0';
 
 const rand=n=>{const v=Math.sin(n*127.1+34.2)*43758.5453;return v-Math.floor(v)};
 const owned=options=>{const m=new T.MeshStandardMaterial(options);m.userData.regionOwned=true;return m};
@@ -14,6 +14,32 @@ export function farmSoil(k,x=.875,z=3.875,size=16.8){
  const geometry=new T.PlaneGeometry(size,size,128,128);geometry.rotateX(-Math.PI/2);const p=geometry.attributes.position;
  for(let i=0;i<p.count;i++){const xx=p.getX(i),zz=p.getZ(i);p.setY(i,.012*Math.sin(xx*7.1+zz*8.3)+.009*Math.sin(zz*14.3-xx*7)+.009*Math.sin(xx*2.9-zz*3.7))}
  geometry.computeVertexNormals();const m=add(k,geometry,surface('earth',6,'#d7c7ac',.065),x,.035,z);m.name='main-farm-soil';return m;
+}
+// A faixa central mantém a largura útil. A borda desce até se fundir com o gramado.
+export function shoreTrack(k,x,z,width,depth){
+ const alongX=width>depth,length=Math.max(width,depth),span=Math.min(width,depth);
+ const slices=Math.ceil(length*2),steps=8;
+ const geo=new T.PlaneGeometry(width,depth,alongX?slices:steps,alongX?steps:slices);
+ geo.rotateX(-Math.PI/2);
+ const pos=geo.attributes.position,colors=[],tone=new T.Color(),grass=new T.Color('#a1b564'),stone=new T.Color('#afa797');
+ const seed=x*.7+z*.2;
+ for(let i=0;i<pos.count;i++){
+  const u=alongX?pos.getX(i):pos.getZ(i),v=alongX?pos.getZ(i):pos.getX(i);
+  const edge=Math.abs(2*v/span),end=Math.abs(2*u/length);
+  const bend=Math.min(.38,length*.045)*Math.sin(.53*u+seed)*(1-end*end);
+  const rough=.13*Math.sin(2.3*u+seed+v)+.09*(rand(i+seed)-.5);
+  const across=v*(1-.34*end**12)+bend+rough*edge;
+  const tip=u+Math.sign(u)*end**10*(.28-.58*edge**2);
+  const fade=Math.max(edge**4,end**12);
+  pos.setXYZ(i,alongX?tip:across,-.075*fade+.003*Math.sin(seed+u),alongX?across:tip);
+  tone.set('#dfc29a').lerp(stone,rand(i+51)*.48).lerp(grass,fade*.94);
+  colors.push(tone.r,tone.g,tone.b);
+ }
+ geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals();
+ const map=atlas('earth',6);if(map)map.repeat.set(width/2.3,depth/2.3);
+ const mat=owned({map,vertexColors:true,roughness:1});
+ mat.userData.noShadow=true;mat.userData.seasonSurface='path';
+ add(k,geo,mat,x,alongX?.043:.036,z).name='worn-earth-track';
 }
 export function countryTrack(k,x,z,width,depth){
  const map=atlas('earth',6);if(map)map.repeat.set(width/2.3,depth/2.3);

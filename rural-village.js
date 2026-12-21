@@ -1,13 +1,17 @@
-import {createKit} from './region-kit.js?v=0.58.8';
-import {treeCrown} from './art-direction.js?v=0.58.8';
-import {artisanMaterial} from './art-direction.js?v=0.58.8';
+import {lanePoint} from './v5-layout.js';
+import {frontage} from './lot-fronts.js';
+import {household} from './home-routines.js';
+import {snack,television,livingSofa} from './home-details.js';
+import {createKit} from './region-kit.js?v=0.61.0';
+import {foliage,leafyCrown,leafLight} from './botanical.js';
+import {artisanMaterial} from './art-direction.js?v=0.61.0';
 import {mergeParts} from './wildlife-art.js?v=0.47';
 import * as T from './three.module.js';
 import {createInteriorRoom,group,C,table,chair,shelf,rug,vase,lantern,npc} from './rural-room.js?v=0.60.25';
 import {addResident,NEW_RESIDENTS} from './new-residents.js?v=0.60.25';
 import {colliderContains} from './scene-collisions.js?v=0.47';
 
-export const GAZEBO=Object.freeze({x:0,z:1.7,radius:2.65,floor:.45,columnRadius:2.45,stairHalfWidth:.92,tread:.48});
+export const GAZEBO=Object.freeze({x:0,z:6.18,radius:2.65,floor:.45,columnRadius:2.45,stairHalfWidth:.92,tread:.48});
 export function gazeboFloorHeight(x,z){
  const dx=x-GAZEBO.x,dz=z-GAZEBO.z,a=GAZEBO.radius*Math.cos(Math.PI/8);
  if(Math.abs(dx)<=a&&Math.abs(dz)<=a&&(Math.abs(dx)+Math.abs(dz))<=a*Math.SQRT2)return GAZEBO.floor;
@@ -53,19 +57,33 @@ function laika(k,x,z){
 }
 export function buildLaneHomes(k,state,route){
  const list=groups[[route.from,route.to].sort().join(':')]||[],lots=[];
- list.forEach((h,i)=>{const x=i%2?8.4:-8.4,z=-17+Math.floor(i/2)*15;
+ list.forEach((h,i)=>{const [x,z,angle=0]=route.lots?.[i]||[i%2?8.4:-8.4,-17+Math.floor(i/2)*15];
   // Clear only decorative foliage under a new homestead, preserving the main trail.
-  const inside=(px,pz)=>Math.abs(px-x)<3.4&&Math.abs(pz-z)<4.1;
+  const inside=(px,pz)=>!route.lots&&Math.abs(px-x)<3.4&&Math.abs(pz-z)<4.1;
   for(const o of [...k.fixed.children])if(inside(o.position.x,o.position.z))k.fixed.remove(o);
   for(let j=k.colliders.length-1;j>=0;j--)if(inside(k.colliders[j].x,k.colliders[j].z))k.colliders.splice(j,1);
   for(let j=k.treePositions.length-1;j>=0;j--)if(inside(k.treePositions[j].x,k.treePositions[j].z))k.treePositions.splice(j,1);
+  const start=k.fixed.children.length,first=k.colliders.length;
+  const entry=angle?lanePoint(x,z,angle,2.5):[x,z+2.5];
+  const exit=angle?lanePoint(x,z,angle,3.7):[x,z+3.7];
   k.house(x,z,4.6,3.6,h.color,i%2?'#8b7890':'#82917c');
-  k.path(x,z+2.9,1.35,2.2,'#bba580');const edge=x>0?x-2.8:x+2.8;k.path((x+edge)/2,z+3.65,Math.abs(x-edge)+1.2,1.3,'#bba580');
+  if(route.lots)frontage(k,x,z,angle?-.5:0);
+  else {k.path(x,z+2.9,1.35,2.2,'#bba580');const edge=x>0?x-2.8:x+2.8;k.path((x+edge)/2,z+3.65,Math.abs(x-edge)+1.2,1.3,'#bba580');
   // A short garden path connects each door with the winding shared lane.
   const roadX=3.6*Math.sin((z+3.65)*Math.PI/28)*Math.sin(Math.PI*Math.max(0,Math.min(1,(z+33.65)/60)));
-  k.path((edge+roadX)/2,z+3.65,Math.abs(edge-roadX)+.7,1.1,'#bba580');
+  k.path((edge+roadX)/2,z+3.65,Math.abs(edge-roadX)+.7,1.1,'#bba580');}
   for(const sx of[-1,1]){flowerPot(k,x+sx*1.85,z+2.10);k.plant(x+sx*2.65,z-.4,.85,'#8b9e6c')}
-  k.sign(x+2.55,z+2.2,'Casa de '+h.names);k.portal({x,z:z+2.50,to:'residentHome',label:'Casa de '+h.names,radius:1.1,autoRadius:.65,data:{homeId:h.id,returnSpawn:[x,z+3.7]}});
+  const sign={x:x+2.55,z:z+2.2};
+  if(angle){
+   const rotate=p=>{
+    const u=p.x-x,v=p.z-z;
+    p.x=x+u*Math.cos(angle)+v*Math.sin(angle);p.z=z-u*Math.sin(angle)+v*Math.cos(angle);
+   };
+   for(const o of k.fixed.children.slice(start)){rotate(o.position);o.rotateY(angle);o.updateMatrix()}
+   for(const c of k.colliders.slice(first)){rotate(c);c.angle=(c.angle||0)+angle}
+   rotate(sign);
+  }
+  k.sign(sign.x,sign.z,'Casa de '+h.names);k.portal({x:entry[0],z:entry[1],to:'residentHome',label:'Casa de '+h.names,radius:1.1,autoRadius:.65,data:{homeId:h.id,returnSpawn:exit}});
   if(h.id==='familia'){
    const dish=group(k.fixed,x+1.05,4.1,z-.5,-.4);const bowl=new T.Mesh(new T.SphereGeometry(1.12,24,12,0,Math.PI*2,0,Math.PI*.43),new T.MeshStandardMaterial({color:'#d3d4c4',side:T.DoubleSide,roughness:.75}));bowl.material.userData.regionOwned=true;bowl.rotation.x=.5;dish.add(bowl);k.cyl(dish,'#7e8477',0,-.65,0,.055,1.3);for(let j=0;j<3;j++){const a=j*Math.PI*2/3;k.beam(dish,'#8b9184',[Math.sin(a)*.80,.2,Math.cos(a)*.80],[0,1.1,.35],.018,'plain')}k.ball(dish,'#979e90',0,1.1,.35,.10,.10,.17);
    for(let j=0;j<8;j++)flowerPot(k,x-2.7+(j%4)*1.8,z-2.7+Math.floor(j/4)*5.7,.8);laika(k,x-1.15,z+3.1);
@@ -79,11 +97,22 @@ export function buildResidentHome(state={}){
  rug(k,0,1.5,3.2,3.5,family?'#baa276':'#9fa88a');shelf(k,-4.5,-4.3,2.1,'books');
  const tea=table(k,1.4,.7,2.8,1.6,.8);chair(k,1.4,-.6);chair(k,1.4,2,Math.PI);vase(k,tea,0,.9,0,'#a58db1');for(const dx of[-.8,.8]){k.cyl(tea,'#ded9bd',dx,.97,.1,.11,.19);k.cyl(tea,'#72583d',dx,1.07,.1,.084,.008)}
  k.box(F,'#8f9f79',3.8,.6,-3.7,2.8,1.2,1.0,'wood');k.box(F,C.trim,3.8,1.24,-3.7,3,.12,1.15,'wood');k.solid(3.8,-3.7,3,1.15);vase(k,F,4.5,1.32,-3.7);
- const couch=group(F,-3.8,0,1.6);k.box(couch,'#9c9d79',0,.46,0,1.35,.38,2.5,'fabric');k.box(couch,C.oak,-.62,.75,0,.15,.85,2.6,'wood');k.solid(-3.8,1.6,1.5,2.65);
+ snack(k,tea,0,.896,.48);
+ snack(k,tea,.85,.896,-.4,'pao');
+ television(k,.45,.755,-4.18,-.18,true);
+ const sofa=livingSofa(k);
+ household(k,state,[
+  sofa,
+  {x:-4.18,z:-3.46,yaw:Math.PI,height:.87,low:.60,hand:-1},
+  {x:-.425,z:.79,yaw:Math.PI/2,height:.92,hand:-1},
+  {x:3.225,z:.91,yaw:-Math.PI/2,height:.92},
+  {x:.82,z:-3.19,yaw:Math.PI,height:.97}
+ ],[[-1.72,.63],[-.85,-1.6],[1.37,-1.67],[3.37,-1.76]]);
+ for(const x of [-4.8,4.8])k.roundSolid(x,3.7,.23);
  for(const x of[-4.8,4.8])vase(k,F,x,.0,3.7,'#bca16d');lantern(k,-.8,2.2,-4.75);
  if(family){addResident(k,'cidinha',state,{x:-1.7,z:-2.6,indoors:true,text:'Entre, meu bem! Esta é nossa casinha verde. Eu e o Batista cuidamos destas plantas, e a Laika gosta de receber as visitas no jardim.'});addResident(k,'batista',state,{x:1,z:-2.8,indoors:true,text:'A Cidinha já passou o café! A parabólica no telhado pega as notícias, mas a prosa boa mesmo acontece aqui na varanda.'})}
  else if(h.ids.length)h.ids.forEach((id,i)=>addResident(k,id,state,{x:-1+i*2,z:-2.6,indoors:true,text:'Seja bem-vindo à minha casa! Gosto de morar aqui no caminho, perto da natureza e dos vizinhos da Vila Santa Cruz.'}));
- else npc(k,{name:h.names.split(' e ')[0],text:'Entre para tomar um café! Esta casinha faz parte da Vila Santa Cruz. Os caminhos do vale são nosso quintal.',x:-.7,z:-2.7});
+ else h.names.split(' e ').forEach((name,i)=>npc(k,{name,text:'Entre para tomar um café! Esta casinha faz parte da Vila Santa Cruz. Os caminhos do vale são nosso quintal.',x:-.7+i*2,z:-2.7}));
  k.interact({x:-4,z:3.25,type:'info',label:'Lembranças de casa',data:{name:h.names,text:family?'Flores, retratos da família e uma manta feita à mão. Esta é a casa da Vó Cidinha, do Vô Batista e da Laika.':'Livros, plantas e lembranças guardam as pequenas histórias de quem vive no campo.'},radius:1.2});return k.finishRoom();
 }
 
@@ -102,7 +131,7 @@ export function leafNormalMap(texture){const canvas=document.createElement('canv
 // Fixed instance counts keep the wind and petals light even when the whole farm is visible.
 export function addCherryScenery(region,state,heightAt=()=>0){
  if(region.indoors)return;const b=region.bounds,trees=[],plaza=region.id==='village';
- if(plaza){const kit=createKit();for(const x of[-7.2,7.2])for(const z of[-4.25,7.1]){const tree=kit.tree(x,z,1.05);tree.position.y=heightAt(region.id,x,z)}for(const child of [...kit.fixed.children])region.fixed.add(child);region.colliders.push(...kit.colliders);region.root.userData.treePositions?.push(...kit.treePositions)}
+ if(plaza){const kit=createKit();for(const x of[-6.72,6.72])for(const z of[-2.95,3.72]){const tree=kit.tree(x,z,1.05);tree.position.y=heightAt(region.id,x,z)}for(const child of [...kit.fixed.children])region.fixed.add(child);region.colliders.push(...kit.colliders);region.root.userData.treePositions?.push(...kit.treePositions)}
  const candidates=region.id==='farm'?[[-20,-21],[-20,-7],[-20,18],[24,-23],[24,-2],[24,15],[-9,24],[3,24]]:Array.from({length:8},(_,i)=>{const t=(Math.floor(i/2)+.8)/4.8;return[i%2?b[1]-2.4:b[0]+2.4,b[2]+2.6+t*(b[3]-b[2]-5.2)]});
  for(const [x,z]of candidates){if((region.portals||[]).some(p=>Math.hypot(x-p.x,z-p.z)<3)||(region.colliders||[]).some(c=>colliderContains(c,x,z,.8)))continue;trees.push({x,z,s:.9+(trees.length%3)*.09})}
  if(!trees.length)return;const root=new T.Group();root.name='winter-cherries';region.root.add(root);const matrix=new T.Matrix4(),pos=new T.Vector3(),scale=new T.Vector3(),q=new T.Quaternion(),up=new T.Vector3(0,1,0);
@@ -110,13 +139,13 @@ export function addCherryScenery(region,state,heightAt=()=>0){
  const trunk=new T.InstancedMesh(new T.CylinderGeometry(1,1,1,8),owned('#8b705b'),trees.length*4);trunk.userData.seasonalExclude=true;trunk.castShadow=trunk.receiveShadow=true;root.add(trunk);
  const leafMap=cherryCardAtlas(),normalMap=leafNormalMap(leafMap),flowerMap=cherryCardAtlas(true),geometry=new T.PlaneGeometry(1.75,1.4,1,2),vertices=geometry.attributes.position;
  for(let i=0;i<vertices.count;i++)vertices.setZ(i,.075*Math.sin((vertices.getY(i)+.7)/1.4*Math.PI));geometry.computeVertexNormals();
- const cards=[[],[],[]],kinds=[[],[],[]],crowns=[0,1,2].map(()=>{const material=owned('#ffffff');material.map=leafMap;material.normalMap=normalMap;material.normalScale.set(.24,.24);material.side=T.DoubleSide;material.alphaTest=.42;material.alphaToCoverage=true;const m=new T.InstancedMesh(geometry,material,trees.length*9);m.userData.seasonalExclude=true;m.castShadow=m.receiveShadow=true;m.frustumCulled=false;root.add(m);return m});let ti=0;
+ const cards=[[],[],[]],kinds=[[],[],[]],crowns=[0,1,2].map(()=>{const material=owned('#ffffff');leafLight(material);material.map=leafMap;material.normalMap=normalMap;material.normalScale.set(.24,.24);material.side=T.DoubleSide;material.alphaTest=.42;material.alphaToCoverage=true;const m=new T.InstancedMesh(geometry,material,trees.length*9);m.userData.seasonalExclude=true;m.castShadow=m.receiveShadow=true;m.frustumCulled=false;root.add(m);return m});let ti=0;
  const blooms=[];
  for(const tree of trees){const {x,z,s}=tree,y=heightAt(region.id,x,z);region.colliders.push({x,z,r:.27*s,height:3.1*s});
   function branch(a,b,r){const v=new T.Vector3(...b).sub(new T.Vector3(...a)),mid=new T.Vector3(...a).add(new T.Vector3(...b)).multiplyScalar(.5);q.setFromUnitVectors(up,v.clone().normalize());matrix.compose(mid,q,new T.Vector3(r,v.length(),r));trunk.setMatrixAt(ti++,matrix)}
   branch([x,y,z],[x+.12*s,y+2.8*s,z],.17*s);for(let i=0;i<3;i++){const a=i*Math.PI*2/3;branch([x,y+1.9*s,z],[x+Math.sin(a)*1.05*s,y+3.0*s,z+Math.cos(a)*1.05*s],.07*s)}
-  const core=treeCrown(Math.round(x*67+z*41));core.traverse(o=>{if(o.isMesh)o.userData.featherColor='#'+o.material.color.getHexString()});const foliage=mergeParts(core);foliage.material=foliage.material.clone();foliage.material.userData.regionOwned=true;foliage.material.userData.seasonSurface='leaf';
-  core.position.set(x,y+3.15*s,z);core.scale.set(1.12*s,.95*s,1.12*s);root.add(core);
+  const core=new T.Mesh(leafyCrown(false,1),foliage());core.castShadow=core.receiveShadow=true;
+  core.position.set(x,y+1.28*s,z);core.scale.set(.95*s,.79*s,.95*s);root.add(core);
   const count=tree.plaza?18:21;
   for(let i=0;i<count;i++){const a=i*2.4,j=i%3,r=tree.plaza?.64:i<4?.45:1,cy=tree.plaza?3.20+(i%3)*.20:3+(i%4)*.22,sz=(tree.plaza?.92:1)*s;cards[j].push({x:x+Math.sin(a)*r*s,y:y+cy*s,z:z+Math.cos(a)*r*s,size:sz,turn:a,phase:i+x*.41+z*.21});kinds[j].push(!!tree.plaza)}
   if(tree.plaza)for(let i=0;i<18;i++){const a=i*2.4;blooms.push({x:x+Math.sin(a)*(.45+(i%3)*.18)*s,y:y+(3.16+(i%3)*.21)*s,z:z+Math.cos(a)*(.45+(i%3)*.18)*s,turn:a,phase:i+x*.41+z*.21})}

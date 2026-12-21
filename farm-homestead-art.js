@@ -1,5 +1,5 @@
 import * as T from './three.module.js';
-import {artisanMaterial} from './art-direction.js?v=0.58.8';
+import {artisanMaterial} from './art-direction.js?v=0.61.0';
 const hash=n=>{const r=Math.sin(n*176.61+91.6)*32761.221;return r-Math.floor(r)};
 const palette={
  lime:['#e5cfa8','#ecdbbd','#d8c3a4'],
@@ -28,7 +28,7 @@ const tileMesh=new T.SphereGeometry(1,10,7);
 const shell=chamfer();
 const doorShape=new T.Shape();doorShape.moveTo(-.57,0);doorShape.lineTo(.57,0);doorShape.lineTo(.57,1.24);doorShape.absellipse(0,1.24,.57,.37,0,Math.PI);doorShape.closePath();
 const doorGeometry=new T.ExtrudeGeometry(doorShape,{depth:.056,bevelEnabled:true,bevelSegments:3,bevelThickness:.016,bevelSize:.016,steps:1,curveSegments:14});
-const amberGlass=new T.MeshStandardMaterial({color:'#8eafb8',emissive:'#5e645c',emissiveIntensity:.19,roughness:.36});
+export const amberGlass=new T.MeshStandardMaterial({color:'#8eafb8',emissive:'#5e645c',emissiveIntensity:.19,roughness:.36});
 const hookMaterial=new T.MeshStandardMaterial({color:'#8e7252',roughness:.57,metalness:.3});
 const lightMaterial=new T.MeshStandardMaterial({color:'#ffe3a2',emissive:'#f6a54f',emissiveIntensity:.36});
 function mesh(target,geo,m,x,y,z,w=1,h=w,d=w,shadow=true){

@@ -1,8 +1,8 @@
-import {LIVESTOCK as ANIMALS,animalStatus} from './animal-care.js?v=0.56.0';
+import {LIVESTOCK as ANIMALS,animalStatus} from './animal-care.js?v=0.61.0';
 import {RECIPES,DISH_LABELS,canStats,waterEffort,addForgeStone,maxEnergy,hoeChargeReady,PRODUCT_GRADES,toolBlocked} from './player-skills.js?v=3';
 import {snowCovered} from './snow-rules.js?v=0.60.18';
-import {farmPoint,farmObject} from './farm-customization.js?v=0.60.18';
-import {MAIN_FIELD,LEGACY_FIELD,MAIN_PLOT_COUNT,LEGACY_PLOT_COUNT,fieldForState,migrateCultivation,canCultivate} from './cultivation-layout.js?v=0.60.18';
+import {farmPoint,farmObject} from './farm-customization.js?v=0.61.0';
+import {MAIN_FIELD,LEGACY_FIELD,MAIN_PLOT_COUNT,LEGACY_PLOT_COUNT,fieldForState,migrateCultivation,canCultivate} from './cultivation-layout.js?v=0.61.0';
 export const CROPS={
  turnip:{name:'Nabo',days:4,price:60,bag:120,season:0,regrow:0},
  potato:{name:'Batata',days:7,price:80,bag:150,season:0,regrow:0},
@@ -27,9 +27,9 @@ const isItem=id=>itemInfo(id)!==null;
 export const SEASONS=['Primavera','Verão','Outono','Inverno'];
 const isCrop=id=>typeof id==='string'&&Object.hasOwn(CROPS,id);
 export function cropsForSeason(season){return Object.entries(CROPS).filter(([,crop])=>crop.season===season)}
-export {TOOLS} from './tool-loadout.js?v=fox-flashlight1';
-export {TILE} from './cultivation-layout.js?v=0.60.18';
-import {TILE} from './cultivation-layout.js?v=0.60.18';
+export {TOOLS} from './tool-loadout.js?v=0.61.0';
+export {TILE} from './cultivation-layout.js?v=0.61.0';
+import {TILE} from './cultivation-layout.js?v=0.61.0';
 export const FIELD=LEGACY_FIELD;
 export function freshState(demo=true){const plots=[];for(let z=0;z<FIELD.rows;z++)for(let x=0;x<FIELD.cols;x++){let p={x,z,tilled:false,wet:false,crop:null,age:0,obstacle:null};if(demo&&x<3&&z<3){p.tilled=true;p.crop='turnip';p.age=4}if(demo&&x>=4&&x<7&&z<3){p.tilled=true;p.crop='strawberry';p.age=8}if(demo&&x<3&&z>=4&&z<7){p.tilled=true;p.crop='potato';p.age=3}if(x>7||z>8){const r=(x*13+z*7)%9;p.obstacle=r<2?'weed':r===3?'stone':r===5?'branch':null}plots.push(p)}const state={version:2,day:1,season:0,year:1,minutes:360,money:300,stamina:100,fatigue:0,water:100,seed:'turnip',seedStorageVersion:1,seedChest:{turnip:2,potato:1,strawberry:1},bags:{},tool:'hand',player:{x:-.8,z:1.6,angle:Math.PI},held:null,inventory:[],shipping:0,earned:0,lumber:0,weather:'sun',plots,demo};migrateCultivation(state);return state;}
 export function tileAt(s,x,z){migrateCultivation(s);const f=fieldForState(s),ix=Math.round((x-f.x)/TILE),iz=Math.round((z-f.z)/TILE);if(ix<0||iz<0||ix>=f.cols||iz>=f.rows)return undefined;const p=s.plots[iz*f.cols+ix];return canCultivate(s,p)?p:undefined}
@@ -66,7 +66,8 @@ export function pick(s){if(s.held)return {message:'Guarde na mochila ou leve à 
 export function ship(s){if(!s.held)return {message:s.shipping?`${s.shipping} G aguardando a coleta das 17h.`:'Pegue uma colheita e traga até esta caixa.'};if(s.held==='burntEgg')return {changed:false,message:'Descarte o ovo queimado na lixeira da cozinha.'};const item=itemInfo(s.held);if(!item)return {changed:false,message:'Este item não pode ser vendido.'};s.shipping+=item.price;s.held=null;return {changed:true,shipped:true,xpAction:'ship',message:'Entrega guardada. Pagamento na coleta das 17h.'}}
 export function collect(s){if(!s.shipping)return 0;const amount=s.shipping;s.money+=amount;s.earned+=amount;s.shipping=0;return amount}
 export function advanceTime(s,minutes){const before=s.minutes;s.minutes+=minutes;let paid=before<1020&&s.minutes>=1020?collect(s):0;return {paid,exhausted:s.minutes>=1560};}
-export function sleep(s){migrateCultivation(s);const allPlots=[...new Set([s.plots,s.homePlots,...Object.values(s.homesteads?.lots||{}).map(p=>p.plots)].filter(p=>Array.isArray(p)&&(p.length===LEGACY_PLOT_COUNT||p.length===MAIN_PLOT_COUNT)))].flat();const paid=collect(s);allPlots.forEach(p=>{if(p.crop&&(p.wet||s.weather==='rain'))p.age=Math.min(CROPS[p.crop].days,p.age+1);p.wet=false});s.day++;if(s.day>30){s.day=1;s.season=(s.season+1)%4;if(!s.season)s.year++;allPlots.forEach(p=>{p.crop=null;p.age=0})}s.minutes=360;s.stamina=maxEnergy(s);s.fatigue=0;s.weather=s.day%6===0?'rain':'sun';if(s.weather==='rain')allPlots.forEach(p=>p.wet=p.tilled);s.player={...farmPoint(s,'house',0,4.2),angle:farmObject(s,'house').angle};return paid;}
+import {growLawn} from './lawn.js';
+export function sleep(s){growLawn(s);migrateCultivation(s);const allPlots=[...new Set([s.plots,s.homePlots,...Object.values(s.homesteads?.lots||{}).map(p=>p.plots)].filter(p=>Array.isArray(p)&&(p.length===LEGACY_PLOT_COUNT||p.length===MAIN_PLOT_COUNT)))].flat();const paid=collect(s);allPlots.forEach(p=>{if(p.crop&&(p.wet||s.weather==='rain'))p.age=Math.min(CROPS[p.crop].days,p.age+1);p.wet=false});s.day++;if(s.day>30){s.day=1;s.season=(s.season+1)%4;if(!s.season)s.year++;allPlots.forEach(p=>{p.crop=null;p.age=0})}s.minutes=360;s.stamina=maxEnergy(s);s.fatigue=0;s.weather=s.day%6===0?'rain':'sun';if(s.weather==='rain')allPlots.forEach(p=>p.wet=p.tilled);s.player={...farmPoint(s,'house',0,4.2),angle:farmObject(s,'house').angle};return paid;}
 export function buy(s,id){if(!isCrop(id))return {message:'Esta semente não está disponível.'};migrateSeedStorage(s);const c=CROPS[id];if(s.money<c.bag)return {message:'Dinheiro insuficiente.'};if(s.inventory.length>=BAG_CAPACITY)return {message:'Mochila cheia. Guarde alguns itens antes de comprar.'};s.money-=c.bag;s.inventory.push('seeds:'+id);syncSeedPacks(s);return {changed:true,message:'Pacote de '+c.name+' colocado na mochila.'}}
 export function validSave(s){return s?.version===2&&Array.isArray(s.plots)&&(s.plots.length===LEGACY_PLOT_COUNT||s.plots.length===MAIN_PLOT_COUNT)&&Number.isFinite(s.money)&&Number.isFinite(s.player?.x)&&Number.isFinite(s.player?.z)&&Number.isInteger(s.season)&&s.season>=0&&s.season<SEASONS.length&&s.plots.every(p=>p&&(!p.crop||isCrop(p.crop)))&&(!s.seed||isCrop(s.seed))&&(!s.held||isItem(s.held))&&(s.inventory===undefined||(Array.isArray(s.inventory)&&s.inventory.length<=24&&s.inventory.every(isItem)))}
 

@@ -1,3 +1,4 @@
+import {districts,valleyHeight} from './v5-layout.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {gardenRelief,laneCoverage,makeEntranceGarden} from './farm-garden-art.js';
@@ -16,7 +17,8 @@ test('new banks do not enter the traversable farm or block the gate',()=>{
   assert.equal(gardenRelief(26,z),0);
   if(Math.abs(z+15)<2.27)assert.equal(gardenRelief(29.2,z),0);
  }
- assert.ok(gardenRelief(29.2,-20)>.3);
+ // The connected valley removed the old raised block. Match the actual terrain at the seam.
+ assert.equal(gardenRelief(29.2,-20),valleyHeight(29.2+districts.farm[0],-20+districts.farm[1]));
  const root=makeEntranceGarden({x:24.9,z:-15});
  const tufts=root.getObjectByName('sculpted-meadow-verges');
  assert.ok(tufts.count>600);

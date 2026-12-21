@@ -38,7 +38,9 @@ export function collisionField(solids,bounds){
  };
 }
 export function tractorFootprint(p,trailer=null){
- const cs=Math.cos(p.angle),sn=Math.sin(p.angle),points=[-.63,0,.67].map(z=>({x:p.x+sn*z,z:p.z+cs*z,r:.53}));
+ const cs=Math.cos(p.angle),sn=Math.sin(p.angle),points=[-.88,-.35,.22,.87].flatMap(z=>[-.34,.34].map(x=>({
+  x:p.x+sn*z+cs*x,z:p.z+cs*z-sn*x,r:.41
+ })));
  if(trailer){const c=Math.cos(trailer.angle),s=Math.sin(trailer.angle);for(const [x,z]of[[-.53,-.65],[.53,-.65],[-.53,.65],[.53,.65],[0,0]])points.push({x:trailer.x+x*c+z*s,z:trailer.z-x*s+z*c,r:.25})}
  return points;
 }

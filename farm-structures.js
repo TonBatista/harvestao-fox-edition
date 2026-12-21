@@ -1,9 +1,10 @@
-import {makeSunflowerCottage} from "./farm-homestead-art.js?v=0.58.8";
+import {buildGarage} from './shed.js';
+import {makeSunflowerCottage} from "./farm-homestead-art.js?v=0.61.0";
 import {makeFieldWell} from './farm-masonry-art.js?v=0.58.8';
 import * as T from './three.module.js';
 import {finishFarmStructurePaint,addFarmFoundationPatches} from './farm-paintwork.js?v=0.58.7';
-import {cottage,artisanMaterial,treeCrown} from './art-direction.js?v=0.58.8';
-import {farmObject,farmPoint,farmFootprints,migrateFarmLayout,SHIPPING_BOX_SCALE} from './farm-customization.js?v=0.60.18';
+import {cottage,artisanMaterial,treeCrown} from './art-direction.js?v=0.61.0';
+import {farmObject,farmPoint,farmFootprints,migrateFarmLayout,SHIPPING_BOX_SCALE} from './farm-customization.js?v=0.61.0';
 const g={box:new T.BoxGeometry(1,1,1),ball:new T.SphereGeometry(1,12,8),cyl:new T.CylinderGeometry(1,1,1,12)},mats=new Map();
 function mat(c,kind='wood'){const key=c+kind;if(!mats.has(key))mats.set(key,artisanMaterial(c,kind));return mats.get(key)}
 function part(p,geo,c,x,y,z,sx,sy,sz,kind){const o=new T.Mesh(geo,mat(c,kind));o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;o.receiveShadow=true;p.add(o);return o}
@@ -34,6 +35,7 @@ export function createFarmStructures(state,bake){
   for(const xx of[2.30,2.70])box(p,'#9c8764',xx,1.95,1.02,.055,2.45,.055);
   for(let i=0;i<9;i++)box(p,'#b69e75',2.50,.84+i*.28,1.05,.44,.045,.06);
  });
+ add('garage',p=>p.add(buildGarage(box)));
  add('stable',p=>{
   for(const x of [-1.54,1.54])for(const z of [-1.46,1.46])box(p,'#806449',x,1.10,z,.18,2.2,.18);
   for(let i=0;i<11;i++)box(p,i%3?'#b49065':'#c5a578',-1.49+i*.30,1.04,-1.48,.286,1.98,.10);
@@ -63,7 +65,9 @@ export function createFarmStructures(state,bake){
  });
  add('hammock',p=>p.add(hammock()));
  function refresh(){for(const[id,art]of objects){const pose=farmObject(state,id);art.visible=!!pose;if(!pose)continue;art.position.set(pose.x,0,pose.z);art.rotation.y=pose.angle;art.updateMatrix();art.updateMatrixWorld(true)}const footprints=farmFootprints(state);
-  return footprints.flatMap(c=>c.farmObject!=='stable'?[c]:[[0,-1.46,3.22,.18],[-1.54,0,.18,3.10],[1.54,0,.18,3.10]].map(([dx,dz,w,d])=>({...c,...farmPoint(state,'stable',dx,dz),w,d})))
+  return footprints.flatMap(c=>c.farmObject==='garage'?
+   [[-2.14,-2.44,.34,.34],[2.14,-2.44,.34,.34],[-2.14,2.44,.34,.34],[2.14,2.44,.34,.34],[-2.06,0,.42,2.45]].map(([u,v,w,d])=>({...c,...farmPoint(state,'garage',u,v),w,d})):
+   c.farmObject!=='stable'?[c]:[[0,-1.46,3.22,.18],[-1.54,0,.18,3.10],[1.54,0,.18,3.10]].map(([dx,dz,w,d])=>({...c,...farmPoint(state,'stable',dx,dz),w,d})))
  }
  refresh();return {root,objects,refresh};
 }

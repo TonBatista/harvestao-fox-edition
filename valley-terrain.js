@@ -1,12 +1,17 @@
+import {porchHeight} from './lake-bank.js';
+import {valleyHeight} from './v5-layout.js';
 import {villageGroundHeight,villageWalkHeight} from './village-layout.js?v=0.50';
-import {buildLaneHomes,gazeboFloorHeight} from './rural-village.js?v=0.58.8';
+import {buildLaneHomes,gazeboFloorHeight} from './rural-village.js?v=0.61.0';
 import {coastalGroundHeight} from './coastal-layout.js?v=0.47';
 import * as T from './three.module.js';
-import {createKit} from './region-kit.js?v=0.58.8';
-import {artisanMaterial} from './art-direction.js?v=0.58.8';
+import {createKit} from './region-kit.js?v=0.61.0';
+import {artisanMaterial} from './art-direction.js?v=0.61.0';
 const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
 // All walkers and ground vertices sample this same continuous surface.
-function landHeight(area,x,z){if(area==='beach')return coastalGroundHeight(x,z);if(area==='mountain')return 3.5*smooth(-1,13,-z);if(area==='village')return villageGroundHeight(x,z);if(area==='valleyTrail')return 1.15*Math.sin(Math.PI*Math.max(0,Math.min(1,(z+30)/60)))**2;return 0}
+function landHeight(area,x,z){if(area==='lake'&&x>2.73&&x<19.1&&z>=-4.89&&z<=-1.68)return .16;
+ if(area==='lake')return porchHeight(x,z);
+ if(area==='beach'&&x>-.58&&x<11.77&&z>3.48&&z<6.52)return .285*smooth(-.58,.17,x);
+ if(area==='beach')return coastalGroundHeight(x,z);if(area==='mountain')return 3.5*smooth(-1,13,-z);if(area==='village')return villageGroundHeight(x,z);if(area==='valleyTrail')return valleyHeight(x,z);return 0}
 // Structural ground stays below raised walkable platforms.
 export function terrainHeight(area,x,z){return area==='village'?villageWalkHeight(x,z)+gazeboFloorHeight(x,z):landHeight(area,x,z)}
 export function applyRelief(region){
@@ -46,4 +51,4 @@ export function buildValleyTrail(state){
  // Meadow exclusion follows the curved strip, instead of rectangular paving tiles.
  r.dynamic.traverse(o=>{if(!o.isInstancedMesh)return;const m=new T.Matrix4(),v=new T.Vector3();for(let i=0;i<o.count;i++){o.getMatrixAt(i,m);v.setFromMatrixPosition(m);if(Math.abs(v.x-center(v.z))<2.3){m.scale(new T.Vector3(0,0,0));o.setMatrixAt(i,m)}}o.instanceMatrix.needsUpdate=true});return r;
 }
-export function routeForPortal(state,area,p){const outdoors=['farm','village','mountain','beach','lake','homestead'];if(!outdoors.includes(area)||!outdoors.includes(p.to))return null;return {from:area,to:p.to,entryZ:area>p.to?-24.5:24.5,spawn:p.spawn,returnSpawn:[state.player.x,state.player.z],label:p.label,lotId:p.data?.lotId}}
+export function routeForPortal(state,area,p){if(area==='lake'||area==='homestead')return null;const outdoors=['farm','village','mountain','beach','lake','homestead'];if(!outdoors.includes(area)||!outdoors.includes(p.to))return null;return {from:area,to:p.to,entryZ:area>p.to?-24.5:24.5,spawn:p.spawn,returnSpawn:[state.player.x,state.player.z],label:p.label,lotId:p.data?.lotId}}

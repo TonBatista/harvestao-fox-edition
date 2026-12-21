@@ -59,25 +59,27 @@ export function installTonFarmer(legacy,_data,initialProfile={},onVisualChange=(
  const reachRefA=elbows[1].position.clone(),reachRefB=hands[1].position.clone();
  const reachLenA=reachRefA.length(),reachLenB=reachRefB.length();
  reachRefA.normalize();reachRefB.normalize();
- function applyHarvestReach({goal,weight}){
+ const palmGoal=new T.Vector3(),palmError=new T.Vector3();
+ const leftA=elbows[0].position.clone().normalize(),leftB=hands[0].position.clone().normalize();
+ function applyReach({goal,weight},i=1){
   if(!goal||weight<.001)return;
   reachGoal.copy(goal);root.worldToLocal(reachGoal);
-  reachAxis.subVectors(reachGoal,arms[1].position);
+  reachAxis.subVectors(reachGoal,arms[i].position);
   const length=reachAxis.length();
   if(length<.02||!Number.isFinite(length))return;
   reachAxis.divideScalar(length);
   const distance=T.MathUtils.clamp(length,Math.abs(reachLenA-reachLenB)+.016,reachLenA+reachLenB-.009);
   const axial=(distance*distance+reachLenA*reachLenA-reachLenB*reachLenB)/(2*distance);
-  reachBend.set(.74,-.85,-.25).addScaledVector(reachAxis,-reachBend.dot(reachAxis)).normalize();
+  reachBend.set(i?.74:-.74,-.85,-.25).addScaledVector(reachAxis,-reachBend.dot(reachAxis)).normalize();
   reachKnee.copy(reachAxis).multiplyScalar(axial).addScaledVector(reachBend,Math.sqrt(Math.max(0,reachLenA*reachLenA-axial*axial)));
   reachUpper.copy(reachKnee).normalize();
-  reachShoulder.setFromUnitVectors(reachRefA,reachUpper);
+  reachShoulder.setFromUnitVectors(i?reachRefA:leftA,reachUpper);
   reachLower.copy(reachAxis).multiplyScalar(distance).sub(reachKnee).normalize().applyQuaternion(reachInverse.copy(reachShoulder).invert());
-  reachElbow.setFromUnitVectors(reachRefB,reachLower);
-  arms[1].quaternion.slerp(reachShoulder,weight);
-  elbows[1].quaternion.slerp(reachElbow,weight);
-  shoulderSupports[1].quaternion.identity().slerp(arms[1].quaternion,.51);
-  elbowSupports[1].quaternion.identity().slerp(elbows[1].quaternion,.50);
+  reachElbow.setFromUnitVectors(i?reachRefB:leftB,reachLower);
+  arms[i].quaternion.slerp(reachShoulder,weight);
+  elbows[i].quaternion.slerp(reachElbow,weight);
+  shoulderSupports[i].quaternion.identity().slerp(arms[i].quaternion,.51);
+  elbowSupports[i].quaternion.identity().slerp(elbows[i].quaternion,.50);
  }
  group.userData.footContacts=plant.contact;
  function syncTonPose(holding=false,tool=null,pose={}){
@@ -110,8 +112,8 @@ export function installTonFarmer(legacy,_data,initialProfile={},onVisualChange=(
    // offset finger cadence when resting or walking instead of just swinging the wrist.
    const fingerWave=Math.sin(oppositeArmPhase(gait+i*Math.PI)-.92),breath=Math.sin(time*1.62+i*1.20);
    const toolGrip=holding&&tool?.visible!==false;
-   const curl=harvest&&i===1 ? .08+.57*harvest.curl : seated||reins?.46+breath*.09:carrying?.52+breath*.055:toolGrip?(i===1?.70:.19)+action*(i===1?.09:.12)+breath*.045:.11+fingerWave*.25*motion+breath*.145*(1-motion);
-   const oppose=harvest&&i===1 ? .03+.34*harvest.curl : seated||reins?.24+breath*.055:carrying?.31+breath*.043:toolGrip?(i===1?.42:.14)+action*.075:curl*.46+breath*.075;
+   const curl=harvest&&i===1 ? .08+.57*harvest.curl : seated||reins||pose.wheel?.46+breath*.09:carrying?.52+breath*.055:toolGrip?(i===1?.70:.19)+action*(i===1?.09:.12)+breath*.045:.11+fingerWave*.25*motion+breath*.145*(1-motion);
+   const oppose=harvest&&i===1 ? .03+.34*harvest.curl : seated||reins||pose.wheel?.24+breath*.055:carrying?.31+breath*.043:toolGrip?(i===1?.42:.14)+action*.075:curl*.46+breath*.075;
    fingers[i].rotation.set((holding?.040:.022)*curl,dir*curl*.065,-dir*curl);
    thumbs[i].rotation.set(-oppose*.25,-dir*oppose,dir*oppose*.80);
    legs[i].rotation.copy(legacy.legs[i].rotation);
@@ -121,7 +123,17 @@ export function installTonFarmer(legacy,_data,initialProfile={},onVisualChange=(
    else {kneeSupports[i].rotation.copy(knees[i].rotation);kneeSupports[i].rotation.x*=.5;}
   }
   plant.update(pose);
-   if(harvest)applyHarvestReach(harvest);
+   if(harvest)applyReach(harvest);
+   if(pose.wheel)for(let i=0;i<2;i++){
+    palmGoal.copy(pose.wheel[i]);
+    applyReach({goal:palmGoal,weight:1},i);
+    // Aim the palm rather than the wrist at the rim.
+    if(pose.tractorGrip)for(let pass=0;pass<3;pass++){
+     palmError.copy(pose.wheel[i]).sub(handGripWorld(i,grip));
+     if(palmError.lengthSq()<1e-7)break;
+     palmGoal.add(palmError);applyReach({goal:palmGoal,weight:1},i);
+    }
+   }
    if(group.visible)atelier.sync(secondary,pose.closedEyes);
    pilot.sync(secondary,seated||reins,carrying);
   if(tool?.visible&&tool.parent){

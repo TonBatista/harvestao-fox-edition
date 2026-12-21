@@ -1,3 +1,5 @@
+import {windowGlass} from './art-direction.js?v=0.61.0';
+import {amberGlass} from './farm-homestead-art.js?v=0.61.0';
 import * as T from './three.module.js';
 import {ruralDayPhase,ease} from './rural-day-cycle.js?v=0.60.19';
 const TAU=Math.PI*2,rgba=new Uint8Array(32*32*4);
@@ -38,7 +40,13 @@ export function applyRuralLighting({minutes,weather,indoors,sun,ambient,backgrou
 export function createRuralNightEffects(scene,random=Math.random){
  const lights=Array.from({length:3},()=>new T.PointLight('#ffae60',0,8,2));
  const halos=lights.map(l=>{l.add(sprite('#ffc687',.14));l.children[0].scale.setScalar(.8);scene.add(l);return l.children[0];});
- const moths=Array.from({length:9},()=>{const s=sprite('#eab764',.28,false);scene.add(s);return s;});
+ // Um disco aditivo por luz próxima, sem novas luzes ou mapas de sombra.
+ const pools=lights.map(()=>{
+  const m=new T.Mesh(new T.PlaneGeometry(7.8,7.8,8,8).rotateX(-Math.PI/2),
+   new T.MeshBasicMaterial({map:glow,color:'#ffaf50',transparent:true,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false}));
+  m.visible=false;scene.add(m);return m;
+ });
+ const moths=Array.from({length:9},()=>{const s=sprite('#fff1b0',.28);scene.add(s);return s;});
  const flies=Array.from({length:14},()=>{const s=sprite('#d8ed89',0);scene.add(s);return {s,end:0,next:0};});
  let lamps=[],root=null,sceneId='',clock=0;
  const v=new T.Vector3(),phaseByIndex=flies.map(()=>random()*TAU);
@@ -50,25 +58,44 @@ export function createRuralNightEffects(scene,random=Math.random){
   for(const item of flies){item.end=0;item.next=clock+2+random()*10;item.s.visible=false;}
  }
  function update(dt,{phase,regionRoot,id,player,indoors,weather,season,bounds,heightAt}){
+  // Luz de dentro mais avermelhada. O relógio pode ultrapassar 1440.
+  const windows=phase.lamps*(phase.t<400?1-ease(phase.t,10,80):1);
+  for(const glass of [windowGlass,amberGlass]){
+   glass.emissive.set('#ff8841');glass.emissiveIntensity=.08+windows*1.52;
+  }
   clock+=Math.min(.12,Math.max(0,dt));
   if(root!==regionRoot||sceneId!==id)scan(regionRoot,id);
   for(const lamp of lamps){const {node,at,material}=lamp,config=node.userData.nightLamp;
    node.localToWorld(at.set(0,config.height,0));
-   if(material)material.emissiveIntensity=(config.base??0)+phase.lamps*(.94+.07*Math.sin(clock*2.7+at.x));
+   if(material)material.emissiveIntensity=(config.base??0)+phase.lamps*(1.82+.07*Math.sin(clock*2.7+at.x));
    lamp.d=Math.hypot(at.x-player.x,at.z-player.z);
   }
   lamps.sort((a,b)=>a.d-b.d);
   for(let j=0;j<lights.length;j++){
    const l=lights[j],lamp=lamps[j];
    l.visible=!!lamp&&lamp.d<21&&phase.lamps>.016;
+   const pool=pools[j];pool.visible=l.visible&&!indoors;
    if(!l.visible)continue;
-   l.position.copy(lamp.at);l.intensity=phase.lamps*(indoors?4.25:6.2)*(.94+.06*Math.sin(clock*2.8+j))* (1-ease(lamp.d,13,21));
-   halos[j].material.opacity=phase.lamps*.18;halos[j].scale.setScalar(.66+Math.sin(clock*1.9+j)*.075);
+   if(pool.visible){
+    const {x,z}=lamp.at;
+    if(pool.userData.lamp!==lamp||pool.position.x!==x||pool.position.z!==z){
+     pool.userData.lamp=lamp;pool.position.set(x,0,z);
+     const points=pool.geometry.attributes.position;
+     for(let i=0;i<points.count;i++){
+      const y=heightAt?.(x+points.getX(i),z+points.getZ(i))||0;
+      points.setY(i,y+.082);
+     }
+     points.needsUpdate=true;pool.geometry.computeBoundingSphere();
+    }
+    pool.material.opacity=phase.lamps*.76*(1-ease(lamp.d,13,21));
+   }
+   l.position.copy(lamp.at);l.intensity=phase.lamps*(indoors?4.25:13.8)*(.94+.06*Math.sin(clock*2.8+j))* (1-ease(lamp.d,13,21));
+   halos[j].material.opacity=phase.lamps*.48;halos[j].scale.setScalar(1.65+Math.sin(clock*1.9+j)*.075);
   }
   moths.forEach((s,i)=>{const l=lights[Math.floor(i/3)];s.visible=l.visible&&phase.lamps>.19&&weather!=='rain';if(!s.visible)return;
    const a=clock*(2.3+.37*i)+i*2.48,r=.29+.17*Math.sin(clock*1.72+i);
    s.position.set(l.position.x+Math.sin(a)*r,l.position.y+Math.cos(a*1.49)*.21,l.position.z+Math.cos(a)*r);
-   s.scale.setScalar(.12+.032*Math.sin(clock*22+i));s.material.opacity=phase.lamps*.67;
+   s.scale.setScalar(.21+.049*Math.sin(clock*22+i));s.material.opacity=phase.lamps*.95;
   });
   const allow=!indoors&&phase.night>.14&&weather!=='rain'&&season!==3&&id!=='beach';
   flies.forEach((item,i)=>{

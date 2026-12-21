@@ -1,14 +1,16 @@
+import {farmGround,shoreTrack} from './farm-landscape.js?v=0.61.0';
+import {ridingYard} from './lot-fronts.js';
 import {pastureModel} from './pasture-models.js?v=0.58.6';
 import {SERVICES,SERVICE_BOUNDS} from './service-layout.js?v=0.50';
 import {serviceFrontage} from './service-signs.js?v=0.51.1';
 export {SERVICES} from './service-layout.js?v=0.50';
 import * as T from './three.module.js';
-import {artisanMaterial} from './art-direction.js?v=0.58.8';
-import {createKit} from './region-kit.js?v=0.58.8';
+import {artisanMaterial} from './art-direction.js?v=0.61.0';
+import {createKit} from './region-kit.js?v=0.61.0';
 import {createInteriorRoom,table,chair,shelf,rug,vase,npc,group} from './rural-room.js?v=0.60.25';
 import {addResident} from './new-residents.js?v=0.60.25';
 import {horseModel} from './horse-cart.js?v=0.60.20';
-import {economyState} from './rural-economy.js?v=0.60.18';
+import {economyState} from './rural-economy.js?v=0.61.0';
 function salePen(k,shop){
  const x=shop.x-8.1,z=shop.z+.4,ground=-1.2,w=6.9,d=5.1;
  k.floor('#a3ad75',w,d,x,z,ground+.025,'moss');
@@ -40,8 +42,8 @@ export function buildService(state,id){const a=SERVICES.find(a=>a.id===id);const
  if(id==='mechanic'){for(const x of[-4,4]){const t=table(k,x,.7,2.3,2.5,.8);for(let i=0;i<3;i++){const tire=k.cyl(t,'#565e58',-.5+i*.5,1.2,0,.30,.17);tire.rotation.z=Math.PI/2}k.box(F,'#899b96',x,1.45,-4.7,2.3,1.3,.12);for(let i=0;i<6;i++)k.box(F,'#b4b7a5',x-.85+i*.34,1.4,-4.60,.065,.7,.08)}rug(k,0,1,3,2.6,'#7a8c86')}
  return k.finishRoom();}
 export const buildAgro=s=>buildService(s,'agroShop'),buildVet=s=>buildService(s,'vetClinic'),buildClothes=s=>buildService(s,'clothesShop'),buildArt=s=>buildService(s,'artSchool'),buildBirdClub=s=>buildService(s,'birdClub'),buildMechanic=s=>buildService(s,'mechanic');
-export function buildHaras(state){const k=createKit();k.floor('#a2b47d',50,48);k.path(0,14,6,18);k.path(0,-4,22,6);for(const x of[-9,9])for(const z of[-10,-2,6])k.tree(x*2,z,.9);const house=k.house(13,-12,9,7,'#ddd0ad','#82776a');k.portal({x:12.5,z:-7.9,to:'harasOffice',label:'Sede do Haras Boa Esperança'});for(const x of[-22,22])for(let z=-21;z<=18;z+=3){k.cyl(k.fixed,'#927958',x,.65,z,.10,1.3);if(z<18)for(const y of[.5,1])k.box(k.fixed,'#b69b73',x,y,z+1.5,.09,.10,3)}for(const side of[-1,1]){k.box(k.fixed,'#9e8360',side*4,1.4,21,.45,2.8,.45);k.box(k.fixed,'#bfa376',side*6.3,.8,21,3.9,.15,.10);k.tree(side*8,20,1.2)}k.box(k.fixed,'#c4ad7c',0,2.9,21,8.8,.55,.18);k.sign(5,18,'Haras Boa Esperança');
- k.floor('#bca27a',17,22,-8,-3,.025,'earth');for(const x of[-17,1])for(let z=-14;z<=8;z+=2.7){k.cyl(k.fixed,'#9b805d',x,.6,z,.08,1.2);for(const y of[.4,.9])k.box(k.fixed,'#b69a6b',x,y,z+1.25,.08,.09,2.5)}
+export function buildHaras(state){const k=createKit();farmGround(k,50,48);shoreTrack(k,0,14,6,18);shoreTrack(k,6,-4,10,5);for(const x of[-9,9])for(const z of[-10,-2,6])k.tree(x*2,z,.9);const house=k.house(13,-12,9,7,'#ddd0ad','#82776a');k.portal({x:12.5,z:-7.9,to:'harasOffice',label:'Sede do Haras Boa Esperança'});for(const x of[-22,22])for(let z=-21;z<=18;z+=3){k.cyl(k.fixed,'#927958',x,.65,z,.10,1.3);if(z<18)for(const y of[.5,1])k.box(k.fixed,'#b69b73',x,y,z+1.5,.09,.10,3)}for(const side of[-1,1]){k.box(k.fixed,'#9e8360',side*4,1.4,21,.45,2.8,.45);k.box(k.fixed,'#bfa376',side*6.3,.8,21,3.9,.15,.10);k.tree(side*8,20,1.2)}k.box(k.fixed,'#c4ad7c',0,2.9,21,8.8,.55,.18);k.sign(5,18,'Haras Boa Esperança');
+ k.floor('#bca27a',17,22,-8,-3,.025,'earth');ridingYard(k);
  for(let i=0;i<3;i++){const h=horseModel();h.cart.visible=false;k.dynamic.add(h.root);k.animate((dt,t)=>{const a=t*.18+i*2.1;h.root.position.set(-8+Math.sin(a)*5.8,0,-3+Math.cos(a)*8);h.root.rotation.y=Math.atan2(Math.cos(a)*5.8,-Math.sin(a)*8);h.animate(dt*1.2,t+i)})}addResident(k,'antonio',state,{x:8,z:-5});addResident(k,'caio',state,{x:-3,z:11});k.interact({type:'harasShop',x:8,z:-4,label:'Cavalos e acessórios'});k.portal({x:0,z:22.6,to:'valleyTrail',spawn:[7.5,18],label:'Voltar ao caminho do vale',autoRadius:1.6});return k.finish({id:'haras',label:'Haras Boa Esperança',bounds:[-25,25,-24,24],spawn:[0,19],viewHeight:21,indoors:false})}
 export function buildHarasOffice(){const k=createInteriorRoom({id:'harasOffice',label:'Sede do Haras Boa Esperança',w:12,d:10,returnTo:'haras',returnSpawn:[12.5,-7]});const t=table(k,0,-2,3,1.4);shelf(k,-4.4,-4.2,2.1,'supplies');for(let i=0;i<3;i++){const x=-4+i*4;k.box(k.fixed,'#9c7c56',x,1.6,-4.7,.65,.1,.85);k.box(k.fixed,'#87684c',x,1.7,-4.7,.8,.12,.5);k.box(k.fixed,'#b09a72',x,1.4,-4.2,.08,.7,.08)}npc(k,{name:'Seu Antônio',text:'Um bom cavaleiro cuida primeiro do seu companheiro. Temos selas, escovas e cavalos para sua fazenda.',x:2,z:-2.5,shirt:'#a5a783',hair:'#c4c1ae'});k.interact({type:'harasShop',x:0,z:-.6,label:'Cavalos, selas e acessórios'});return k.finishRoom()}
 export function addHorseFacilities(region,state){if(!['toolroom','carpenter'].includes(region.id))return;const k=createKit(),e=economyState(state);if(region.id==='carpenter')k.interact({type:'horseCarpenter',x:2.6,z:2,label:'Encomendar abrigo e carroça'});if(region.id==='toolroom'){

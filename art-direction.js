@@ -1,3 +1,4 @@
+import {foliage,leafyCrown,leafLight} from './botanical.js';
 import * as T from './three.module.js';
 import {miniatureTexture} from './miniature-materials.js?v=0.58.8';
 
@@ -26,6 +27,7 @@ export function artisanMaterial(color,kind='stone'){
   // retains the palette without multiplying dark wood and stone twice.
   if(photograph)tint.lerp(new T.Color('#fff9ee'),kind==='leaf'?.38:kind==='bark'?.38:kind==='wood'||kind==='siding'?.64:kind==='clay'?.57:.58);
   const material=new T.MeshStandardMaterial({color:tint,map,bumpMap:map,bumpScale:kind==='fabric'?.007:kind==='leaf'?.011:kind==='wood'||kind==='siding'?.026:kind==='bark'?.055:.033,roughness:kind==='clay'?.98:1});
+  if(kind==='leaf')leafLight(material);
   material.userData.seasonSurface=({leaf:'leaf',moss:'grass',clay:'roof',wood:'wood',siding:'wood',bark:'wood',stone:'stone',cottageStone:'stone',earth:'soil',fabric:'fabric'})[kind]||kind;materials.set(key,material);
  }return materials.get(key);
 }
@@ -35,7 +37,7 @@ const roofTile=new T.ExtrudeGeometry(square,{depth:.9,bevelEnabled:true,bevelSeg
 const tilePositions=roofTile.attributes.position;
 for(let i=0;i<tilePositions.count;i++){const x=tilePositions.getX(i),z=tilePositions.getZ(i);tilePositions.setY(i,tilePositions.getY(i)+.2*(1-4*z*z)+.025*Math.sin(x*7+z*4))}roofTile.computeVertexNormals();
 const sphere=new T.SphereGeometry(1,12,8),cylinder=new T.CylinderGeometry(1,1,1,12);
-const windowGlass=new T.MeshStandardMaterial({color:'#b7ba9c',emissive:'#b88137',emissiveIntensity:.18,roughness:.34,metalness:.02});
+export const windowGlass=new T.MeshStandardMaterial({color:'#b7ba9c',emissive:'#b88137',emissiveIntensity:.18,roughness:.34,metalness:.02});
 function add(parent,geo,material,x,y,z,sx,sy,sz){const m=new T.Mesh(geo,material);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=m.receiveShadow=true;parent.add(m);return m}
 function block(p,color,x,y,z,sx,sy,sz,kind='wood'){return add(p,softBox,artisanMaterial(color,kind),x,y,z,sx,sy,sz)}
 function round(p,color,x,y,z,sx,sy,sz,kind='stone'){return add(p,sphere,artisanMaterial(color,kind),x,y,z,sx,sy,sz)}
@@ -102,38 +104,19 @@ export function canopyGeometry(){
  const g=new T.SphereGeometry(1,14,10),p=g.attributes.position;
  for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),r=1+.075*Math.sin(x*13+z*4)*Math.sin(y*11-z*6)+.045*Math.cos(z*17+x*7);p.setXYZ(i,x*r,y*r,z*r)}g.computeVertexNormals();return g;
 }
-let crownPalette;
-// A broad, folded leaf carries the silhouette itself. The crown has no solid
-// balls under its foliage, so small gaps reveal forks and overlapping sprays.
-const crownLeaf=new T.BufferGeometry(),leafPoints=[],leafUV=[],leafIndices=[];
-for(let row=0;row<7;row++){
- const v=row/6,width=Math.pow(Math.sin(v*Math.PI),.75)*.31+.002,curve=.085*Math.sin(v*Math.PI)-.065*v*v;
- for(let col=0;col<3;col++){
-  const side=col-1;leafPoints.push(side*width,curve+.055*(1-side*side)*Math.sin(v*Math.PI)-.012*side*side+.009*Math.sin(v*13+side*3),v-.48);leafUV.push(col/2,v);
- }
- if(row<6)for(let col=0;col<2;col++){const n=row*3+col;leafIndices.push(n,n+3,n+1,n+1,n+3,n+4)}
-}
-crownLeaf.setAttribute('position',new T.Float32BufferAttribute(leafPoints,3));crownLeaf.setAttribute('uv',new T.Float32BufferAttribute(leafUV,2));crownLeaf.setIndex(leafIndices);crownLeaf.computeVertexNormals();
 const branchGeometry=new T.CylinderGeometry(1,1,1,7);
 export function treeCrown(seed=0){
- if(!crownPalette){
-  const source=miniatureTexture('leaf')||surfaceTexture('leaf'),canvas=document.createElement('canvas');canvas.width=canvas.height=512;const q=canvas.getContext('2d');q.filter='contrast(.8) saturate(.9)';q.drawImage(source.image,0,0,512,512);const leaf=new T.CanvasTexture(canvas);leaf.colorSpace=T.SRGBColorSpace;leaf.anisotropy=4;
-  crownPalette=['#b9cea7','#cddbb7','#d4dfb9','#a6c398'].map(color=>{const m=new T.MeshStandardMaterial({color,map:leaf,bumpMap:leaf,bumpScale:.014,roughness:.73,side:T.DoubleSide});m.userData.seasonSurface='leaf';return m});
- }
- const g=new T.Group(),up=new T.Vector3(0,1,0),normal=new T.Vector3(),start=new T.Vector3(),end=new T.Vector3(),mid=new T.Vector3(),bark=artisanMaterial('#9b8b6c','bark');
+ const g=new T.Group(),up=new T.Vector3(0,1,0),start=new T.Vector3(),end=new T.Vector3(),mid=new T.Vector3(),bark=artisanMaterial('#9b8b6c','bark');
  const branch=(a,b,r)=>{start.fromArray(a);end.fromArray(b);mid.subVectors(end,start);const m=add(g,branchGeometry,bark,(start.x+end.x)/2,(start.y+end.y)/2,(start.z+end.z)/2,r,mid.length(),r*.8);m.quaternion.setFromUnitVectors(up,mid.normalize());return m};
  branch([0,-.74,0],[.025,.24,-.025],.073);
- const clusters=[[-.63,-.15,-.13,.38,.30,.37],[.58,-.10,.20,.40,.32,.37],[-.34,.40,.04,.42,.34,.39],[.23,.47,-.23,.40,.35,.40],[-.13,-.37,.37,.43,.28,.37],[.11,-.23,-.48,.43,.31,.37],[-.65,.19,.30,.36,.31,.35],[.62,.23,-.27,.36,.32,.35]];
- clusters.forEach(([cx,cy,cz,rx,ry,rz],cluster)=>{
+ const clusters=[[-.63,-.15,-.13],[.58,-.10,.20],[-.34,.40,.04],[.23,.47,-.23],[-.13,-.37,.37],[.11,-.23,-.48],[-.65,.19,.30],[.62,.23,-.27]];
+ clusters.forEach(([cx,cy,cz],cluster)=>{
   const phase=seed*.11,turn=new T.Vector3(cx,cy,cz).applyAxisAngle(up,phase),x=turn.x,y=turn.y,z=turn.z;
   branch([.025,-.38+cluster*.045,-.025],[x*.88,y,z*.88],.021+random(seed+cluster)*.014);
-  for(let i=0;i<60;i++){
-   const n=seed*173+cluster*97+i,a=i*2.399963+cluster*1.1,yy=1-2*(i+.5)/60,r=Math.sqrt(1-yy*yy),depth=.50+.50*Math.cbrt(random(n+40));
-   const dx=Math.cos(a)*r*rx*depth,dz=Math.sin(a)*r*rz*depth,dy=yy*ry*depth,size=.19+random(n+18)*.11;
-   const m=add(g,crownLeaf,crownPalette[(cluster+(i%5===0?1:0))%4],x+dx,y+dy,z+dz,size*(.90+random(n+15)*.22),size,size);
-   normal.set(dx*.7,.14+dy*.8,dz*.7).normalize();m.quaternion.setFromUnitVectors(up,normal);m.rotateY(a+(random(n+30)-.5)*1.6);m.rotateX((random(n+32)-.5)*.65);
-  }
  });
+ const canopy=new T.Mesh(leafyCrown(false,Math.abs(Math.round(seed))%3),foliage());
+ canopy.position.y=-1.76;canopy.scale.set(.79,.71,.79);
+ canopy.castShadow=canopy.receiveShadow=true;g.add(canopy);
  return g;
 }
 export function meadowGeometry(){

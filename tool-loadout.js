@@ -1,5 +1,5 @@
 export const STARTER_TOOLS=Object.freeze(['hoe','water','sickle','axe','hammer','camera','flashlight','snowShovel']);
-export const PURCHASED_TOOLS=Object.freeze(['milker','shears','brush']);
+export const PURCHASED_TOOLS=Object.freeze(['milker','shears','brush','mower']);
 export const TOOLS=Object.freeze(['hand','hoe','water','seed','sickle','axe','hammer','camera','flashlight','snowShovel',...PURCHASED_TOOLS]);
 
 export function ownsTool(state,id){

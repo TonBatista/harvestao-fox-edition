@@ -1,5 +1,7 @@
+import {lawnKey,mow} from './lawn.js';
+import {leafLight} from './botanical.js';
 import * as T from './three.module.js';
-import {laneCoverage} from './farm-garden-art.js?v=0.58.7r9';
+import {laneCoverage} from './farm-garden-art.js?v=0.61.0';
 
 const {sqrt,cos,sin,PI,round}=Math;
 const smooth=T.MathUtils.smoothstep;
@@ -97,20 +99,55 @@ function bladeBouquet(){
 export function makeLivingVerges({smallDevice=false}={}){
  const root=new T.Group();root.name='woven-3d-grass-verges';
  const geo=bladeBouquet(),flowers=flowerSprig(),dummy=new T.Object3D(),color=new T.Color(),material=new T.MeshStandardMaterial({vertexColors:true,roughness:.94,side:T.DoubleSide});
+ leafLight(material);
  const flowerMaterial=new T.MeshStandardMaterial({vertexColors:true,roughness:.88,side:T.DoubleSide});
  const seasonColors=['#ffffff','#edeab8','#eacb81'];
- let last='';
- function refresh(house,field,tile,plots,lanes,footprints,season){
+ let last='',lastDay='',state;
+ const cells=new Map();
+ function index(m,i,p){
+  const id=lawnKey(p.x,p.z);
+  if(!cells.has(id))cells.set(id,[]);
+  cells.get(id).push({m,i,base:dummy.scale.y});
+ }
+ function paint(id){
+  const scale=1-.91*Math.min(1,Math.max(0,state.lawnCuts?.[id]||0)/8);
+  for(const {m,i,base} of cells.get(id)){
+   m.instanceMatrix.array[i*16+5]=base*scale;
+   m.instanceMatrix.needsUpdate=true;
+  }
+ }
+ function cut(x,z,r){return mow(state,cells,x,z,r,paint)}
+
+ function refresh(house,field,tile,plots,lanes,footprints,season,save={}){
+  state=save;
   root.visible=season!==3;
   if(season===3)return;
   material.color.set(seasonColors[season]||seasonColors[0]);flowerMaterial.color.set(season===2?'#e1c89a':'#fff9ec');
   const keys=new Set(plots.filter(p=>p.tilled||p.obstacle||p.crop).map(p=>p.x+p.z*field.cols));
-  const stamp=JSON.stringify([house,lanes,footprints,[...keys]]);
-  if(stamp===last)return;
-  last=stamp;
+  const stamp=JSON.stringify([house,lanes,footprints,[...keys],state.farmStumps]);
+  footprints=footprints.slice();
+  for(const p of Object.values(state.farmStumps||{}))footprints.push({...p,w:.55,d:.55});
+  const date=[state.year,state.season,state.day].join('/');
+  if(stamp===last){
+   if(lastDay!==date)for(const id of cells.keys())paint(id);
+   lastDay=date;return;
+  }
+  lastDay=date;
+  last=stamp;cells.clear();
   for(const m of [...root.children]){root.remove(m);m.dispose();}
   const mask={field,tile,occupied:keys,lanes,footprints:footprints.map(p=>({...p,c:cos(p.angle||0),s:sin(p.angle||0)}))};
   const all=vergePoints(house,mask);
+  // Small grass pockets flanking the doors. Reuse the same exclusion mask.
+  const extra=[];
+  for(const building of mask.footprints){
+   if(!['barn','toolroom','coop','stable'].includes(building.farmObject))continue;
+   for(let i=0;i<240;i++){
+    const side=i%2?1:-1,dx=side*(building.w/2-.4+seed(i,11)*1.6),dz=building.d/2+seed(i,21)*1.7;
+    const x=building.x+building.c*dx+building.s*dz,z=building.z-building.s*dx+building.c*dz;
+    if(lawnPointAllowed(x,z,mask))extra.push({x,z,a:seed(i,2)*PI*2,height:.31+.57*seed(i,3),spread:.72,tone:i%palette.length});
+   }
+  }
+  if(extra.length)all.push(extra);
   for(const points of all){
    const group=smallDevice?points.filter((_,i)=>i%3!==2):points;
    if(!group.length)continue;
@@ -119,7 +156,7 @@ export function makeLivingVerges({smallDevice=false}={}){
    group.forEach((p,i)=>{
     dummy.position.set(p.x,.065,p.z);dummy.rotation.set(0,p.a,0);
     dummy.scale.set(p.spread,p.height,p.spread);dummy.updateMatrix();
-    m.setMatrixAt(i,dummy.matrix);m.setColorAt(i,color.set(palette[p.tone]));
+    m.setMatrixAt(i,dummy.matrix);index(m,i,p);m.setColorAt(i,color.set(palette[p.tone]));
    });
    m.computeBoundingSphere();root.add(m);
   }
@@ -128,9 +165,10 @@ export function makeLivingVerges({smallDevice=false}={}){
   ));
   if(blooms.length){
    const m=new T.InstancedMesh(flowers,flowerMaterial,blooms.length);m.name='native-courtyard-wildflowers';m.receiveShadow=true;
-   blooms.forEach((p,i)=>{const stretch=.72+.55*seed(i,16);dummy.position.set(p.x,.072,p.z);dummy.rotation.set(0,p.a,0);dummy.scale.set(stretch,stretch,stretch);dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix);});
+   blooms.forEach((p,i)=>{const stretch=.72+.55*seed(i,16);dummy.position.set(p.x,.072,p.z);dummy.rotation.set(0,p.a,0);dummy.scale.set(stretch,stretch,stretch);dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix);index(m,i,p);});
    m.computeBoundingSphere();root.add(m);
   }
+  for(const id of cells.keys())if(state.lawnCuts?.[id])paint(id);
  }
- return {root,refresh};
+ return {root,refresh,cut};
 }

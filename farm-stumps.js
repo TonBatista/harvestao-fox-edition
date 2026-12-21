@@ -13,7 +13,7 @@ export function validFarmStumps(value){
  const points=Object.values(value);return points.every((p,i)=>points.slice(i+1).every(q=>Math.hypot(p.x-q.x,p.z-q.z)>=.55-1e-9));
 }
 export function migrateFarmStumps(state){
- state.gathered??={};if(state.gathered[RESET_KEY]!==1){state.farmStumps=Object.fromEntries(defaults.map(d=>[d.id,{x:d.x,z:d.z}]));state.gathered[RESET_KEY]=1;return state.farmStumps}
+ state.gathered??={};state.gathered[RESET_KEY]=1;
  if(validFarmStumps(state.farmStumps))return state.farmStumps;
  const prior=record(state.farmStumps)?state.farmStumps:{},next={};
  for(const d of defaults){const p=own(prior,d.id)&&inBounds(prior[d.id])?prior[d.id]:d;next[d.id]={x:p.x,z:p.z}}

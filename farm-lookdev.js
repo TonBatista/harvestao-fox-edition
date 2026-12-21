@@ -1,3 +1,4 @@
+import {grassPaint} from './ground-brush.js';
 import * as T from './three.module.js';
 
 export const PASTEL_TERRAIN=Object.freeze({
@@ -76,14 +77,16 @@ export function applyPastelTerrain(material,kind='turf'){
  if(material[TERRAIN_PATCH]!=null)return material;
  material[TERRAIN_PATCH]=paint;
  const orig=material.onBeforeCompile,key=material.customProgramCacheKey();
- material.customProgramCacheKey=()=>key+'/painted-meadow-v6-'+paint;
+ material.customProgramCacheKey=()=>key+'/painted-meadow-v7-'+paint;
  material.onBeforeCompile=function(shader,renderer){
   orig?.call(this,shader,renderer);
+  if(paint<=1)shader.uniforms.foxGrassInk={value:grassPaint()};
   shader.vertexShader=shader.vertexShader.replace('#include <common>',`#include <common>
  varying vec2 vHarvestWorldPaint;`).replace('#include <project_vertex>',`vHarvestWorldPaint = (modelMatrix * vec4(transformed,1.0)).xz;
  #include <project_vertex>`);
   shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>
 varying vec2 vHarvestWorldPaint;
+${paint<=1?'uniform sampler2D foxGrassInk;':''}
 float harvestHash(vec2 x){vec3 p=fract(x.xyx*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
 float harvestWash(vec2 p){vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(harvestHash(i),harvestHash(i+vec2(1.0,0.0)),f.x),mix(harvestHash(i+vec2(0.0,1.0)),harvestHash(i+vec2(1.0,1.0)),f.x),f.y);}
 `).replace('#include <map_fragment>',`
@@ -126,6 +129,11 @@ float harvestWash(vec2 p){vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return
  float mark = harvestWash(inkWorld * vec2(7.2,3.1));
  float streak = harvestWash(inkWorld * vec2(19.,3.5) + mark*.42);
  paintedPigment.rgb = mix(paintedPigment.rgb,paintedPigment.rgb*vec3(1.32,1.26,1.17),.23+.26*streak);
+ `:''}
+ ${paint<=1?`
+ vec3 undergrowth=texture2D(foxGrassInk,inkWorld*.162+pigmentWarp*.22).rgb;
+ vec3 tuftInk = clamp(undergrowth*2.0,vec3(.54),vec3(1.52));
+ paintedPigment.rgb*=mix(vec3(1.),tuftInk,${paint===1?'onGrass*.85':'.89'});
  `:''}
  diffuseColor *= paintedPigment;
 #endif

@@ -1,8 +1,8 @@
-import {fieldForProperty} from './cultivation-layout.js?v=0.60.18';
+import {fieldForProperty} from './cultivation-layout.js?v=0.61.0';
 import {createMultiplayerConnection,BUILD} from './multiplayer-connection.js?v=0.57.0';
 import {mountMultiplayerMenu} from './multiplayer-menu.js?v=0.47';
 import {sharedSnapshot,applyShared,diffShared,applyTransaction,capturePersonal,applyPersonal,resetVisitorPersonal} from './cooperative-state.js?v=0.60.18';
-import {FIELD,TILE} from './simulation.js?v=0.60.18';
+import {FIELD,TILE} from './simulation.js?v=0.61.0';
 import {validRemotePose} from './remote-farmer.js?v=0.58.8';
 const copy=value=>JSON.parse(JSON.stringify(value)),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const dayKey=s=>[s.year,s.season,s.day].join(':');
@@ -87,7 +87,13 @@ export function mountCooperative({state,world,notify,writeLocal,refresh,beforeOp
   onRemote(pose){if(pose===null){world.clearRemotePose?.();return}if(!validRemotePose(pose))return;lastPose=pose;remoteName=String(pose.profile?.playerName||'Visitante').slice(0,24);applyVehicle(pose,connection.remoteId);world.setRemotePose?.(pose);ui()},
   onClose({role,reason,remoteId}){world.clearRemotePose?.();lastPose=null;if(role==='host'){if(state.coopDriver===remoteId)state.coopDriver=null;writeLocal()}else if(reason!=='left'&&backup){closed=true;world.cancelVehicleControl?.();statusText='Visita pausada: conexão perdida. Saia para voltar à sua fazenda; depois entre novamente.';ui();menu?.open()}remoteName='';ui()}
  });
- menu=mountMultiplayerMenu({build:BUILD,beforeOpen,onProfile,onSolo:()=>{if(connection.role!=='solo')connection.leave()},onContinue:()=>{},onHost:async()=>{beforeOpen();writeLocal();closed=false;revision=0;lastShared='';await connection.host();ui()},onJoin:async code=>{beforeOpen();closed=false;await connection.join(code);ui()},onLeave:()=>{connection.leave();state.coopDriver=null;closed=false;pending=null;ui()}});
+ // A picape é local. A sala só conhece o transporte pela carretinha.
+ function pickupReady(){
+  if(!world.inTruck&&!state.pickup?.animal)return true;
+  statusText='Antes de abrir uma sala, desembarque o animal e desça da caminhonete.';
+  ui();notify(statusText);return false;
+ }
+ menu=mountMultiplayerMenu({build:BUILD,beforeOpen,onProfile,onSolo:()=>{if(connection.role!=='solo')connection.leave()},onContinue:()=>{},onHost:async()=>{if(!pickupReady())return;beforeOpen();writeLocal();closed=false;revision=0;lastShared='';await connection.host();ui()},onJoin:async code=>{if(!pickupReady())return;beforeOpen();closed=false;await connection.join(code);ui()},onLeave:()=>{connection.leave();state.coopDriver=null;closed=false;pending=null;ui()}});
  world.setVehiclePermission?.(()=>{if(connection.role==='guest'&&(!connection.ready||pending||closed))return false;if(connection.role==='solo')return true;if(state.coopDriver&&state.coopDriver!==connection.selfId)return false;mountPosition={...world.safePlayer};state.coopDriver=connection.selfId;return true});
  // Lock mutations while one transaction is awaiting its authoritative reply.
  // The room menu remains usable so a dropped network never traps the player.

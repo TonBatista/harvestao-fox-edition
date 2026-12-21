@@ -1,3 +1,4 @@
+import {districts,valleyHeight} from './v5-layout.js';
 import * as T from './three.module.js';
 
 // One continuous dirt mask. Path intersections should read as the same
@@ -81,26 +82,10 @@ function flowerGeometry(){
  part(flower,'#eabc5f',0,.297,0,.038,.028,.038);
  flower.dispose();return nativeMesh(v,idx,colors);
 }
-// The relief lies outside the navigable farm. Its slopes catch and cast light
-// with real geometry, without changing height sampling or old save coordinates.
+// A estrada agora atravessa o antigo talude. Apoie o jardim no próprio vale.
 export function gardenRelief(x,z){
- const edge=T.MathUtils.smoothstep(x,26.35,27.8);
- const gateGap=T.MathUtils.smoothstep(Math.abs(z+15),2.28,3.45);
- return edge*gateGap*(.09+.72*Math.exp(-((x-29.2)**2)/7.4)*( .72+.28*Math.sin(z*.73+1.3)));
-}
-function greenBank(){
- const grid=new T.PlaneGeometry(7.8,26,40,96);grid.rotateX(-Math.PI/2);grid.translate(29.45,0,-13.8);
- const p=grid.attributes.position,colors=[];
- const low=new T.Color('#93a875'),high=new T.Color('#799767');
- for(let i=0;i<p.count;i++){
-  const x=p.getX(i),z=p.getZ(i),h=gardenRelief(x,z)*T.MathUtils.smoothstep(z,-26.8,-23.0)*(1-T.MathUtils.smoothstep(z,-3.0,-.8))*(1-T.MathUtils.smoothstep(x,31.1,33.3));
-  p.setY(i,h-.038);
-  const a=.27+.32*T.MathUtils.smoothstep(h,0,.65)+.18*Math.sin(.77*z+.73*x)*Math.sin(2*x+z);
-  c.copy(low).lerp(high,a);colors.push(c.r,c.g,c.b);
- }
- grid.setAttribute('color',new T.Float32BufferAttribute(colors,3));grid.computeVertexNormals();
- const o=new T.Mesh(grid,new T.MeshStandardMaterial({vertexColors:true,roughness:1}));
- o.name='contoured-garden-banks';o.receiveShadow=true;return o;
+ const [u,v,,east]=districts.farm;
+ return x<=east?0:valleyHeight(u+x,v+z);
 }
 function rockSpur(root,gate){
  const meshGeometry=new T.IcosahedronGeometry(1,3),p=meshGeometry.attributes.position,colors=[];
@@ -124,7 +109,7 @@ function rockSpur(root,gate){
 }
 export function makeEntranceGarden(gate){
  const root=new T.Group();root.name='living-verges-at-farm-door';
- root.add(greenBank());rockSpur(root,gate);
+ rockSpur(root,gate);
  const grassGeo=tuftGeometry(),flowerGeo=flowerGeometry();
  const field=new T.InstancedMesh(grassGeo,new T.MeshStandardMaterial({vertexColors:true,color:'#e5e4ad',roughness:.94,side:T.DoubleSide}),810);
  const flowers=new T.InstancedMesh(flowerGeo,new T.MeshStandardMaterial({vertexColors:true,color:'#ffffff',roughness:1}),185);

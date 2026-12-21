@@ -23,3 +23,30 @@ export function initialFoxSave(storage,validSave){
   return {data:source,copied:true};
  }catch{return {data:current,copied:false}}
 }
+
+// Preserve the exact pre-upgrade bytes. Never replace an earlier recovery copy.
+export const BEFORE_VALLEY=FOX_SAVE_KEY+'-before-valley-061';
+export function backupBeforeValley(storage){
+ const raw=storage.getItem(FOX_SAVE_KEY);
+ if(raw===null||storage.getItem(BEFORE_VALLEY)!==null)return;
+ if(JSON.parse(raw)?.valleyRelease===1)return;
+ storage.setItem(BEFORE_VALLEY,raw);
+ if(storage.getItem(BEFORE_VALLEY)!==raw)throw Error('Cópia de segurança incompleta');
+}
+export function restoreBeforeValley(storage,validate){
+ const raw=storage.getItem(BEFORE_VALLEY);
+ if(!raw||!validate(JSON.parse(raw)))return false;
+ storage.setItem(FOX_SAVE_KEY,raw);
+ return true;
+}
+
+// An established Fox game takes priority over the original game's import.
+export function openValleySave(storage,validate){
+ const current=storage.getItem(FOX_SAVE_KEY);
+ if(current!==null){
+  const data=JSON.parse(current);
+  if(!validate(data))throw Error('Progresso incompatível');
+  return {data,copied:false};
+ }
+ return initialFoxSave(storage,validate);
+}

@@ -1,5 +1,5 @@
 import * as T from './three.module.js';
-import {fieldForState,TILE} from './cultivation-layout.js?v=0.60.18';
+import {fieldForState,TILE} from './cultivation-layout.js?v=0.61.0';
 import {snowRecord} from './snow-rules.js?v=0.60.18';
 import {getSeasonLook, normalizeSeason} from './seasonal-palette.js';
 
@@ -81,6 +81,8 @@ uniform vec4 seasonClearBounds;
 uniform float seasonClearEnabled;
 uniform float seasonFoliageMix;
 uniform float seasonVariation;
+uniform vec2 atlasOrigin;
+uniform float continuousGround;
 uniform vec3 seasonTintA;
 uniform vec3 seasonTintB;
 uniform vec3 seasonTintC;
@@ -95,7 +97,12 @@ const fragmentSurface = `
 if ( seasonEnabled > .5 ) {
   float seasonLuminance = clamp( dot( diffuseColor.rgb, vec3( .2126, .7152, .0722 ) ), 0.0, 1.0 );
   if ( seasonFoliageMix > .001 ) {
-    float seasonPatch = fract( sin( dot( floor( vSeasonWorldPosition.xz * .16 ), vec2( 12.9898, 78.233 ) ) ) * 43758.5453 + seasonVariation );
+    // Continuous ground colour. Per-crown variation stays discrete on trees.
+    vec2 worldXZ = vSeasonWorldPosition.xz + atlasOrigin;
+    float seasonPatch = continuousGround > .5
+      ? .5 + .23 * sin(dot(worldXZ,vec2(.23,.31)) + seasonVariation)
+           + .21 * cos(dot(worldXZ,vec2(.17,-.29)))
+      : fract(sin(dot(floor(worldXZ * .16),vec2(12.9898,78.233))) * 43758.5453 + seasonVariation);
     vec3 seasonPlantColor = seasonPatch < .5 ? mix( seasonTintA, seasonTintB, seasonPatch * 2.0 ) : mix( seasonTintB, seasonTintC, ( seasonPatch - .5 ) * 2.0 );
     // Retain the atlas's grain, replacing its green/brown pigment with the palette.
     seasonPlantColor *= .72 + seasonLuminance * .56;
@@ -126,7 +133,9 @@ export function createSeasonalScenery({season = 0, indoors = false} = {}) {
   let currentSeason = normalizeSeason(season), inside = Boolean(indoors);
   const roots = new Map(), owners = new WeakMap();
   let clearStamp='';const clearTexture=new T.DataTexture(new Uint8Array(4),1,1,T.RGBAFormat);clearTexture.needsUpdate=true;
-  const clearUniforms={seasonClearMap:{value:clearTexture},seasonClearBounds:{value:new T.Vector4(0,0,1,1)},seasonClearEnabled:{value:0}};
+  const origin=new T.Vector2();
+  function setOrigin(x=0,z=0){origin.set(x,z)}
+  const clearUniforms={atlasOrigin:{value:origin},seasonClearMap:{value:clearTexture},seasonClearBounds:{value:new T.Vector4(0,0,1,1)},seasonClearEnabled:{value:0}};
   function updateSnowMask(state){const active=state.season===3&&['farm','homestead'].includes(state.region);clearUniforms.seasonClearEnabled.value=active?1:0;if(!active)return;const f=fieldForState(state),r=snowRecord(state),wet=(state.plots||[]).filter(p=>p.wet).map(p=>p.z*f.cols+p.x),key=JSON.stringify([state.region,state.homesteads?.selected,r.day,r.tiles,wet]);if(key===clearStamp)return;clearStamp=key;const data=new Uint8Array(f.cols*f.rows*4);for(const i of r.tiles)if(Number.isInteger(i)&&i>=0&&i<f.cols*f.rows){data[i*4]=255;data[i*4+3]=255}for(const i of wet)if(i>=0&&i<f.cols*f.rows){data[i*4+1]=255;data[i*4+3]=255}clearTexture.image={data,width:f.cols,height:f.rows};clearTexture.needsUpdate=true;clearUniforms.seasonClearBounds.value.set(f.x-TILE/2,f.z-TILE/2,f.cols*TILE,f.rows*TILE)}
 
 
@@ -142,13 +151,14 @@ export function createSeasonalScenery({season = 0, indoors = false} = {}) {
     uniforms.seasonSnowColor.value.set(look.snowColor);
     uniforms.seasonSnow.value = look.snow;
     uniforms.seasonEnabled.value = inside ? 0 : 1;
-    uniforms.seasonFoliageMix.value = kind === 'pine' ? .55 : vegetation ? .94 : ground ? (currentSeason === 2 ? .68 : .48) : 0;
+    uniforms.seasonFoliageMix.value = kind === 'pine' ? .55 : vegetation ? .94 : ground ? (currentSeason === 2 ? .68 : entry.source.userData.verge ? .14 : .48) : 0;
   }
 
   function decorate(source, kind) {
     const material = source.clone(), profile = PROFILES[kind] || PROFILES.stone;
     const uniforms = {
       seasonEnabled: {value: 1}, seasonSnow: {value: 0}, seasonFoliageMix: {value: 0},
+      continuousGround:{value:kind==='ground'||kind==='grass'?1:0},
       seasonVariation: {value: ((source.color?.getHex() || 0) % 997) / 997},
       seasonTintA: {value: new T.Color()}, seasonTintB: {value: new T.Color()}, seasonTintC: {value: new T.Color()},
       seasonSnowColor: {value: new T.Color()}, seasonSnowBase: {value: profile[0]},
@@ -184,7 +194,7 @@ export function createSeasonalScenery({season = 0, indoors = false} = {}) {
         const replacements = sources.map(source => {
           if (!supported(source)) return source;
           const kind = surfaceKind(source, object);
-          if (kind === 'exclude' || kind === 'water' || (source.transparent && kind !== 'soil')) return source;
+          if (kind === 'exclude' || kind === 'water' || (source.transparent && kind !== 'soil' && !source.userData.verge)) return source;
           const key = `${source.uuid}:${kind}`;
           let entry = record.materials.get(key);
           if (!entry) { entry = decorate(source, kind); record.materials.set(key, entry); }
@@ -242,5 +252,5 @@ export function createSeasonalScenery({season = 0, indoors = false} = {}) {
   }
 
   function dispose() { for (const root of [...roots.keys()]) release(root); }
-  return {updateSnowMask,bind, setSeason, setIndoors, release, disposeRoot:release, dispose, inspect};
+  return {setOrigin,updateSnowMask,bind, setSeason, setIndoors, release, disposeRoot:release, dispose, inspect};
 }

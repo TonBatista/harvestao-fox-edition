@@ -1,3 +1,10 @@
+# Harvestão · Fox Edition 0.61.0
+
+- Vila Santa Cruz e regiões conectadas por trilhas e pontes, com iluminação noturna, haras, margens e desfiladeiro. Abra o mapa pelo botão ou com M. Os números identificam locais.
+- Trator Magnific V2 e caminhonete aberta. A garagem aparece na organização da fazenda e pode ser movida ou girada. A caminhonete fica onde foi estacionada. Use X para acessar a caçamba e Y para descer. A caçamba recebe quatro volumes ou um animal. Retire os produtos para vender na caixa.
+- Pegue gratuitamente o cortador na prateleira do quarto de ferramentas ou compre por 250 G na agropecuária. Use X perto da grama alta. A roçadeira do trator também apara a grama. Ela volta a crescer em quatro dias normais. A chuva acelera o crescimento e o quinto dia sem chuva inicia a estiagem.
+- A atualização mantém a chave de progresso. Antes da primeira gravação, o navegador guarda a cópia anterior em `harvestao-fox-edition-v2-before-valley-061`. Para reverter, feche o jogo e restaure essa cópia na chave `harvestao-fox-edition-v2` com a versão anterior. A função `restoreBeforeValley` em `fox-save-transfer.js` valida o conteúdo antes de restaurar.
+
 # Harvestão · atualização 0.55.0
 
 ### Fox Edition 0.58.7

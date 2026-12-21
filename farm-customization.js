@@ -10,14 +10,32 @@ export const FARM_OBJECTS=Object.freeze([
  {id:'shipping',name:'Caixa de entregas',w:1.8*SHIPPING_BOX_SCALE,d:1.3*SHIPPING_BOX_SCALE,default:{x:2,z:-17.7,angle:0}},
  {id:'stable',name:'Abrigo do cavalo',w:3.6,d:3.6,optional:true,default:{x:22,z:12,angle:0}},
  {id:'horseWater',name:'Bebedouro do cavalo',w:1.62,d:.82,optional:true,noPath:true,default:{x:22,z:15.65,angle:0}},
+ {id:'garage',name:'Garagem da caminhonete',w:4.8,d:5.6,noPath:true,optional:true,default:{x:22,z:-5,angle:Math.PI*1.5}},
  {id:'well',name:'Poço',w:2.1,d:2.2,default:{x:15,z:-21,angle:0}}
 ]);
 const record=v=>v!==null&&typeof v==='object'&&!Array.isArray(v),TAU=Math.PI*2,byId=new Map(FARM_OBJECTS.map(d=>[d.id,d]));
-export function ownedFarmObjects(s){return s.gathered?.['rural-economy']?.stable?FARM_OBJECTS:FARM_OBJECTS.filter(d=>!d.optional)}
+export function ownedFarmObjects(s){return FARM_OBJECTS.filter(d=>!d.optional||(d.id==='garage'?!!s.farmLayout?.garage:s.gathered?.['rural-economy']?.stable))}
 const normalize=a=>((a%TAU)+TAU)%TAU;
 export function validFarmLayout(value){return record(value)&&Object.keys(value).every(id=>byId.has(id))&&FARM_OBJECTS.every(d=>{const p=value[d.id];if(d.optional&&p===undefined)return true;return record(p)&&Object.keys(p).every(k=>['x','z','angle'].includes(k))&&Number.isFinite(p.x)&&Number.isFinite(p.z)&&Number.isFinite(p.angle)&&p.x>=MAIN_FARM_BOUNDS[0]&&p.x<=MAIN_FARM_BOUNDS[1]&&p.z>=MAIN_FARM_BOUNDS[2]&&p.z<=MAIN_FARM_BOUNDS[3]&&Math.abs(p.angle)<=TAU})}
 export function migrateFarmLayout(s){
  if(!record(s.farmLayout)){s.farmLayout={};for(const r of Object.values(s.herdRoutes||{}))if(r.property==='farm')delete r.version;}for(const d of ownedFarmObjects(s)){const p=s.farmLayout[d.id];if(!record(p)||!Number.isFinite(p.x)||!Number.isFinite(p.z)||!Number.isFinite(p.angle)||Math.abs(p.x)>40||Math.abs(p.z)>40)s.farmLayout[d.id]=d.id==='stable'?{x:23.5,z:22.5,angle:0}:d.id==='horseWater'?initialHorseWaterPose(s):{...d.default};else if(p.angle<0||p.angle>=TAU)p.angle=normalize(p.angle)}
+ if(!s.farmLayout.garage&&!s.garageChecked){
+  s.garageChecked=true;
+  const blocks=ownedFarmObjects(s).map(d=>({...s.farmLayout[d.id],w:d.w,d:d.d}));
+  const land=s.homePlots||s.plots||[],legacy=land.length===144;
+  const crops=land.filter(p=>p.tilled||p.crop||p.obstacle);
+  const points=[...FARM_EDGE_TREES,...Object.values(s.farmStumps||{}).filter(Boolean)];
+  for(const a of [s.tractor,s.pickup,s.gathered?.['rural-economy']?.horse])if(a?.area==='farm')points.push(a);
+  if(s.tractor?.trailerArea==='farm')points.push({x:s.tractor.trailerX,z:s.tractor.trailerZ});
+  outer:for(const x of [22,13,-13,7,1,-6])for(const z of [-5,0,-10,8,13,19,4,-12,16,10,-2]){
+   const angle=x>0?1.5*Math.PI:.5*Math.PI,bay={x,z,w:4.8,d:5.6,angle};
+   const apron={...bay,x:x+Math.sin(angle)*2,d:9.6};
+   if(fixedPaths.some(c=>overlaps(c,bay,.02))||blocks.some(c=>overlaps(c,apron,.55)))continue;
+   if(points.some(p=>colliderContains(apron,p.x,p.z,.48)))continue;
+   if(crops.some(p=>colliderContains(apron,(legacy?-6:-19.75)+p.x*1.25,(legacy?-3:-23)+p.z*1.25,.75)))continue;
+   s.farmLayout.garage={x,z,angle};break outer;
+  }
+ }
  for(const id of Object.keys(s.farmLayout))if(!byId.has(id)||(id==='horseWater'&&!s.gathered?.['rural-economy']?.stable))delete s.farmLayout[id];return s.farmLayout;
 }
 export function farmObject(s,id){return migrateFarmLayout(s)[id]||null}
@@ -72,6 +90,12 @@ export function validateFarmLayout(s,map){
  if(!validFarmLayout(map)||ownedFarmObjects(s).some(d=>!map[d.id]))return {ok:false,message:'Escolha uma posição e rotação válidas.'};const preview={...s,farmLayout:map},footprints=farmFootprints(preview),b=MAIN_FARM_BOUNDS;
  for(let i=0;i<footprints.length;i++){const c=footprints[i],name=byId.get(c.farmObject).name;if(corners(c,.4).some(p=>p.x<b[0]||p.x>b[1]||p.z<b[2]||p.z>b[3]))return {ok:false,message:name+' precisa ficar dentro da cerca da fazenda.'};for(let j=i+1;j<footprints.length;j++)if(overlaps(c,footprints[j],.55))return {ok:false,message:'Deixe espaço entre '+name.toLowerCase()+' e '+byId.get(footprints[j].farmObject).name.toLowerCase()+'.'};if(fixedPaths.some(p=>overlaps(c,p,.02)))return {ok:false,message:name+' está sobre um caminho principal. Mova um pouco para o lado.'};
   if(!(c.farmObject==='stable'&&c.x===23.5&&c.z===22.5&&c.angle===0)&&FARM_EDGE_TREES.some(t=>onRect(c,t.x,t.z,.5)))return {ok:false,message:'Deixe espaço para as árvores da borda ao posicionar '+name.toLowerCase()+'.'};
+  if(c.farmObject==='garage'){
+   const lane={...farmPoint(preview,'garage',0,4.5),angle:c.angle,w:2.65,d:4};
+   if(corners(lane,.2).some(p=>p.x<b[0]||p.x>b[1]||p.z<b[2]||p.z>b[3])||footprints.some(q=>q!==c&&overlaps(q,lane,.15))||[...FARM_EDGE_TREES,...Object.values(s.farmStumps||{})].some(p=>onRect(lane,p.x,p.z,.45)))return {ok:false,message:'Deixe espaço para sair da garagem.'};
+   if((s.homePlots||s.plots||[]).some(p=>(p.tilled||p.crop||p.obstacle)&&[c,lane].some(a=>onRect(a,-19.75+p.x*1.25,-23+p.z*1.25,.7))))return {ok:false,message:'Escolha uma área livre de canteiros e obstáculos.'};
+  }
+  if(s.pickup?.area==='farm'&&overlaps(c,{...s.pickup,w:1.74,d:3.8},.1)&&!(c.farmObject==='garage'&&Math.abs(c.x-s.farmLayout.garage.x)<.01&&Math.abs(c.z-s.farmLayout.garage.z)<.01&&c.angle===s.farmLayout.garage.angle))return {ok:false,message:'Estacione a caminhonete fora da área antes de mover a construção.'};
   if(['house','barn','toolroom','coop'].includes(c.farmObject)){for(const distance of[2.8,3.5,4.2]){const p=farmPoint(preview,c.farmObject,c.farmObject==='coop'?-1.35:0,distance);if(p.x<b[0]+.4||p.x>b[1]-.4||p.z<b[2]+.4||p.z>b[3]-.4||footprints.some(other=>other!==c&&onRect(other,p.x,p.z,.7)))return {ok:false,message:'Deixe a porta e a passagem em frente de '+name.toLowerCase()+' livres.'}}}
   const source=s.homePlots||s.plots||[],old=source.length===144,ox=old?-6:-19.75,oz=old?-3:-23;for(const p of source)if(p?.crop&&onRect(c,ox+p.x*1.25,oz+p.z*1.25,.7))return {ok:false,message:'Colha a plantação antes de colocar '+name.toLowerCase()+' nesse lugar.'};
   for(const p of Object.values(s.farmStumps||{}))if(Number.isFinite(p?.x)&&Number.isFinite(p?.z)&&onRect(c,p.x,p.z,.3))return {ok:false,message:'Mova os tocos desse espaço antes de colocar '+name.toLowerCase()+'.'};

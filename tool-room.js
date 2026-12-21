@@ -1,4 +1,4 @@
-import {ownsTool} from './tool-loadout.js?v=fox-flashlight1';
+import {ownsTool} from './tool-loadout.js?v=0.61.0';
 import * as T from './three.module.js';
 import {createInteriorRoom,group,C,table,shelf,rug,vase,lantern} from './rural-room.js?v=0.58.8';
 function hangingTool(k,parent,x,y,z,kind){
@@ -26,6 +26,11 @@ export function buildToolRoom(state={}){
   refresh();k.animate(refresh);
   return model;
  };
+ const mower=storedTool('mower');
+ k.cyl(mower,'#477659',3.94,.17,-3.36,.31,.16);
+ k.box(mower,'#d89142',3.94,.33,-3.36,.28,.18,.27);
+ k.beam(mower,'#5a615f',[3.94,.38,-3.36],[3.94,1.22,-3.73],.038);
+ k.box(mower,'#69543a',3.94,1.22,-3.73,.47,.08,.08);
  if(ownsTool(state,'milker')){
   const model=storedTool('milker');
   k.cyl(model,'#879d99',1.43,1.12,-3.96,.16,.39);
