@@ -31,7 +31,7 @@ const walks=[
 ];
 const priority={plaza:0,walk:1,gutter:2,road:4};
 const noise=n=>{const f=Math.sin(n*91.173+39.3)*16453.495;return f-Math.floor(f)};
-function pavingTexture(kind){
+export function pavingTexture(kind){
  const canvas=document.createElement('canvas');
  canvas.width=canvas.height=256;
  const ctx=canvas.getContext('2d');

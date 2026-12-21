@@ -109,3 +109,23 @@ test('jardineira no fluxo de Personagens mantém perfil e opções anteriores',a
   assert.deepEqual(currentEditorLook(JSON.parse(JSON.stringify(profile))),next);
  }
 });
+
+test('afluente da fazenda, curva pavimentada e ponte norte',async()=>{
+ const {forkX,wetBank}=await import('./v5-layout.js');
+ assert.ok(Math.abs(forkX(-34)-brookX(-34))<1e-6);
+ let last=Infinity;
+ for(let i=0;i<=700;i++){
+  const z=-34+i/10,x=forkX(z),surface=valleyHeight(x,z,false,true)-.079;
+  assert.ok(surface<=last+1e-5,'subida em '+z);last=surface;
+  for(const dx of [-1,0,1])assert.ok(valleyHeight(x+dx,z,true)<surface-.25);
+  if(bridges.every(b=>Math.abs(b-z)>2.3))assert.ok(wetBank(x,z));
+ }
+ const route=[...paths[18],[-26,16.18]];
+ for(const line of [route,paths[0],paths.at(-2)])for(let i=1;i<line.length;i++){
+  const [a,b]=line[i-1],[c,d]=line[i];
+  for(let j=0;j<=50;j++)for(const dir of [0,Math.PI])for(const fn of [chassis,tractorFootprint]){
+   const x=a+(c-a)*j/50,z=b+(d-b)*j/50,angle=Math.atan2(c-a,d-b)+dir;
+   assert.ok(trailSupports('valleyTrail',fn({x,z,angle})),x+','+z);
+  }
+ }
+});

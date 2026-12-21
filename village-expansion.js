@@ -64,10 +64,10 @@ function bridge(k){const h=z=>villageWalkHeight(0,z),p=[],uv=[],idx=[];for(let i
  for(const z of [-12.78,16.18]){
   for(let j=0;j<16;j++)k.box(k.fixed,j%3?'#be905f':'#a77a50',-34.875+j*.25,-.018,z,.247,.11,6.81,'bridgeOak');
  }
+ // Guarda baixa rente às laterais, sem postes atravessando a chegada.
  for(const z of [12.82,19.54]){
-  k.solid(-33,z,4,.13);
-  for(const x of [-34.92,-33,-31.08])k.cyl(k.fixed,'#896147',x,.49,z,.085,1.02,'wood');
-  for(const h of [.45,.94])k.beam(k.fixed,'#b38252',[-35,h,z],[-31,h,z],.057,'wood');
+  k.solid(-33,z,3.5,.13);
+  k.box(k.fixed,'#a39880',-33,.09,z,3.5,.17,.14,'stone')
  }
  // Timber rails frame the street crossing at the mountain end of the stream.
  for(const z of [VILLAGE_MOUNTAIN.z-4.1,VILLAGE_MOUNTAIN.z+4.1]){

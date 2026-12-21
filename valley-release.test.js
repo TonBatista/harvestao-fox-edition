@@ -78,7 +78,7 @@ test('caçamba sem duplicação, carga e recarga',()=>{
 });
 test('pontes livres, bordas e resgate de trator com carretinha',()=>{
  const routes=[[70,-41,false],...crossings,...bridges.map(z=>[brookX(z),z,false])];
- assert.equal(routes.length,9);
+ assert.equal(routes.length,10);
  for(const [x,z,ns] of routes)for(const fn of [chassis,tractorFootprint])for(const q of [-1,1]){
   const pose={x,z,angle:Math.atan2(ns?0:q,ns?q:0)};
   assert.ok(trailSupports('valleyTrail',fn(pose)));

@@ -1,3 +1,4 @@
+import {pavingTexture} from './village-streets.js?v=0.61.6';
 import {switchbacks,hike,decks,stream} from './serra-course.js';
 import {ruralDayPhase} from './rural-day-cycle.js?v=0.60.19';
 import {buildCanyon,bankPlants} from './river-art.js';
@@ -8,7 +9,7 @@ import {waterMaterial,waterRibbon} from './region-nature.js?v=0.61.3';
 import * as T from './three.module.js';
 import {createKit} from './region-kit.js?v=0.60.22';
 import {buildLaneHomes} from './rural-village.js?v=0.61.3';
-import {lanePoint,reaches,brookX,bridges,overBrook,districts,locate,distance,paths,homes,closest,valleyHeight,shoreX,shoreZ,ravine} from './v5-layout.js?v=0.61.5';
+import {lanePoint,reaches,forkX,brookX,bridges,overBrook,districts,locate,distance,paths,homes,closest,valleyHeight,shoreX,shoreZ,ravine} from './v5-layout.js?v=0.61.6';
 
 import {routeCue,sightlineClear} from './fox-route-cues.js';
 const routeTints=new Map(['#e7c996','#aeaa91'].map(x=>[x,new T.Color(x)]));
@@ -362,7 +363,7 @@ export function buildCrossroads(state,bake){
    const {x,z}=o.position;o.position.y+=valleyHeight(x,z);o.updateMatrix()
   }
  }
- coast(k);mountain(k);watercourse(k);
+ coast(k);mountain(k);watercourse(k);farmBend(k);
  // Limite visível na escarpa norte e oeste, sem bloquear o leito do rio.
  const [,,west,,north]=districts.valleyTrail;
  for(const [x,z,dx,dz,n] of [[west,north,3,0,120],[west,north,0,3,92]]){
@@ -427,7 +428,10 @@ function blendEdges(k,roads,map){
      const h=ground+(id==="lake"?.049:.027)+Math.min(1,Math.max(0,1-f/3))*.015;
      const seed=noise(x*42.69+z*17);
      const edgeWidth=w+(street?1.5:0),factor=smooth((f+3)/4);
-     const alpha=skip?0:smooth((2.88-Math.abs(f)+.57*Math.sin(i*.73)+.57*seed)*.58);
+     // A faixa de transição da borda não pode tampar a água nem a calçada.
+     const cut=id==='village'&&x< -36.9&&((z>=-34&&z<=36&&Math.abs(x-forkX(z))<2.2)
+       ||(z>13&&z<39&&closest(paths[18],x,z)[0]<2));
+     const alpha=skip||cut?0:smooth((2.88-Math.abs(f)+.57*Math.sin(i*.73)+.57*seed)*.58);
      const verge=side-w+(street?1.18:0)*(1-factor);
      const lane=f<0?roadDist(roads,x,z):verge;
      c.copy(meadow).lerp(shade,.28+.18*Math.cos(z*.31+x*.5));
@@ -442,7 +446,7 @@ function blendEdges(k,roads,map){
       if(dx===1||dz===-1)ix.push(q-m-1,q-1,q,q-m-1,q,q-m);
       else ix.push(q-m-1,q,q-1,q-m-1,q-m,q)
      }
-     if(skip||j!==4||side>edgeWidth+3.6||side<edgeWidth-.1||seed<.68)continue;
+     if(skip||cut||j!==4||side>edgeWidth+3.6||side<edgeWidth-.1||seed<.68)continue;
      k.plant(x,z,.26+seed*.16,seed>.8?'#edd286':'#e69b76');
      const tuft=k.fixed.children.at(-1);if(tuft?.position){tuft.position.y+=h;tuft.updateMatrix()}
     }
@@ -491,17 +495,33 @@ function groves(k,roads,bake){
   poses.forEach((m,i)=>trees.setMatrixAt(i,m));trees.computeBoundingSphere();k.fixed.add(trees)
  }
 }
+// Recorte em grade fina acompanha o solo e não passa sobre o vão do riacho.
+function farmBend(k){
+ const road=paths[18].slice(1),p=[],uv=[],col=[],ix=[];
+ for(let i=0;i<20;i++)for(let j=0;j<96;j++){
+  const x=-42+i*.25,z=14+j*.25;
+  if(x< -39.5&&z>32||closest(road,x+.125,z+.125)[0]>1.76)continue;
+  const n=p.length/3;
+  for(const [u,v] of [[x,z],[x,z+.25],[x+.25,z+.25],[x+.25,z]]){
+   p.push(u,valleyHeight(u,v)+.043,v);uv.push(u/2.35,v/2.35);col.push(1,1,1)
+  }
+  ix.push(n,n+1,n+2,n,n+2,n+3)
+ }
+ const mat=new T.MeshStandardMaterial({map:pavingTexture('road'),roughness:.91});
+ mat.userData.regionOwned=true;mat.userData.seasonSurface='path';
+ k.fixed.add(new T.Mesh(geometry(p,ix,uv,col),mat))
+}
 function watercourse(k){
  const F=k.fixed,water=waterMaterial(k,0x57b8b4);
  for(const [a,b] of reaches){
   const p=[],uv=[],c=[],ix=[];
   for(let j=0;j<=(b-a)*2;j++){
-   const z=a+j*.5,x=brookX(z),h=valleyHeight(x,z,false,true)-.079;
+   const z=a+j*.5,x=a===-34?forkX(z):brookX(z),h=valleyHeight(x,z,false,true)-.079;
    for(const side of [-1,1]){
     const u=x+side*1.54;
     p.push(u,h,z);uv.push(side,z*.5);c.push(1,1,1);
     if(j%13===0&&!overBrook(z)&&Math.abs(z)>28)bankPlants(k,x+side*2.17,z,j+side);
-    if(j%3===0&&!overBrook(z)){
+    if(j%3===0&&!overBrook(z)&&!(z>=-34&&z<=-27&&Math.abs(x+side*1.54-(a===-34?brookX(z):forkX(z)))<1.8)){
      const size=.37+noise(z*3+side)*.36;
      k.ball(F,j%6?'#999576':'#738e54',u,h-.016,z,size*.82,size*.49,size,'stone')
     }

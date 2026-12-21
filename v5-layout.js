@@ -15,7 +15,7 @@ export function distance(id,x,z){
 export const locate=(x,z)=>sectors.find(id=>distance(id,x,z)===0)||'valleyTrail';
 export const paths=[
  // Lengthwise and cross-valley loops
- [[-37,-12.75],[-43,-12.75],[-49,-8],[-51,12],[-54,16],[-59,17.8],[-70,17.8],[-74,16],[-74,9]],
+ [[-37,-12.75],[-46,-12.75],[-49,-8],[-51,12],[-54,16],[-59,17.8],[-70,17.8],[-74,16],[-74,9]],
  [[-54,22],[-54,36],[-59,36]],
  [[-54,36],[-54,72],[-49,81],[-42,81],[-37,78]],
  [[-107,59],[-118,45],[-117,17],[-124,-16],[-167,-50],[-167,-118.5],[-158,-118.5]],
@@ -29,18 +29,18 @@ export const paths=[
  [[113,-110],[113,-116],[94,-119],[76,-119],[65,-116],[58,-107],[38,-107],[23,-81],[11,-58],[0,-51],[0,-34]],
  [[-108,-136],[-50,-140],[-50,-112],[-40,-93],[-25,-93],[11,-58]],
  [[-58,-117],[-48,-96],[-49,-66],[-44,-61],[-20,-61],[0,-51]],
- [[-49,-66],[-44,-39],[-43,-12.75]],
+ [[-49,-66],[-44,-39],[-46,-12.75]],
  [[37,83],[47,83],[53,89],[55,89]],
  [[87,53],[96,44],[102,47],[102,54],[107,65]],
  // Atalhos de caminhada. A estrada da serra ainda passa pela ponte.
  [[-54,16],[-54,22]],
- [[-54,36],[-39.5,36],[-39.5,22],[-38.9,18.4],[-37,16.2]],
+ [[-54,36],[-40,36],[-39.1,35.7],[-38.55,34.9],[-38.45,33],[-39.6,23],[-39.6,19],[-39.25,17.6],[-38.3,16.55],[-37,16.18]],
  [[0,-51],[30,-57],[41,-71],[61,-71],[67,-68],[75,-68],[87,-71]],
  [[-49,-66],[-51,-48],[-59,-43],[-88.5,-47]],
  [[-117,17],[-110,16]],
  [[37,59],[82,59],[87,53]],
  [[-82,-39],[-82,-46.12]],
- [[-39.5,22],[-40,10],[-43,-12.75]],
+ [[-39.6,19],[-39,11],[-38.2,-12.75]],
  [[-12,-27],[-12,-32],[-10,-34],[10,-34],[12,-32],[12,-27]]
 ];
 export const homes={
@@ -115,12 +115,20 @@ export function valleyHeight(x,z,ground=false,water=false){
   }
   y+=(target-y)*weight;
  }
+ // Uma única cota transversal evita a depressão da vila sob a curva.
+ if(z>=-40&&z<=48&&x>-53&&x<-30){
+  const level=.48*(1-smooth((z+27)/5))-.68*smooth((z-14)/22);
+  const apron=smooth((x+53)/5)*smooth((-37-x)/1.55)*smooth((z+40)/6)*smooth((48-z)/10);
+  y+=(level-y)*apron;
+  // Mesma superfície na bifurcação e na entrada do canal da vila.
+  if(z<=-27)y+=(.48-y)*smooth((z+40)/6)*smooth((x+46)/6)*smooth((-30-x)/1.5);
+ }
  if(x>-52&&x< -22&&reaches.some(([a,b])=>z>=a&&z<=b)){
-  const bank=brookX(z),d=Math.abs(x-bank);
+  const bank=brookX(z),d=bankDistance(x,z);
   if(d<4.05){
    const crossing=bridges.find(c=>Math.abs(z-c)<4.25);
    if(crossing!=null){
-    const h=valleyBase(bank,crossing);
+    const h=crossing===36?-.68:crossing===-12.75?0:valleyBase(bank,crossing);
     y+=(h-y)*smooth((4.05-d)/1.37)*smooth((4.25-Math.abs(z-crossing))/1.95)
    }
    if(ground)y-=.84*smooth((2.24-d)/.86);
@@ -155,11 +163,21 @@ export function trailSupports(area,points){
 }
 // The upper reach meets the authors' channel at (-33,-27). The southern
 // branch skirts the lower village. Bridge intervals are shared with collision.
-export const reaches=[[-168,-27],[24,130]];
-export function brookX(z){return z<0?-33+6*Math.sin((z+27)/16):-45+2.1*Math.sin((z-24)/7)}
-export const bridges=[-93,-61,36,81.0,114.5];
+export const reaches=[[-168,-27],[-34,130]];
+export function forkX(z){
+ if(z< -21)return -33+6*Math.sin(-7/16)-6.16*smooth((z+34)/13);
+ if(z< -10)return -41.7;
+ if(z<24)return -41.7-4.1*smooth((z+10)/23)+.8*smooth((z-13)/11);
+ return -45+2.1*Math.sin((z-24)/7)
+}
+function bankDistance(x,z){
+ const d=Math.abs(x-brookX(z));
+ return z>=-34&&z<=-27?Math.min(d,Math.abs(x-forkX(z))):d
+}
+export function brookX(z){return z<=-27?-33+6*Math.sin((z+27)/16):forkX(z)}
+export const bridges=[-93,-61,-12.75,36,81.0,114.5];
 export const overBrook=z=>bridges.some(v=>Math.abs(z-v)<=2.1);
 export function wetBank(x,z,r=.23){
  if(x< -52||x> -22||!reaches.some(([a,b])=>z>=a&&z<=b))return false;
- return Math.abs(x-brookX(z))<1.43+r&&!bridges.some(v=>Math.abs(z-v)+r<=2.22)
+ return bankDistance(x,z)<1.43+r&&!bridges.some(v=>Math.abs(z-v)+r<=2.22)
 }

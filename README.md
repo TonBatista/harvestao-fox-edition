@@ -1,5 +1,6 @@
-# Harvestão · Fox Edition 0.61.5
+# Harvestão · Fox Edition 0.61.6
 
+- O riacho da fazenda segue até o afluente ao norte. A curva de pedra liga as duas pontes da entrada da vila.
 - Do portão da fazenda, atravesse o riacho e siga a curva à esquerda até a ponte da praça. Duas ruas ladeiam a capela e se encontram na estrada da serra.
 - A subida para as pontes começa mais cedo. O guarda-corpo do Pico da Lua protege três lados do tablado, com acesso pela trilha.
 - A praça ganhou mosaico, jardins retangulares, bandeirinhas e uma capela maior. As sombras das nuvens passam devagar pelos exteriores durante o dia.
