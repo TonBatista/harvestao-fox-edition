@@ -1,3 +1,4 @@
+import {ridge,blockedSlope} from './serra-course.js';
 import {channel,cutBank,archDistance,ramp} from './canyon.js';
 // Distances are in the original character's metres. The coordinates inside
 // each district deliberately stay local (NPC paths, vehicles, crops and doors).
@@ -22,10 +23,10 @@ export const paths=[
  [[-73,77],[-61,94],[-48,114.5],[-39,114.5],[0,105],[0,94]],
  [[0,105],[32,115],[43,104],[49,104],[55,104],[55,89],[59,89]],
  [[37,6.8],[50,6.8],[65,17],[74,31],[80,43],[87,53],[98,65]],
- [[50,6.8],[60,-4],[55,-11],[40,-17],[45,-27],[61,-31],[53,-41],[87,-41],[96,-50],[80,-58],[72,-63],[87,-71]],
+ [[50,6.8],[60,-4],[55,-11],[40,-17],[45,-27],[61,-31],[53,-41],[87,-41],[96,-50],[80,-58],[75,-63],[87,-71]],
  [[96,-50],[108,-63],[99,-71],[112,-82],[106,-101],[113,-105],[113,-110]],
  [[87,-41],[110,-34],[110,-11],[99,-4],[69,2],[65,17]],
- [[113,-110],[113,-116],[94,-120],[65,-116],[58,-107],[38,-107],[23,-81],[11,-58],[0,-51],[0,-27]],
+ [[113,-110],[113,-116],[94,-119],[76,-119],[65,-116],[58,-107],[38,-107],[23,-81],[11,-58],[0,-51],[0,-27]],
  [[-108,-136],[-50,-140],[-50,-112],[-40,-93],[-25,-93],[11,-58]],
  [[-58,-117],[-48,-96],[-49,-66],[-44,-61],[-20,-61],[0,-51]],
  [[-49,-66],[-44,-39],[-43,-12.75]],
@@ -34,7 +35,7 @@ export const paths=[
  // Atalhos de caminhada. A estrada da serra ainda passa pela ponte.
  [[-51,16],[-54,22]],
  [[-54,36],[-49,36],[-37,36]],
- [[0,-27],[0,-51],[30,-57],[41,-71],[61,-71],[87,-71]],
+ [[0,-27],[0,-51],[30,-57],[41,-71],[61,-71],[67,-68],[75,-68],[87,-71]],
  [[-49,-66],[-51,-48],[-59,-43],[-88.5,-47]],
  [[-117,17],[-110,16]],
  [[41,59],[82,59],[87,53]],
@@ -124,14 +125,14 @@ export function valleyHeight(x,z,ground=false,water=false){
  const sea=Math.min(shoreX(z)-x,shoreZ(x)-z);
  y+=(16.2-y)*(1-smooth((Math.max(Math.abs(x-113),Math.abs(z+110))-4)/6));
  if(!ground&&seaDeck(x,z))return .065;
- return y*smooth((sea-1)/12)-.63*smooth((.2-sea)/1.65)
+ return ridge(y*smooth((sea-1)/12)-.63*smooth((.2-sea)/1.65),x,z,ground)
 }
 export const seaDeck=(x,z)=>x>=103.8&&x<=118.2&&z>=45&&z<=50.5;
 // O vão sob o tabuleiro não é chão. O raio acompanha cada roda e cada pé.
 export function outsideWalkable(x,z,r=.23,mounted=false){
  const [,,left,right,top,bottom]=districts.valleyTrail;
  if(!Number.isFinite(x)||!Number.isFinite(z)||x<left+r||x>right-r||z<top+r||z>bottom-r)return false;
- if(wetBank(x,z,r))return false;
+ if(blockedSlope(x,z,r,mounted)||wetBank(x,z,r))return false;
  if((x>shoreX(z)-.22-r||z>shoreZ(x)-.22-r)&&!seaDeck(x,z))return false;
  if(mounted&&Math.abs(x-87)<1.65+r&&z>=-22&&z<-12+r)return false;
  if(!mounted&&ramp(x,z))return true;

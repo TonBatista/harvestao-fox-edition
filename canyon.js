@@ -11,7 +11,7 @@ const spans=nodes.slice(1).map(([u,v],i)=>{
 export const channelLength=length;
 const bridge=spans[8].s+10;
 export function level(s){
- return .024+Math.max(0,length-s)*.005+4.9*smooth((bridge-s-14)/101);
+ return 12*smooth((60-s)/18)+.024+Math.max(0,length-s)*.005+4.9*smooth((bridge-s-14)/101);
 }
 export function section(s){
  const p=spans.find(p=>s<=p.s+p.n)||spans.at(-1),t=s-p.s;
@@ -45,7 +45,7 @@ export function cutBank(y,x,z,ground){
   y+=(3.5-y)*w;
  }
  const c=channel(x,z);if(!c)return y;
- const {d,s}=c,h=level(s),rim=4.8+7.1*smooth((bridge-s-12)/48)-4.8*smooth((s-bridge-25)/65);
+ const {d,s}=c,h=level(s),rim=12*smooth((60-s)/18)+4.8+7.1*smooth((bridge-s-12)/48)-4.8*smooth((s-bridge-25)/65);
  let top=y+(rim-y)*smooth((14-d)/7);
  // O tabuleiro fica nivelado também no sentido transversal.
  if(d<9&&archDistance(x,z)<5){

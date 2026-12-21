@@ -1,3 +1,8 @@
+# Harvestão · Fox Edition 0.61.4
+
+- Um braço do rio alimenta a cachoeira e volta ao desfiladeiro. Três pontes mantêm as passagens abertas.
+- Na bifurcação a leste da serra, deixe o veículo na estrada e siga a trilha em zigue-zague até o Pico da Lua.
+
 # Harvestão · Fox Edition 0.61.3
 
 - A trilha da mina leva ao banho na cachoeira. Aproxime-se a pé pela margem de pedras e use X para descansar por cinco segundos. Y encerra o banho. O traje anterior volta automaticamente.

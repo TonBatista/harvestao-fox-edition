@@ -1,3 +1,4 @@
+import {upper,lower,stream} from './serra-course.js';
 import * as T from './three.module.js';
 import {valleyHeight,ravine,shoreX} from './v5-layout.js';
 import {crossings,section,level,channelLength,archDistance} from './canyon.js';
@@ -17,6 +18,20 @@ function current(k){
    pos.push(p.x+sign*dz*r,level(s),p.z-sign*dx*r);uv.push(sign,s);
   }
   const j=2*i;if(i)index.push(j-2,j,j+1,j-2,j+1,j-1);
+ }
+ // Perfil transversal perpendicular à bissetriz, compartilhado pelas duas curvas.
+ for(const line of [upper,lower]){
+  let distance=0;
+  line.forEach(([x,z,y],i)=>{
+   const a=line[Math.max(0,i-1)],b=line[Math.min(line.length-1,i+1)];
+   const dx=b[0]-a[0],dz=b[1]-a[1],n=pos.length/3;
+   distance+=Math.hypot(x-a[0],z-a[1]);
+   const w=(i===0||i===line.length-1?1.47:1.64)/Math.hypot(dx,dz);
+   for(const side of [-1,1]){
+    pos.push(x+side*dz*w,y,z-side*dx*w);uv.push(side,distance);
+   }
+   if(i)index.push(n-2,n,n+1,n-2,n+1,n-1);
+  });
  }
  const geo=new T.BufferGeometry();
  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(index);geo.computeVertexNormals();
@@ -48,7 +63,7 @@ function strata(k){
    const p=section(s);
    for(const side of [-1,1])for(const [j,d] of [3.2,5.03,5.79].entries()){
     const x=p.x+side*p.nx*d,z=p.z+side*p.nz*d;
-    if(archDistance(x,z)<4.4||Math.abs(x-87)<2.9&&z>-25||Math.abs(ravine(x,z)-d)>.4)continue;
+    if(Math.abs(z+41)<3.15||stream(x,z).d<2.4||archDistance(x,z)<4.4||Math.abs(x-87)<2.9&&z>-25||Math.abs(ravine(x,z)-d)>.4)continue;
     const size=wave(s+side+j),y=valleyHeight(x,z,true);
     o.position.set(x,y+.01,z);o.rotation.set(0,Math.atan2(-p.nz,p.nx),.08*side);
     o.scale.set(.43+size*.29,.16+.21*size,1.02+.56*size);o.updateMatrix();
@@ -68,12 +83,12 @@ export function buildCanyon(k){
   for(let i=0;i<channelLength;i+=1){
    const p=section(i),x=p.x+side*p.nx*6.58,z=p.z+side*p.nz*6.58;
    const offset=2.26+wave(i+side)*.81,u=p.x+p.nx*side*offset,v=p.z+p.nz*side*offset;
-   if(archDistance(u,v)>5&&u<137){
+   if(stream(u,v).d>2.5&&archDistance(u,v)>5&&u<137){
     const size=.19+.56*wave(i*9+side),h=valleyHeight(u,v,true);
     k.ball(F,i%3?'#998274':'#bda791',u,h-.07,v,size,.56*size,.73*size,'stone');
     if(i%3===0&&Math.abs(u-87)>2)bankPlants(k,u,v,i);
    }
-   if(Math.abs(z+41)<2||archDistance(x,z)<3.9||Math.abs(x-87)<2.3&&z>-25||x>shoreX(z)-8||ravine(x,z)<6.15){last=null;continue}
+   if(stream(x,z).d<2.6||Math.abs(z+41)<2||archDistance(x,z)<3.9||Math.abs(x-87)<2.3&&z>-25||x>shoreX(z)-8||ravine(x,z)<6.15){last=null;continue}
    if(last&&Math.hypot(last[0]-x,last[2]-z)<2.45)continue;
    const h=valleyHeight(x,z,true);
    k.box(F,'#644431',x,h+.42,z,.13,.98,.13,'wood');

@@ -1,3 +1,4 @@
+import {switchbacks,hike,decks,stream} from './serra-course.js';
 import {ruralDayPhase} from './rural-day-cycle.js?v=0.60.19';
 import {buildCanyon,bankPlants} from './river-art.js';
 import {ramp} from './canyon.js';
@@ -66,9 +67,9 @@ function geometry(p,ix,uv,col){
 function tile(k,ox,oz,roads,materials){
  const p=[],uv=[],col=[],idx=[],c=new T.Color(),plant=[],shade=[],tri=[],tex=[];
  const list=roads.filter(r=>Math.min(r.x,r.u)<ox+32&&Math.max(r.x,r.u)>ox-8&&Math.min(r.z,r.v)<oz+32&&Math.max(r.z,r.v)>oz-8);
- const dense=list.length||ravine(ox+12,oz+12)<20||Math.abs(ox-70)<31&&Math.abs(oz+41)<31||ox>=96||oz>=96;
+ const dense=ox>=24&&oz<=-96||list.length||ravine(ox+12,oz+12)<20||Math.abs(ox-70)<31&&Math.abs(oz+41)<31||ox>=96||oz>=96;
  const n=dense?48:24,step=24/n;
- const meadow=new T.Color('#9bb65b'),deep=new T.Color('#628f55'),sand=new T.Color('#f5d892'),clay=new T.Color('#d6a56a'),cliff=new T.Color('#897464');
+ const meadow=new T.Color('#9bb65b'),deep=new T.Color('#628f55'),sand=new T.Color('#f5d892'),trailSoil=new T.Color('#b67b46'),clay=new T.Color('#d6a56a'),cliff=new T.Color('#897464');
  for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){
   const x=ox+i*step,z=oz+j*step,y=valleyHeight(x,z,true),q=noise(x*42.69+z*17),r=roadDist(list,x,z);
   const l=locate(x,z);
@@ -84,7 +85,7 @@ function tile(k,ox,oz,roads,materials){
  const cue=routeCue(x,z);
  if(cue)c.lerp(routeTints.get(cue.color),cue.weight);
 
-  const bank=ravine(x,z);
+  const bank=Math.min(ravine(x,z),stream(x,z).d*2.25);
   if(bank<7){
    const vein=Math.sin(y*5.8+Math.sin(x*.58+z*.41)*.52);
    cliff.set(vein>.51?'#c9926d':vein<-.56?'#876351':'#aa8267');
@@ -92,12 +93,14 @@ function tile(k,ox,oz,roads,materials){
    c.lerp(cliff,smooth((7-bank)*1.22));
   }
   if(ramp(x,z))c.lerp(sand,.84);
+  const foot=hike(x,z).d;
+  c.lerp(trailSoil,smooth((1.18+.19*q-foot)/.6));
   c.multiplyScalar(.854+q*.22);
   col.push(c.r,c.g,c.b);
   if(i&&j&&locate(x-step/2,z-step/2)==='valleyTrail'){
    const b=j*(n+1)+i;idx.push(b-n-2,b-1,b,b-n-2,b,b-n-1);
   }
-  if(l!=='valleyTrail'||r<.05||q<(r<.9?.36:.86)||margin<6||ravine(x,z)<6.5)continue;
+  if(foot<1||bank<4||l!=='valleyTrail'||r<.05||q<(r<.9?.36:.86)||margin<6||ravine(x,z)<6.5)continue;
   // Flores esparsas no mesmo lote de triângulos do capim.
   if(r<1.28&&q>.967){
    const n=plant.length/3;
@@ -193,13 +196,13 @@ function coast(k){
 }
 
 function routeWayfinding(k,roads){
- const clear=(x,z)=>roadDist(roads,x,z)>.42&&!k.colliders.some(o=>Math.abs(x-o.x)<(o.w??2*(o.r??.45))*.5+.72&&Math.abs(z-o.z)<(o.d??2*(o.r??.45))*.5+.72);
+ const clear=(x,z)=>stream(x,z).d>2.45&&roadDist(roads,x,z)>.42&&!k.colliders.some(o=>Math.abs(x-o.x)<(o.w??2*(o.r??.45))*.5+.72&&Math.abs(z-o.z)<(o.d??2*(o.r??.45))*.5+.72);
  // Open the inside bend, with taller trees on the far bank and low plants in the foreground.
- for(const [x,z,s] of [[56.9,-45.2,1.17],[60.9,-44.4,.88],[76.6,-44.7,1.08],[79.2,-46.3,1.29],[50.1,-38.4,.83]]){
+ for(const [x,z,s] of [[56.9,-45.2,1.17],[60.9,-44.4,.88],[76.6,-44.7,1.08],[83.5,-47.3,1.29],[50.1,-38.4,.83]]){
   if(!clear(x,z)||ravine(x,z)<7.15)continue;
   const o=k.tree(x,z,s);o.position.y=valleyHeight(x,z);o.updateMatrix();
  }
- for(const [x,z,s] of [[59.9,-37.8,.55],[60.9,-37.7,.4],[78.2,-37.1,.49],[79.4,-37.6,.45],[93.9,47.7,.5],[95.6,45.1,.39]]){
+ for(const [x,z,s] of [[59.9,-37.8,.55],[60.9,-37.7,.4],[83.2,-37.1,.49],[84.4,-37.6,.45],[93.9,47.7,.5],[95.6,45.1,.39]]){
   if(!clear(x,z))continue;
   const o=k.plant(x,z,s,'#a4a45b');o.position.y+=valleyHeight(x,z);o.updateMatrix();
  }
@@ -234,6 +237,41 @@ function routeWayfinding(k,roads){
  plaque(100,42,'PÍER','#3c6f70');
 }
 
+function summit(k){
+ const F=k.fixed;
+ for(const [x,z,y] of decks){
+  for(let j=-10;j<=10;j++)k.box(F,j%3?wood:'#c69661',x+j*.36,y-.095,z,.354,.19,5.2,'wood');
+  for(const side of [-1,1]){
+   const v=z+side*2.54;
+   k.box(F,dark,x,y-.23,v,7.7,.33,.2,'wood');
+   for(let i=-2;i<=2;i++)k.cyl(F,dark,x+i*1.82,y+.33,v,.079,1.22,'wood');
+   k.box(F,wood,x,y+.88,v,7.6,.12,.13,'wood');
+   k.solid(x,v,7.5,.15);
+  }
+ }
+ const grove=[];
+ for(let i=0;i<340&&grove.length<41;i++){
+  const x=117+noise(28*i)*18,z=-109+noise(31*i+7)*28;
+  if(hike(x,z).d<1.86||Math.hypot(x-131,z+107)<4||grove.some(([a,b])=>Math.hypot(x-a,z-b)<2.25))continue;
+  grove.push([x,z]);
+  const tree=k.tree(x,z,.64+.39*noise(i));tree.position.y=valleyHeight(x,z)-.12;tree.updateMatrix();
+ }
+ for(let i=4;i<switchbacks.length-3;i+=2){
+  const [a,b]=switchbacks[i],x=a+.27*Math.cos(i),z=b+(i%4?1:-1)*1.16;
+  if(hike(x,z).d<.97)continue;
+  k.ball(F,i%3?'#b99e80':'#857968',x,valleyHeight(x,z)-.07,z,.29,.2,.24,'stone');
+ }
+ const sign=k.sign(115,-83.25,'Trilha a pé');
+ sign.position.y=valleyHeight(115,-83.25);sign.updateMatrix();
+ k.interact({type:'info',x:115,z:-82,radius:1.5,label:'Trilha do Pico',data:{text:'Deixe o veículo aqui e siga a trilha a pé até o alto.'}});
+ for(let j=-5;j<=5;j++)k.box(F,j%3?wood:'#c69661',131,27.53,-107+j*.29,3.5,.19,.28,'wood');
+ for(const x of [129.35,132.65])for(const z of [-108.48,-105.52])k.cyl(F,dark,x,27.45,z,.09,2.25,'wood');
+ for(const h of [28,28.5]){
+  k.box(F,wood,131,h,-108.48,3.4,.1,.12,'wood');
+  k.box(F,wood,132.65,h,-107,.12,.1,3,'wood');
+ }
+ k.interact({type:'info',x:131,z:-107,radius:1.6,label:'Pico da Lua',data:{text:'Daqui dá para seguir o caminho do rio até o mar.'}});
+}
 function mountain(k){
  const F=k.fixed;
  for(let j=0;j<38;j++){
@@ -253,7 +291,7 @@ function mountain(k){
   }
   k.solid(70,z,13.5,.17)
  }
- buildCanyon(k);
+ buildCanyon(k);summit(k);
  const x=113,z=-110,h=valleyHeight(x,z);
  for(let i=0;i<22;i++)k.box(F,i%3?wood:'#cb9d69',x,h-.064,z-3.33+i*.31,8,.14,.299,'wood');
  for(const dx of [-3.88,3.88])for(const dz of [-3.29,0,3.29]){
@@ -342,7 +380,7 @@ export function buildCrossroads(state,bake){
  for(let i=0;i<363;i++){
   const r=roads[Math.floor(noise(98+i)*roads.length)],t=noise(i+577);
   const x=r.x+t*r.a+(noise(i*7+43)-.5)*32,z=r.z+t*r.b+(noise(i+803)-.5)*32;
-  if(sightlineClear(x,z)||routeCue(x,z)?.clear||sectorsNear(x,z)||roadDist(roads,x,z)<2.2||ravine(x,z)<7||x>shoreX(z)-6||z>shoreZ(x)-5||occupied.some(([u,v])=>Math.hypot(u-x,v-z)<4.9))continue;
+  if(hike(x,z).d<5||stream(x,z).d<2.6||sightlineClear(x,z)||routeCue(x,z)?.clear||sectorsNear(x,z)||roadDist(roads,x,z)<2.2||ravine(x,z)<7||x>shoreX(z)-6||z>shoreZ(x)-5||occupied.some(([u,v])=>Math.hypot(u-x,v-z)<4.9))continue;
   if(Math.abs(x-brookX(z))<3||Math.abs(x-87)<4&&z>-23&&z<-7)continue;
   const obj=i%5?k.tree(x,z,.74+.62*noise(i*1.76)):k.rock(x,z,1.25+noise(i));
   obj.position.y+=valleyHeight(x,z);obj.updateMatrix();occupied.push([x,z])
@@ -380,7 +418,7 @@ function blendEdges(k,roads,map){
      if(gap<side){entrance=door;side=gap}
     }
     const [a,b0,w]=entrance,street=id==='village'&&w>3;
-    const skip=(id==='beach'&&u>109.8)||(id==='village'&&(Math.abs(u+33)<1.39||Math.abs(v-32.5)<1.1));
+    const skip=(id==='mountain'&&Math.abs(u-71)<3&&v>-80)||(id==='beach'&&u>109.8)||(id==='village'&&(Math.abs(u+33)<1.39||Math.abs(v-32.5)<1.1));
     for(let j=0;j<m;j++){
      const f=j*.5-3,x=u+dx*f,z=v+dz*f;
      const ground=f>=0?sceneH+terrainHeight(id,x-ox,z-oz):valleyHeight(x,z);
@@ -437,7 +475,7 @@ function groves(k,roads,bake){
  for(let i=0;i<5900;i++){
   const x=-230+noise(i*13.47)*388,z=-143+noise(i*12.03+54)*281;
   const border=Math.min(...['lake','haras','farm','village','beach','mountain'].map(id=>distance(id,x,z)));
-  if(sightlineClear(x,z)||routeCue(x,z)?.clear||border<1.2||x>shoreX(z)-7||z>shoreZ(x)-6||roadDist(roads,x,z)<2.45||ravine(x,z)<8||Math.abs(x-brookX(z))<3||Math.hypot(x-113,z+110)<9)continue;
+  if(hike(x,z).d<5||stream(x,z).d<2.6||sightlineClear(x,z)||routeCue(x,z)?.clear||border<1.2||x>shoreX(z)-7||z>shoreZ(x)-6||roadDist(roads,x,z)<2.45||ravine(x,z)<8||Math.abs(x-brookX(z))<3||Math.hypot(x-113,z+110)<9)continue;
   if(border>5&&Math.sin(x*.18+z*.031)+Math.cos(z*.22+x*.046)<.98)continue;
   if(k.colliders.some(c=>Math.abs(c.x-x)<(c.w||1)*.5+1.36&&Math.abs(c.z-z)<(c.d||1)*.5+1.36))continue;
   const size=.78+noise(i+14)*.74,id=Math.floor(x/42)+'/'+Math.floor(z/42),kind=Math.abs(Math.floor(x/42+3*z/42))%3;

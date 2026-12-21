@@ -1,14 +1,17 @@
+import {ridge} from './serra-course.js';
 import * as T from './three.module.js';
 const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
 export const landing={x:-2.48,z:-7.15};
 export function serraHeight(x,z){
  const ground=3.5*smooth((-z-1)/14);
+ // Continuidade do paredão sob a entrada de água na divisa da região.
+ if(z<-14&&x>1)return ground+(ridge(12,x+77,-103,true)-12)*smooth((-14-z)/2);
  const plateau=1-smooth((Math.hypot(Math.max(0,Math.abs(x+6)-1.6),z+9.6)-3.05)/2.8);
  return ground+(2.68-ground)*plateau;
 }
 // Centro e semilargura de cada seção, da nascente ao poço.
 export const course=[
- [12,7.89,-14.65,.53],[10,7.77,-14.32,1.06],[7,7.67,-14.65,1.19],
+ [12,7.89,-16,1.42],[10,7.77,-14.32,1.06],[7,7.67,-14.65,1.19],
  [4,7.58,-14.17,1.02],[1,7.47,-14.34,1.22],[-2,7.36,-14.91,1.09],
  [-4.8,7.27,-14.68,1.28],[-5.82,7.22,-13.88,1.19],[-6,7.16,-12.85,1.24],
  [-6,6.98,-12.48,1.27],[-6,6.42,-12.22,1.34],[-6,5.18,-11.95,1.42],
@@ -19,6 +22,7 @@ export function falls(k,waterMaterial){
  const river=waterMaterial(k,0x42acb2),fall=waterMaterial(k,0x80d5db,'fall');
  const rows=course.map(([x,y,z,w],i)=>{
   const a=course[Math.max(0,i-1)],b=course[Math.min(course.length-1,i+1)],angle=Math.atan2(b[2]-a[2],b[0]-a[0]);
+  if(i===0)return [x,y,z,-w,0];
   return [x,y,z,-Math.sin(angle)*w,Math.cos(angle)*w];
  });
  function sheet(list,mat){
@@ -26,7 +30,7 @@ export function falls(k,waterMaterial){
   list.forEach(([x,y,z,u,v],i)=>{
    for(let j=0;j<=12;j++){
     const t=j/6-1,n=p.length/3;
-    p.push(x+t*u,y,z+t*v+.062*Math.sin(t*14));
+    p.push(x+t*u,y,z+t*v+(Math.abs(z)===16?0:.062*Math.sin(t*14)));
     uv.push(j/12,i/3);
     if(i&&j)idx.push(n-14,n-1,n,n-14,n,n-13);
    }
@@ -37,19 +41,19 @@ export function falls(k,waterMaterial){
  }
  sheet(rows.slice(0,9),river);sheet(rows.slice(8),fall);
  const outlet=[];
- for(let i=0;i<=90;i++){
-  const z=-8.5+i*.24;
+ for(let i=0;i<=102;i++){
+  const z=i===102?16:-8.5+i*.24;
   outlet.push([-5.9,serraHeight(-5.9,z)+.061-.00034*i,z,1.48+.036*Math.sin(i*.43),0]);
  }
  sheet(outlet,river);
  k.ball(g,river,-6,2.717,-9.6,3.04,.065,2.52).castShadow=false;
- k.roundSolid(-6,-9.6,3.18);k.solid(-5.9,-3.3,3.1,10.5);k.solid(-5.9,9.8,3.1,10.6);
+ k.roundSolid(-6,-9.6,3.18);k.solid(-5.9,-3.3,3.1,10.5);k.solid(-5.9,10.25,3.1,11.5);
  for(let i=0;i<9;i++){
   const [x,y,z,u,v]=rows[i];
   if(i<7)k.ball(g,0x7e8074,x,y-2.51,z-(i===6?.45:0),2.7,2.37,1.86,'stone');
   else if(i===7)k.box(g,0x77776c,-6,4.86,-14.15,3.4,4.36,2.49,'stone');
   for(const side of [-1,1]){
-   if(i===6&&side===-1)continue;
+   if(i===0&&side===1||i===6&&side===-1)continue;
    const a=x+side*u*1.33,b=z+side*v*1.33;
    k.ball(g,i%2?0x858475:0x707769,a,y-.46,b,i>=7?.62:1.42,.85,.89,'stone');
    k.ball(g,0x72914e,a,y+.23,b,i>=7?.58:.92,.27,.75,'moss');
