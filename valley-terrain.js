@@ -1,7 +1,8 @@
-import {porchHeight} from './lake-bank.js';
-import {valleyHeight} from './v5-layout.js';
+import {serraHeight} from './serra.js';
+import {porchHeight} from './lake-bank.js?v=0.61.3';
+import {valleyHeight} from './v5-layout.js?v=0.61.3';
 import {villageGroundHeight,villageWalkHeight} from './village-layout.js?v=0.50';
-import {buildLaneHomes,gazeboFloorHeight} from './rural-village.js?v=0.61.0';
+import {buildLaneHomes,gazeboFloorHeight} from './rural-village.js?v=0.61.3';
 import {coastalGroundHeight} from './coastal-layout.js?v=0.47';
 import * as T from './three.module.js';
 import {createKit} from './region-kit.js?v=0.61.0';
@@ -11,7 +12,7 @@ const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3
 function landHeight(area,x,z){if(area==='lake'&&x>2.73&&x<19.1&&z>=-4.89&&z<=-1.68)return .16;
  if(area==='lake')return porchHeight(x,z);
  if(area==='beach'&&x>-.58&&x<11.77&&z>3.48&&z<6.52)return .285*smooth(-.58,.17,x);
- if(area==='beach')return coastalGroundHeight(x,z);if(area==='mountain')return 3.5*smooth(-1,13,-z);if(area==='village')return villageGroundHeight(x,z);if(area==='valleyTrail')return valleyHeight(x,z);return 0}
+ if(area==='beach')return coastalGroundHeight(x,z);if(area==='mountain')return serraHeight(x,z);if(area==='village')return villageGroundHeight(x,z);if(area==='valleyTrail')return valleyHeight(x,z);return 0}
 // Structural ground stays below raised walkable platforms.
 export function terrainHeight(area,x,z){return area==='village'?villageWalkHeight(x,z)+gazeboFloorHeight(x,z):landHeight(area,x,z)}
 export function applyRelief(region){
@@ -20,7 +21,7 @@ export function applyRelief(region){
  const bounds=new T.Box3(),pos=new T.Vector3(),matrix=new T.Matrix4();
  // Work before batching: terrain is tessellated; furniture, houses and trees stay rigid.
  for(const o of [...region.fixed.children]){
-  bounds.setFromObject(o);const w=bounds.max.x-bounds.min.x,d=bounds.max.z-bounds.min.z;
+  if(o.userData.absoluteSurface)continue;bounds.setFromObject(o);const w=bounds.max.x-bounds.min.x,d=bounds.max.z-bounds.min.z;
   if(o.userData.reliefSurface){const g=o.geometry,a=g.attributes.position;for(let i=0;i<a.count;i++)a.setY(i,a.getY(i)+landHeight(region.id,a.getX(i),a.getZ(i)));g.computeVertexNormals();g.computeBoundingSphere()}else if(o.isMesh&&bounds.max.y<.13&&w>.5&&d>.5){
    const inv=o.matrixWorld.clone().invert(),g=new T.PlaneGeometry(w,d,Math.max(1,Math.ceil(w*2)),Math.max(1,Math.ceil(d*2)));g.rotateX(-Math.PI/2);
    const a=g.attributes.position,uv=g.attributes.uv,cx=(bounds.min.x+bounds.max.x)/2,cz=(bounds.min.z+bounds.max.z)/2,y=bounds.max.y;
@@ -30,7 +31,7 @@ export function applyRelief(region){
  }
  for(const p of region.signs||[])if(p.sign)p.sign.y+=landHeight(region.id,p.sign.x,p.sign.z);
  const last=new WeakMap();
- for(const o of region.dynamic.children)if(o.isInstancedMesh){for(let i=0;i<o.count;i++){o.getMatrixAt(i,matrix);pos.setFromMatrixPosition(matrix);matrix.elements[13]+=landHeight(region.id,pos.x,pos.z);o.setMatrixAt(i,matrix)}o.instanceMatrix.needsUpdate=true;o.computeBoundingSphere()}
+ for(const o of region.dynamic.children)if(o.isInstancedMesh&&!o.userData.absoluteSurface){for(let i=0;i<o.count;i++){o.getMatrixAt(i,matrix);pos.setFromMatrixPosition(matrix);matrix.elements[13]+=landHeight(region.id,pos.x,pos.z);o.setMatrixAt(i,matrix)}o.instanceMatrix.needsUpdate=true;o.computeBoundingSphere()}
  const previous=region.update.bind(region);region.update=(dt,time)=>{for(const o of region.dynamic.children){const p=last.get(o);if(p&&o.position.y===p.y)o.position.y-=p.h}previous(dt,time);for(const o of region.dynamic.children){if(o.isInstancedMesh||o.userData.absoluteSurface)continue;const h=landHeight(region.id,o.position.x,o.position.z);o.position.y+=h;last.set(o,{y:o.position.y,h})}};
 }
 const center=z=>3.6*Math.sin(z*Math.PI/28)*Math.sin(Math.PI*Math.max(0,Math.min(1,(z+30)/60)));

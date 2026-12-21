@@ -1,3 +1,8 @@
+# Harvestão · Fox Edition 0.61.3
+
+- A trilha da mina leva ao banho na cachoeira. Aproxime-se a pé pela margem de pedras e use X para descansar por cinco segundos. Y encerra o banho. O traje anterior volta automaticamente.
+- A casa da Vó Cidinha e do Vô Batista fica na margem norte do Lago dos Ipês. Procure a parabólica e o píer. Os terrenos novos do Amanhecer e dos Pinheiros ficam ao sul. As propriedades compradas antes da mudança continuam onde estavam.
+
 # Harvestão · Fox Edition 0.61.2
 
 - Postes e placas ajustados nas ruas da Vila Santa Cruz e nas trilhas. A vaca ganhou pelagem mais branca e ficou 50% maior quando livre ou na baia. Na caçamba e na carretinha, mantém o tamanho de transporte.

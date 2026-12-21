@@ -72,7 +72,7 @@ export function lakeLotLandscape(k,lot,progress,index=0,debris=[]){
  for(const [dx,dz,s]of[[-9.5,-10.4,.95],[9.5,-9.5,1.1],[-10.2,6,.88],[9.8,7.4,1.02]])k.tree(lot.x+dx,lot.z+dz,s);
 }
 export function lakeShorePlants(k){
- const reeds=[],heads=[],stones=[];for(let i=0;i<240;i++){const a=rand(i+781)*Math.PI*2,r=17.2+rand(i+771)*1.25,x=Math.cos(a)*r,z=Math.sin(a)*r*.80;if(Math.abs(x)<1.6&&z<-12.8)continue;const h=.40+rand(i+63)*.48;reeds.push({x,y:h/2+.03,z,a,sx:.018,sy:h,sz:.018,color:i%3?'#7f9765':'#a0ab73'});if(i%3===0)heads.push({x,y:h+.015,z,a,sx:.033,sy:.14,sz:.033})}
+ const reeds=[],heads=[],stones=[];for(let i=0;i<240;i++){const a=rand(i+781)*Math.PI*2,r=17.2+rand(i+771)*1.25,x=Math.cos(a)*r,z=Math.sin(a)*r*.80;if((Math.abs(x)<1.6&&z<-12.8)||(x> -7.75&&x<0&&z< -11.6))continue;const h=.40+rand(i+63)*.48;reeds.push({x,y:h/2+.03,z,a,sx:.018,sy:h,sz:.018,color:i%3?'#7f9765':'#a0ab73'});if(i%3===0)heads.push({x,y:h+.015,z,a,sx:.033,sy:.14,sz:.033})}
  for(let i=0;i<140;i++){const a=i*2.399963,r=17.8+rand(i+862)*.85,s=.05+rand(i+993)*.13;stones.push({x:Math.cos(a)*r,y:.025,z:Math.sin(a)*r*.81,a,sx:s,sy:s*.32,sz:s*.7,color:i%2?'#b2b29b':'#a2aa8c'})}
  instances(k,new T.CylinderGeometry(.65,1,1,5),owned({color:'#8b9f68',roughness:1}),reeds,'lake-reed-beds');instances(k,new T.CylinderGeometry(.8,1,1,6),owned({color:'#9d8a62',roughness:1}),heads,'reed-seedheads');instances(k,new T.IcosahedronGeometry(1,0),owned({color:'#b9b894',roughness:1}),stones,'shore-pebbles');
 }

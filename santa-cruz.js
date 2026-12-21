@@ -1,13 +1,13 @@
 import {ruralDayPhase} from './rural-day-cycle.js?v=0.60.19';
 import {buildCanyon,bankPlants} from './river-art.js';
 import {ramp} from './canyon.js';
-import {lakeCabins} from './lake-bank.js';
-import {terrainHeight} from './valley-terrain.js?v=0.58.8';
-import {waterMaterial,waterRibbon} from './region-nature.js?v=0.60.25';
+import {lakeCabins} from './lake-bank.js?v=0.61.3';
+import {terrainHeight} from './valley-terrain.js?v=0.61.3';
+import {waterMaterial,waterRibbon} from './region-nature.js?v=0.61.3';
 import * as T from './three.module.js';
 import {createKit} from './region-kit.js?v=0.60.22';
-import {buildLaneHomes} from './rural-village.js?v=0.60.25';
-import {lanePoint,reaches,brookX,bridges,overBrook,districts,locate,distance,paths,homes,closest,valleyHeight,shoreX,shoreZ,ravine} from './v5-layout.js';
+import {buildLaneHomes} from './rural-village.js?v=0.61.3';
+import {lanePoint,reaches,brookX,bridges,overBrook,districts,locate,distance,paths,homes,closest,valleyHeight,shoreX,shoreZ,ravine} from './v5-layout.js?v=0.61.3';
 
 import {routeCue,sightlineClear} from './fox-route-cues.js';
 const routeTints=new Map(['#e7c996','#aeaa91'].map(x=>[x,new T.Color(x)]));

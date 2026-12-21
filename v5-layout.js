@@ -44,7 +44,7 @@ export const homes={
  'farm:village':[[-104,12],[-98,12],[-92,12],[-86,12],[-80,12],[-63.6,12,.18]],
  'mountain:village':[[43,-4],[49,-4],[59,6],[80,13,.32]],
  'beach:village':[[46,55],[52,55],[58,55],[64,55],[70,55],[76,55]],
- 'lake:mountain':[[-54,-89],[-53.7,-79,-.18]],'beach:farm':[[43,100],[49,100]],'farm:mountain':[[-115.5,-18,.27]]
+ 'lake:mountain':[[-53.7,-79,-.18]],'beach:farm':[[43,100],[49,100]],'farm:mountain':[[-115.5,-18,.27]]
 };
 // O modelo tem a porta meio metro à esquerda do centro da fachada.
 export function lanePoint(x,z,angle,forward){

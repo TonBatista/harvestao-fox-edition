@@ -1,5 +1,5 @@
-import {districts} from './v5-layout.js';
-import {LOTS} from './homestead-rules.js?v=0.60.18';
+import {districts} from './v5-layout.js?v=0.61.3';
+import {lakeLots} from './homestead-rules.js?v=0.61.3';
 import {INTERIOR_DESTINATIONS} from './interior-catalog.js?v=0.50';
 // Câmera ortográfica vertical, norte no topo. Uma unidade da vista = um metro.
 const project=(area,x,z)=>[districts[area][0]+x+240,districts[area][1]+z+156];
@@ -20,7 +20,7 @@ export function atlasPosition(state,region){
  // As saídas já acompanham as reformas dos edifícios e as casas rotacionadas.
  const exit=portals.find(p=>p.spawn&&districts[p.to]);
  if(id==='homestead'||portals.some(p=>p.to==='homestead')){
-  const lot=LOTS.find(l=>l.id===(region.lotId||state.buildingReturn?.lotId||state.homesteads.selected));
+  const lot=lakeLots(state).find(l=>l.id===(region.lotId||state.buildingReturn?.lotId||state.homesteads.selected));
   if(lot)return project('lake',lot.x,lot.z);
  }
  if(id==='lighthouseUpper')return project('beach',-2.5,-9.1);

@@ -1,4 +1,4 @@
-import {lanePoint} from './v5-layout.js';
+import {lanePoint} from './v5-layout.js?v=0.61.3';
 import {frontage} from './lot-fronts.js';
 import {household} from './home-routines.js';
 import {snack,television,livingSofa} from './home-details.js';
@@ -41,7 +41,8 @@ const groups={
  'farm:village':[home('joana','Joana'),home('clara','Clara'),home('miguel','Miguel'),home('lia','Lia'),home('helena','Helena',['helena']),home('cecilia','Dona Cecília',['cecilia'])],
  'mountain:village':[home('aurora','Aurora',['aurora']),home('ravi','Ravi',['ravi']),home('celia','Dona Célia'),home('olivia','Olívia')],
  'beach:village':[home('emerson','Mestre Emerson',['emerson']),home('bianca','Bianca',['bianca']),home('monica','Mônica',['monica']),home('thomas','Thomas',['nico']),home('dandara','Dandara',['dandara']),home('davi','Davi',['davi'])],
- 'lake:mountain':[home('familia','Vó Cidinha e Vô Batista',['cidinha','batista'],'#83a279'),home('caio','Caio',['caio'])],
+ 'bank:lake':[home('familia','Vó Cidinha e Vô Batista',['cidinha','batista'],'#83a279')],
+ 'lake:mountain':[home('caio','Caio',['caio'])],
  'beach:farm':[home('antonio','Seu Antônio',['antonio']),home('bento','Bento e Marina')],
  'farm:mountain':[home('tome','Tomé')]
 };
@@ -67,13 +68,13 @@ export function buildLaneHomes(k,state,route){
   const entry=angle?lanePoint(x,z,angle,2.5):[x,z+2.5];
   const exit=angle?lanePoint(x,z,angle,3.7):[x,z+3.7];
   k.house(x,z,4.6,3.6,h.color,i%2?'#8b7890':'#82917c');
-  if(route.lots)frontage(k,x,z,angle?-.5:0);
-  else {k.path(x,z+2.9,1.35,2.2,'#bba580');const edge=x>0?x-2.8:x+2.8;k.path((x+edge)/2,z+3.65,Math.abs(x-edge)+1.2,1.3,'#bba580');
+  if(route.lots&&h.id!=='familia')frontage(k,x,z,angle?-.5:0);
+  if(!route.lots){k.path(x,z+2.9,1.35,2.2,'#bba580');const edge=x>0?x-2.8:x+2.8;k.path((x+edge)/2,z+3.65,Math.abs(x-edge)+1.2,1.3,'#bba580');
   // A short garden path connects each door with the winding shared lane.
   const roadX=3.6*Math.sin((z+3.65)*Math.PI/28)*Math.sin(Math.PI*Math.max(0,Math.min(1,(z+33.65)/60)));
   k.path((edge+roadX)/2,z+3.65,Math.abs(edge-roadX)+.7,1.1,'#bba580');}
-  for(const sx of[-1,1]){flowerPot(k,x+sx*1.85,z+2.10);k.plant(x+sx*2.65,z-.4,.85,'#8b9e6c')}
-  const sign={x:x+2.55,z:z+2.2};
+  for(const sx of(h.id==='familia'?[-1]:[-1,1])){flowerPot(k,x+sx*1.85,z+2.10);k.plant(x+sx*2.65,z-.4,.85,'#8b9e6c')}
+  const sign={x:x+2.55,z:z+(h.id==='familia'?1.55:2.2)};
   if(angle){
    const rotate=p=>{
     const u=p.x-x,v=p.z-z;
@@ -83,17 +84,30 @@ export function buildLaneHomes(k,state,route){
    for(const c of k.colliders.slice(first)){rotate(c);c.angle=(c.angle||0)+angle}
    rotate(sign);
   }
-  k.sign(sign.x,sign.z,'Casa de '+h.names);k.portal({x:entry[0],z:entry[1],to:'residentHome',label:'Casa de '+h.names,radius:1.1,autoRadius:.65,data:{homeId:h.id,returnSpawn:exit}});
+  k.sign(sign.x,sign.z,'Casa de '+h.names);k.portal({x:entry[0],z:entry[1],to:'residentHome',label:'Casa de '+h.names,radius:1.1,autoRadius:.65,data:{homeId:h.id,returnSpawn:exit,...(h.id==='familia'?{returnArea:'lake'}:{})}});
   if(h.id==='familia'){
-   const dish=group(k.fixed,x+1.05,4.1,z-.5,-.4);const bowl=new T.Mesh(new T.SphereGeometry(1.12,24,12,0,Math.PI*2,0,Math.PI*.43),new T.MeshStandardMaterial({color:'#d3d4c4',side:T.DoubleSide,roughness:.75}));bowl.material.userData.regionOwned=true;bowl.rotation.x=.5;dish.add(bowl);k.cyl(dish,'#7e8477',0,-.65,0,.055,1.3);for(let j=0;j<3;j++){const a=j*Math.PI*2/3;k.beam(dish,'#8b9184',[Math.sin(a)*.80,.2,Math.cos(a)*.80],[0,1.1,.35],.018,'plain')}k.ball(dish,'#979e90',0,1.1,.35,.10,.10,.17);
-   for(let j=0;j<8;j++)flowerPot(k,x-2.7+(j%4)*1.8,z-2.7+Math.floor(j/4)*5.7,.8);laika(k,x-1.15,z+3.1);
+   const dish=group(k.fixed,x+1.05,4.35,z-.5,.22);
+   k.cyl(dish,'#6d797d',0,-.82,0,.064,1.65);
+   const pivot=group(dish);pivot.rotation.x=.78;
+   const metal=new T.MeshStandardMaterial({color:'#dde3e1',side:T.DoubleSide,roughness:.59});
+   metal.userData.regionOwned=true;
+   const bowl=new T.Mesh(new T.LatheGeometry(Array.from({length:10},(_,i)=>new T.Vector2(i*.115,i*i*.0039)),32),metal);
+   pivot.add(bowl);
+   const rim=new T.Mesh(new T.TorusGeometry(1.035,.033,6,32),metal);
+   rim.rotation.x=Math.PI/2;rim.position.y=.316;pivot.add(rim);
+   for(let j=0;j<3;j++){
+    const a=j*Math.PI*2/3;
+    k.beam(pivot,'#68747a',[Math.sin(a)*.91,.25,Math.cos(a)*.91],[0,.97,0],.023,'plain');
+   }
+   k.cyl(pivot,'#536276',0,.99,0,.102,.21);
+   laika(k,x-1.38,z+2.62);
   }
   lots.push({x,z,id:h.id});
  });return lots;
 }
 export function buildResidentHome(state={}){
  const h=allHomes.find(h=>h.id===state.residentHome)||allHomes[0],family=h.id==='familia';
- const k=createInteriorRoom({id:'residentHome',label:'Casa de '+h.names,w:12,d:10,wall:family?'#b7c9a1':h.color,returnTo:state.residentHomeArea||'valleyTrail',returnSpawn:state.residentHomeDoor||[0,12]}),F=k.fixed;
+ const k=createInteriorRoom({id:'residentHome',label:'Casa de '+h.names,w:12,d:10,wall:family?'#b7c9a1':h.color,returnTo:family?'lake':state.residentHomeArea||'valleyTrail',returnSpawn:family?[-6,-16.65+3.7]:state.residentHomeDoor||[0,12]}),F=k.fixed;
  rug(k,0,1.5,3.2,3.5,family?'#baa276':'#9fa88a');shelf(k,-4.5,-4.3,2.1,'books');
  const tea=table(k,1.4,.7,2.8,1.6,.8);chair(k,1.4,-.6);chair(k,1.4,2,Math.PI);vase(k,tea,0,.9,0,'#a58db1');for(const dx of[-.8,.8]){k.cyl(tea,'#ded9bd',dx,.97,.1,.11,.19);k.cyl(tea,'#72583d',dx,1.07,.1,.084,.008)}
  k.box(F,'#8f9f79',3.8,.6,-3.7,2.8,1.2,1.0,'wood');k.box(F,C.trim,3.8,1.24,-3.7,3,.12,1.15,'wood');k.solid(3.8,-3.7,3,1.15);vase(k,F,4.5,1.32,-3.7);
