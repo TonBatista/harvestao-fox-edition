@@ -1,16 +1,16 @@
-import {pavingTexture} from './village-streets.js?v=0.61.8';
+import {pavingTexture} from './village-streets.js?v=0.61.9';
 import {switchbacks,hike,decks,stream} from './serra-course.js';
 import {ruralDayPhase} from './rural-day-cycle.js?v=0.60.19';
-import {buildCanyon,bankPlants} from './river-art.js?v=0.61.8';
+import {buildCanyon,bankPlants} from './river-art.js?v=0.61.9';
 import {ramp} from './canyon.js';
 import {lakeCabins} from './lake-bank.js?v=0.61.3';
 import {terrainHeight} from './valley-terrain.js?v=0.61.3';
-import {waterMaterial} from './water-art.js?v=0.61.8';
-import {waterRibbon} from './region-nature.js?v=0.61.8';
+import {waterMaterial} from './water-art.js?v=0.61.9';
+import {waterRibbon} from './region-nature.js?v=0.61.9';
 import * as T from './three.module.js';
 import {createKit} from './region-kit.js?v=0.60.22';
 import {buildLaneHomes} from './rural-village.js?v=0.61.3';
-import {lanePoint,reaches,forkX,brookX,bridges,overBrook,districts,locate,distance,paths,homes,closest,valleyHeight,shoreX,shoreZ,ravine} from './v5-layout.js?v=0.61.8';
+import {lanePoint,reaches,forkX,brookX,bridges,overBrook,districts,locate,distance,paths,homes,closest,valleyHeight,shoreX,shoreZ,ravine} from './v5-layout.js?v=0.61.9';
 
 import {routeCue,sightlineClear} from './fox-route-cues.js';
 const routeTints=new Map(['#e7c996','#aeaa91'].map(x=>[x,new T.Color(x)]));

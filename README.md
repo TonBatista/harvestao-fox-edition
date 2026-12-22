@@ -1,5 +1,6 @@
-# Harvestão · Fox Edition 0.61.8
+# Harvestão · Fox Edition 0.61.9
 
+- Na Praia das Conchas, a areia chega até a água. A rua do bairro de serviços ficou livre e as ondas claras e escuras das calçadas têm a mesma largura.
 - Água renovada em todo o vale. A luz desenha o fundo do mar, o lago ganha ondas suaves, a corrente acompanha os rios e a cachoeira forma espuma no poço.
 - Caminhonete perto da serra com mais espaço para descer. Com um item em mãos, toque X para guardar ou segure X para abrir a caçamba. Ponte da vila em madeira e passeios com ondas de pedra creme e ocre.
 - O riacho da fazenda segue até o afluente ao norte. A curva de pedra liga as duas pontes da entrada da vila.

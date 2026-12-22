@@ -46,7 +46,7 @@ export function pavingTexture(kind){
   for(let j=0;j<64;j++)for(let i=-1;i<64;i++){
    const n=j*64+(i+64)%64,x=i*8+(j%2)*4,y=j*8;
    const phase=4*(x+4)/512-.23*Math.sin(tau*2*(y+4)/512);
-   const colors=phase-Math.floor(phase)<.275?dark:light;
+   const colors=phase-Math.floor(phase)<.5?dark:light;
    const hole=Math.min(Math.hypot(x-93,y-182)*.75,Math.hypot(x-380,y-341),Math.hypot(x-258,y-49)*1.55)<10+noise(n+33)*9;
    ctx.fillStyle=hole?(noise(n)>.5?'#916637':'#805736'):colors[Math.floor(noise(n)*colors.length)];
    const gap=k=>.29+noise(n*13+k)*.75;

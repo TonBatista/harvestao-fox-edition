@@ -2,7 +2,7 @@ import {upper,lower,stream} from './serra-course.js';
 import * as T from './three.module.js';
 import {valleyHeight,ravine,shoreX} from './v5-layout.js';
 import {crossings,section,level,channelLength,archDistance} from './canyon.js';
-import {waterMaterial} from './water-art.js?v=0.61.8';
+import {waterMaterial} from './water-art.js?v=0.61.9';
 
 const wave=n=>.5+.5*Math.sin(n*13.37+Math.sin(n*2.8)*7);
 export function bankPlants(k,x,z,i){
