@@ -1,5 +1,6 @@
-# Harvestão · Fox Edition 0.61.7
+# Harvestão · Fox Edition 0.61.8
 
+- Água renovada em todo o vale. A luz desenha o fundo do mar, o lago ganha ondas suaves, a corrente acompanha os rios e a cachoeira forma espuma no poço.
 - Caminhonete perto da serra com mais espaço para descer. Com um item em mãos, toque X para guardar ou segure X para abrir a caçamba. Ponte da vila em madeira e passeios com ondas de pedra creme e ocre.
 - O riacho da fazenda segue até o afluente ao norte. A curva de pedra liga as duas pontes da entrada da vila.
 - Do portão da fazenda, atravesse o riacho e siga a curva à esquerda até a ponte da praça. Duas ruas ladeiam a capela e se encontram na estrada da serra.

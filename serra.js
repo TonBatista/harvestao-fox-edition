@@ -27,11 +27,13 @@ export function falls(k,waterMaterial){
  });
  function sheet(list,mat){
   const p=[],idx=[],uv=[];
+  let distance=0;
   list.forEach(([x,y,z,u,v],i)=>{
+   if(i)distance+=Math.hypot(x-list[i-1][0],z-list[i-1][2]);
    for(let j=0;j<=12;j++){
     const t=j/6-1,n=p.length/3;
     p.push(x+t*u,y,z+t*v+(Math.abs(z)===16?0:.062*Math.sin(t*14)));
-    uv.push(j/12,i/3);
+    uv.push(t,distance);
     if(i&&j)idx.push(n-14,n-1,n,n-14,n,n-13);
    }
   });
@@ -46,7 +48,7 @@ export function falls(k,waterMaterial){
   outlet.push([-5.9,serraHeight(-5.9,z)+.061-.00034*i,z,1.48+.036*Math.sin(i*.43),0]);
  }
  sheet(outlet,river);
- k.ball(g,river,-6,2.717,-9.6,3.04,.065,2.52).castShadow=false;
+ k.ball(g,waterMaterial(k,0x42acb2,'pool'),-6,2.717,-9.6,3.04,.065,2.52).castShadow=false;
  k.roundSolid(-6,-9.6,3.18);k.solid(-5.9,-3.3,3.1,10.5);k.solid(-5.9,10.25,3.1,11.5);
  for(let i=0;i<9;i++){
   const [x,y,z,u,v]=rows[i];

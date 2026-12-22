@@ -1,7 +1,8 @@
+import {waterClock} from './water-art.js?v=0.61.8';
 import {bathingVisual,bathPose} from './banho.js';
 import {attachTractor} from './tractor-v2.js';
 import {truck,chassis,pickupArt} from './pickup.js?v=0.61.2';
-import {districts,locate,trailSupports} from './v5-layout.js?v=0.61.7';
+import {districts,locate,trailSupports} from './v5-layout.js?v=0.61.8';
 import {RUN_CYCLE_DISTANCE,RUN_DEAD_ZONE,playerRunSpeed,playerRunMotion} from './farmer-ton/run-control.js?v=0605';
 import {poseSaddleLeg,SADDLE_RIDER_LIFT} from './farmer-ton/rider-saddle-pose.js?v=1';
 import {sampleStride,runSuspension,sampleArmSwing} from './farmer-ton/avatar-motion.js?v=0606';
@@ -32,7 +33,7 @@ import {axeGrade,rideBonus,tractorCondition,markTractorWork,tractorEfficiency,ca
 import {createHorseCart,OWNED_HORSE_SCALE} from './horse-cart.js?v=0.61.2';
 import {createCartReins} from './cart-reins.js?v=0.61.2';
 import {clearSnow} from './snow-rules.js?v=0.60.18';
-import {terrainHeight} from './valley-terrain.js?v=0.61.7';
+import {terrainHeight} from './valley-terrain.js?v=0.61.8';
 import {createActivityArt} from './valley-life.js?v=0.61.0';
 import {createFarmEntrance} from './farm-entrance.js?v=0.60.18';
 import {createFarmStructures} from './farm-structures.js?v=0.61.0';
@@ -43,7 +44,7 @@ import {migrateFarmStumps,findFarmStump,moveFarmStump,snapFarmStump} from './far
 import {createFarmStumpArt} from './farm-stumps-art.js?v=0.49';
 import {createRemoteFarmer,validRemotePose} from './remote-farmer.js?v=0608';
 import {vehicleAccess} from './vehicle-access.js?v=0.60.18';
-import {buildHomestead} from './region-homesteads.js?v=0.61.7';
+import {buildHomestead} from './region-homesteads.js?v=0.61.8';
 import {colliderContains,planAutoHop,hopPosition} from './collision-rules.js?v=0.47';
 import {createFarmPets} from './farm-pets.js?v=0.58.8';
 import {applyRuralLighting,createRuralNightEffects,createScenicLantern} from './rural-night-fx.js?v=0.61.0';
@@ -53,7 +54,7 @@ import {createNightVisitors} from './night-visitors.js?v=0.58.8';
 import {createCompanionDog} from './companion-dog.js?v=0.58.8';
 import {createWildlifeDefense} from './companion-threats.js?v=0.47';
 import {createTractorTracks} from './tractor-tracks.js?v=0.47';
-import {createSeasonalScenery} from './seasonal-scenery.js?v=0.61.7';
+import {createSeasonalScenery} from './seasonal-scenery.js?v=0.61.8';
 import {createSeasonalParticles} from './seasonal-particles.js?v=0.47';
 import {propertyKey} from './transport-rules.js?v=0.61.0';
 import {solveTrailer} from './trailer-physics.js?v=0.47';
@@ -63,7 +64,7 @@ import {createTractor} from './tractor-art.js?v=0.61.2';
 import {LIVESTOCK as ANIMALS,animalStatus} from './animal-care.js?v=0.61.0';
 import {createTransportDisplay} from './transport-art.js?v=0.61.2';
 import {heldArtId,productInput,stationDistance} from './station-controls.js?v=0.60.18';
-import {createRegionManager,isIndoorArea} from './region-manager.js?v=0.61.7';
+import {createRegionManager,isIndoorArea} from './region-manager.js?v=0.61.8';
 import {terrainTexture} from './terrain-materials.js?v=0.47';
 import {loadMiniatureMaterials,miniatureTexture,contactTexture,soilEdgeTexture} from './miniature-materials.js?v=0.58.8';
 import {miniatureLens} from './coop-lens.js?v=0.58.3';
@@ -711,7 +712,7 @@ function finishHarvestVisual(complete=false){
    regions.travel('barn',[state.player.x,state.player.z],true);
  }
 }
-function update(dt,moving){if(pickup.root.visible&&pickup.animate())renderDirty=true;const activityRevision=activityArt.controls.revision;activityArt.controls.update(dt,regions?.active.id,terrainHeight(regions?.active.id,state.player.x,state.player.z));if(activityRevision!==activityArt.controls.revision)renderDirty=true;refreshFarmLayout();const shippingMoved=shippingReaction.update(dt),trashMoved=trashReaction.update(dt);if(shippingMoved||trashMoved){renderDirty=true;renderer.shadowMap.needsUpdate=true}syncStumps();if(hammockTime>0){hammockTime=Math.max(0,hammockTime-dt);if(hammockTime===0){farmer.rotation.z=0;farmer.rotation.x=0;if(hammockExit){state.player.x=hammockExit.x;state.player.z=hammockExit.z}hammockExit=null;renderDirty=true}}if(dt===0&&!renderDirty&&lastHeld===state.held)return;t+=dt;pastureMotes?.update(t,state.minutes,state.weather,regions?.isFarm&&(state.season===0||state.season===1));alertTime=Math.max(0,alertTime-dt);alertSprite.visible=alertTime>0;if(alertTime>0){alertSprite.position.set(state.player.x,1.82+jumpHeight+Math.sin((1.45-alertTime)*5)*.035,state.player.z);const pop=Math.min(1,(1.45-alertTime)*9);alertSprite.scale.set(.32*pop,.48*pop,1);alertMaterial.opacity=Math.min(1,alertTime*4)}regions?.update(dt,t);transportedHerd.update(networkRole==='guest'?0:dt,t,regions?.active.id);updateAnimalHeart(dt);equipment.visible=!driving&&!state.held&&!state.carryingHay&&(state.tool==='camera'||state.tool==='snowShovel'||state.tool==='milker'||state.tool==='shears'||state.tool==='brush'||!regions||regions.isFarm||regions.active.id==='homestead');pollen.visible=state.season===0||state.season===1;pollen.rotation.y=Math.sin(t*.05)*.025;pollen.position.y=Math.sin(t*.3)*.05;actionTime=Math.max(0,actionTime-dt);
+function update(dt,moving){if(pickup.root.visible&&pickup.animate())renderDirty=true;const activityRevision=activityArt.controls.revision;activityArt.controls.update(dt,regions?.active.id,terrainHeight(regions?.active.id,state.player.x,state.player.z));if(activityRevision!==activityArt.controls.revision)renderDirty=true;refreshFarmLayout();const shippingMoved=shippingReaction.update(dt),trashMoved=trashReaction.update(dt);if(shippingMoved||trashMoved){renderDirty=true;renderer.shadowMap.needsUpdate=true}syncStumps();if(hammockTime>0){hammockTime=Math.max(0,hammockTime-dt);if(hammockTime===0){farmer.rotation.z=0;farmer.rotation.x=0;if(hammockExit){state.player.x=hammockExit.x;state.player.z=hammockExit.z}hammockExit=null;renderDirty=true}}if(dt===0&&!renderDirty&&lastHeld===state.held)return;t+=dt;pastureMotes?.update(t,state.minutes,state.weather,regions?.isFarm&&(state.season===0||state.season===1));alertTime=Math.max(0,alertTime-dt);alertSprite.visible=alertTime>0;if(alertTime>0){alertSprite.position.set(state.player.x,1.82+jumpHeight+Math.sin((1.45-alertTime)*5)*.035,state.player.z);const pop=Math.min(1,(1.45-alertTime)*9);alertSprite.scale.set(.32*pop,.48*pop,1);alertMaterial.opacity=Math.min(1,alertTime*4)}waterClock(t);regions?.update(dt,t);transportedHerd.update(networkRole==='guest'?0:dt,t,regions?.active.id);updateAnimalHeart(dt);equipment.visible=!driving&&!state.held&&!state.carryingHay&&(state.tool==='camera'||state.tool==='snowShovel'||state.tool==='milker'||state.tool==='shears'||state.tool==='brush'||!regions||regions.isFarm||regions.active.id==='homestead');pollen.visible=state.season===0||state.season===1;pollen.rotation.y=Math.sin(t*.05)*.025;pollen.position.y=Math.sin(t*.3)*.05;actionTime=Math.max(0,actionTime-dt);
  const activePickup=harvestScene&&actionTool==='harvest'&&state.held===harvestScene.item&&state.carryingHay===harvestScene.hay;
  const harvest=activePickup&&actionTime>0?harvestPose(1-actionTime/harvestScene.duration,harvestScene.kind):null;
  if(harvest?.grasped&&!harvestScene.grabbed){harvestScene.grabbed=true;

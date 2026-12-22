@@ -2,7 +2,8 @@ import {upper,lower,stream} from './serra-course.js';
 import * as T from './three.module.js';
 import {valleyHeight,ravine,shoreX} from './v5-layout.js';
 import {crossings,section,level,channelLength,archDistance} from './canyon.js';
-import {waterMaterial} from './region-nature.js?v=0.60.25';
+import {waterMaterial} from './water-art.js?v=0.61.8';
+
 const wave=n=>.5+.5*Math.sin(n*13.37+Math.sin(n*2.8)*7);
 export function bankPlants(k,x,z,i){
  const h=valleyHeight(x,z,true);
@@ -35,20 +36,7 @@ function current(k){
  }
  const geo=new T.BufferGeometry();
  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(index);geo.computeVertexNormals();
- const mat=waterMaterial(k,0x31989b,'river'),base=mat.onBeforeCompile;
- // UV.y cresce rio abaixo, inclusive depois da curva em direção ao mar.
- mat.onBeforeCompile=shader=>{
-  base(shader);
-  shader.vertexShader='varying vec2 flowUV;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nflowUV=uv;');
-  shader.fragmentShader='varying vec2 flowUV;\n'+shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
-   float along=flowUV.y-natureTime*1.65;
-   float lane=flowUV.x*21.+sin(flowUV.y*1.3)*.64;
-   float line=sin(along*3.1+sin(lane*.23+along*.7)*1.1);
-   float eddy=smoothstep(.38,.95,sin(lane+along*.84)+.35*sin(lane*1.8-along));
-   float foam=smoothstep(.54,1.,line)*eddy*(.07+.32*abs(flowUV.x));
-   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.97,.9),foam);
-   #include <roughnessmap_fragment>`);
- };
+ const mat=waterMaterial(k,0x31989b,'river');
  const mesh=new T.Mesh(geo,mat);mesh.receiveShadow=true;mesh.name='Rio da Fenda';k.fixed.add(mesh);
 }
 // Lajes achatadas, com o eixo longo paralelo à corrente. Uma malha por trecho.

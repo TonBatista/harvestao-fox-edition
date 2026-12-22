@@ -1,15 +1,16 @@
-import {pavingTexture} from './village-streets.js?v=0.61.7';
+import {pavingTexture} from './village-streets.js?v=0.61.8';
 import {switchbacks,hike,decks,stream} from './serra-course.js';
 import {ruralDayPhase} from './rural-day-cycle.js?v=0.60.19';
-import {buildCanyon,bankPlants} from './river-art.js';
+import {buildCanyon,bankPlants} from './river-art.js?v=0.61.8';
 import {ramp} from './canyon.js';
 import {lakeCabins} from './lake-bank.js?v=0.61.3';
 import {terrainHeight} from './valley-terrain.js?v=0.61.3';
-import {waterMaterial,waterRibbon} from './region-nature.js?v=0.61.3';
+import {waterMaterial} from './water-art.js?v=0.61.8';
+import {waterRibbon} from './region-nature.js?v=0.61.8';
 import * as T from './three.module.js';
 import {createKit} from './region-kit.js?v=0.60.22';
 import {buildLaneHomes} from './rural-village.js?v=0.61.3';
-import {lanePoint,reaches,forkX,brookX,bridges,overBrook,districts,locate,distance,paths,homes,closest,valleyHeight,shoreX,shoreZ,ravine} from './v5-layout.js?v=0.61.7';
+import {lanePoint,reaches,forkX,brookX,bridges,overBrook,districts,locate,distance,paths,homes,closest,valleyHeight,shoreX,shoreZ,ravine} from './v5-layout.js?v=0.61.8';
 
 import {routeCue,sightlineClear} from './fox-route-cues.js';
 const routeTints=new Map(['#e7c996','#aeaa91'].map(x=>[x,new T.Color(x)]));
@@ -167,12 +168,12 @@ export function addPier(k){
 function coast(k){
  const F=k.fixed;
  // Shape the ocean along the coastline instead of covering low fields with a plane.
- const sea=waterMaterial(k,0x35adbd),shoal=waterMaterial(k,0x78cfc5),deep=waterMaterial(k,0x238ba9);
+ const sea=waterMaterial(k,0x35adbd,'coast'),shoal=sea,deep=sea;
  for(const [start,end] of [[-160,65],[95,166]]){
   waterRibbon(F,z=>shoreX(z)-.4,start,end,1.48,0,.018,1,shoal);
   waterRibbon(F,z=>shoreX(z)+1,start,end,4.64,0,.022,1,sea);
   waterRibbon(F,z=>shoreX(z)+5.5,start,end,84,0,.023,1,deep);
-  waterRibbon(F,z=>shoreX(z)-.18,start,end,.131,0xf6f7d9,.038,.73);
+
  }
  for(const [off,w,m,y] of [[-.28,1.42,shoal,.017],[1,4.76,sea,.021],[5.5,57,deep,.022]]){
   const p=[],ix=[],uv=[],colors=[];
@@ -520,7 +521,7 @@ function watercourse(k){
    const z=a+j*.5,x=a===-34?forkX(z):brookX(z),h=valleyHeight(x,z,false,true)-.079;
    for(const side of [-1,1]){
     const u=x+side*1.54;
-    p.push(u,h,z);uv.push(side,z*.5);c.push(1,1,1);
+    p.push(u,h,z);uv.push(side,z);c.push(1,1,1);
     if(j%13===0&&!overBrook(z)&&Math.abs(z)>28)bankPlants(k,x+side*2.17,z,j+side);
     if(j%3===0&&!overBrook(z)&&!(z>=-34&&z<=-27&&Math.abs(x+side*1.54-(a===-34?brookX(z):forkX(z)))<1.8)){
      const size=.37+noise(z*3+side)*.36;
