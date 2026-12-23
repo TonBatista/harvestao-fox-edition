@@ -1,6 +1,6 @@
-import {processProduct} from './rural-economy.js?v=0.60.18';
+import {processProduct} from './rural-economy.js?v=0.61.10';
 import {stash} from './simulation.js?v=0.60.18';
-import {useChickenSilo} from './animal-care.js?v=0.58.0';
+import {useChickenSilo} from './animal-care.js?v=0.61.10';
 
 export const productInput=kind=>kind==='cheese'?'milk':kind==='mayo'?'egg':null;
 export function heldArtId(id){return typeof id==='string'?id.replace(/^(mayo|cheese):quality:[12]$/,'$1'):id}

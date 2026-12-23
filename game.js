@@ -1,22 +1,22 @@
-import {cargoOptions,restorePickup} from './pickup.js?v=0.61.9';
-import {mountValleyMap} from './valley-map.js?v=0.61.9';
+import {cargoOptions,restorePickup} from './pickup.js?v=0.61.10';
+import {mountValleyMap} from './valley-map.js?v=0.61.10';
 import {playEggCooking} from './egg-cooking.js?v=0.57.3';
 import {stationAction,useStation,stationDistance} from './station-controls.js?v=0.60.18';
 import {mountInteriorEditor} from './interior-editor.js?v=0.54.0';
 import {ownsTool,packedTools,setToolPacked,usableTools,normalizeEquippedTool} from './tool-loadout.js?v=0.61.0';
 import {mountDeveloperTools} from './developer-tools.js?v=0.48';
-import {claimMower,economyState,harvestAnimal,mountRuralEconomy} from './rural-economy.js?v=0.61.0';
+import {claimMower,economyState,harvestAnimal,mountRuralEconomy} from './rural-economy.js?v=0.61.10';
 import {mountToolScroller} from './tool-scroller.js?v=0.51';
 import {mountSleepTransition} from './sleep-transition.js?v=sono1';
 import {mountValleyActivities,residentPortrait} from './valley-life.js?v=0.61.0';
-import {routeForPortal} from './valley-terrain.js?v=0.61.9';
+import {routeForPortal} from './valley-terrain.js?v=0.61.10';
 import {recoverTractorOnce} from './tractor-recovery.js?v=0.61.0';
 import {mountFarmEditor} from './farm-editor.js?v=0.61.0';
 import {migrateFarmLayout} from './farm-customization.js?v=0.61.0';
 import {createPortalTrigger} from './portal-trigger.js?v=0.47';
 import {migrateCultivation} from './cultivation-layout.js?v=0.61.0';
 import {mountTitleScreen} from './title-screen.js?v=0.60.22';
-import {mountCharacters} from './revisao/interface.js?v=0.61.9';
+import {mountCharacters} from './revisao/interface.js?v=0.61.10';
 import {refreshPilotDyes} from './revisao/resident-pilot.js?v=0.60.25';
 import {mountCooperative} from './multiplayer.js?v=0.61.0';
 import {mountTelescopeView} from './telescope-view.js?v=0.47';
@@ -24,18 +24,18 @@ import {mountFieldInventory} from './field-inventory-ui.js?v=0.60.18';
 import {migrateProfile} from './profile-rules.js?v=0.60.8';
 import {mountProfileMenu} from './profile-menu.js?v=0.60.22';
 import {mountHudCalendar} from './hud-calendar.js?v=0.60.18';
-import {mountExpansionUI} from './expansion-ui.js?v=0.61.9';
-import {migrateHomesteads,selectLot,lotState} from './homestead-rules.js?v=0.61.9';
+import {mountExpansionUI} from './expansion-ui.js?v=0.61.10';
+import {migrateHomesteads,selectLot,lotState} from './homestead-rules.js?v=0.61.10';
 import {migrateTransport,advanceHerd,propertyKey} from './transport-rules.js?v=0.61.0';
 import {freshState,validSave,ITEMS,migrateSeedStorage,collectEgg,waterThree,hoeThree,CROPS,SEASONS,TOOLS,frontTile,harvestTarget,useTool,pick,ship,sleep,buy,advanceTime,stash,retrieve,retrieveNext,BAG_CAPACITY} from './simulation.js?v=0.61.0';
-import {LIVESTOCK as ANIMALS,migrateAnimalCare,pickHay,returnHay,useChickenSilo,feedAnimal,petAnimal,animalStatus,advanceAnimalDay} from './animal-care.js?v=0.61.0';
+import {LIVESTOCK as ANIMALS,migrateAnimalCare,pickHay,returnHay,useChickenSilo,feedAnimal,petAnimal,animalStatus,advanceAnimalDay} from './animal-care.js?v=0.61.10';
 import {mountSoundscape} from './soundscape.js?v=0.60.23';
 import {mountFaunaEncounters} from './fauna-sounds.js?v=0.55.0';
 import {mountPhotographyUI} from './photo-ui.js?v=0.60.18';
 import {migrateBirding} from './birding.js?v=0.55.0';
 import {mountJoystick} from './controls.js?v=0.47';
 import {mountZoomControls} from './camera-controls.js?v=0.47';
-import {createWorld} from './world.js?v=0.61.9';
+import {createWorld} from './world.js?v=0.61.10';
 import {award, xpForLevel, playerLevel, skillState, canStats, CANS, stoneCount, forgeCan, forgeAxe, axeGrade, AXES, LARGE_STUMP_PRACTICE, RECIPES, canCook, cookRecipe, discardKitchenItem, maxEnergy, practiceCount, hoeChargeReady, strikeResource, WEAR_TOOLS, toolCondition, toolPrice, toolBlocked, restoreTool, wearTool, moveVehicleWear, vehicleBreakdownNotice, requestVehicleTow, tractorCondition, cartCondition} from './player-skills.js?v=5';
 import {FOX_SAVE_KEY as KEY,backupBeforeValley,openValleySave} from './fox-save-transfer.js?v=0.61.0';
 const $=id=>document.getElementById(id);let state=freshState(),storageOK=true,hasProgress=false,copiedOriginal=false;
@@ -193,7 +193,7 @@ const cropGlyph=id=>({turnip:'♧',potato:'🥔',cucumber:'🥒',strawberry:'�
 function seasonTabs(container,current,choose){$(container).innerHTML=SEASONS.map((name,i)=>'<button type="button" data-season="'+i+'" aria-pressed="'+(i===current)+'">'+name+'</button>').join('');$(container).querySelectorAll('[data-season]').forEach(b=>b.onclick=()=>choose(Number(b.dataset.season)))}
 function bag(){fieldInventory.openBag()}
 function showSeedShelf(season,show=true){shopSeason=Number.isInteger(season)&&season>=0&&season<4?season:state.season;$('shopTitle').textContent='Sementes · '+SEASONS[shopSeason];$('shopSummary').textContent=state.money+' G disponíveis · Agora é '+SEASONS[state.season]+'.';seasonTabs('shopSeasonTabs',shopSeason,n=>showSeedShelf(n,false));$('shopSeedList').innerHTML=Object.entries(CROPS).filter(([,c])=>c.season===shopSeason).map(([id,c])=>'<div class="market-seed"><div class="seed-packet" aria-hidden="true">'+cropGlyph(id)+'</div><div><strong>'+c.name+'</strong><small>'+c.days+' dias · colheita '+c.price+' G'+(c.regrow?' · rebrota':'')+'</small><small>'+(state.bags[id]||0)+' pacotes na mochila · '+SEASONS[c.season]+'</small></div><button data-buy="'+id+'" '+(state.money<c.bag?'disabled':'')+'>Comprar<br>'+c.bag+' G</button></div>').join('');$('shopSeedList').querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{const purchase=buy(state,b.dataset.buy);result(purchase);showSeedShelf(shopSeason,false)});if(show)open('seedShop')}
-function herd(){const species={cow:'Vaca',sheep:'Ovelha',chicken:'Galinha'};$('animalList').innerHTML=ANIMALS.filter(a=>animalStatus(state,a.id).alive).map(a=>{const status=animalStatus(state,a.id);return '<div class="animal-card"><strong>'+a.name+'</strong><span class="hearts" aria-label="Felicidade '+status.happiness+' de 100">'+'♥'.repeat(status.hearts)+'♡'.repeat(5-status.hearts)+'</span><small>'+species[a.species]+' · '+(status.petted?'Carinho feito hoje':'Quer carinho')+'</small><span class="feed-state '+(status.hungry?'hungry':'')+'">'+(!status.alive?'Falecido':status.sick?'Doente · '+(6-status.sickDays)+' dias para tratar':status.hungry?'Fome · cocho vazio':'Alimentado hoje')+'</span></div>'}).join('');open('herdDialog')}
+function herd(){const species={cow:'Vaca',sheep:'Ovelha',chicken:'Galinha'};$('animalList').innerHTML=ANIMALS.filter(a=>animalStatus(state,a.id).alive).map(a=>{const status=animalStatus(state,a.id);return '<div class="animal-card"><strong>'+a.name+'</strong><span class="hearts" aria-label="Felicidade '+status.happiness+' de 100">'+'♥'.repeat(status.hearts)+'♡'.repeat(5-status.hearts)+'</span><small>'+(a.kind==='bull'?'Boi':species[a.species])+' · '+(status.petted?'Carinho feito hoje':'Quer carinho')+'</small><span class="feed-state '+(status.hungry?'hungry':'')+'">'+(!status.alive?'Falecido':status.sick?'Doente · '+(6-status.sickDays)+' dias para tratar':status.hungry?'Fome · cocho vazio':'Alimentado hoje')+'</span></div>'}).join('');open('herdDialog')}
 $('herdButton').onclick=herd;$('visitMarket').onclick=()=>goArea('market');
 $('bagButton').onclick=()=>fieldInventory.openBag();$('menuButton').onclick=()=>{save();organizeFarmButton.disabled=world.area!=='farm'||cooperative?.role==='guest'||world.driving||!!state.held||!!state.carryingHay;organizeFarmButton.title=cooperative?.role==='guest'?'O anfitrião organiza as construções da fazenda':world.area!=='farm'?'Volte para a fazenda para organizar as construções':'Mover e girar construções e a rede';open('menu')};$('resume').onclick=()=>$('menu').close();document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>$(b.dataset.close).close());$('tools').addEventListener('click',event=>{
  const button=event.target.closest('[data-tool]');
@@ -224,7 +224,7 @@ const characters=mountCharacters({state,world,save,beforeOpen(){endX(true);reset
 cooperative=mountCooperative({state,world,notify,writeLocal,refresh:refreshCooperative,beforeOpen(){endX(true);resetJoy();keys.clear();world.stop()},onProfile(){characters.open('room')}});
 document.getElementById('profileMenu').addEventListener('close',()=>{const destination=profileReturn;profileReturn='';if(destination==='characters')characters.open(charactersReturn);else if(destination==='room')cooperative.open();else if(destination==='title')titleScreen.open()});
 cooperative.menu.element.addEventListener('close',()=>{const reason=cooperative.menu.element.dataset.closeReason;if(roomsFromTitle&&reason==='back'){roomsFromTitle=false;titleScreen.open()}else if(reason==='play')roomsFromTitle=false});
-titleScreen=mountTitleScreen({build:'0.61.9',hasProgress,beforeOpen(){endX(true);resetJoy();keys.clear();world.stop()},onPlay(){if(cooperative.blocked){roomsFromTitle=true;titleScreen.close();cooperative.open();return}titleScreen.close()},onNew(){if(cooperative.role!=='solo'){notify('Encerre a sala antes de iniciar outra fazenda.');return}newFromTitle=true;titleScreen.close();open('newDialog')},onProfile(){titleScreen.close();characters.open('title')},onMultiplayer(){roomsFromTitle=true;titleScreen.close();cooperative.open()},onHelp(){helpFromTitle=true;titleScreen.close();open('welcome')}});
+titleScreen=mountTitleScreen({build:'0.61.10',hasProgress,beforeOpen(){endX(true);resetJoy();keys.clear();world.stop()},onPlay(){if(cooperative.blocked){roomsFromTitle=true;titleScreen.close();cooperative.open();return}titleScreen.close()},onNew(){if(cooperative.role!=='solo'){notify('Encerre a sala antes de iniciar outra fazenda.');return}newFromTitle=true;titleScreen.close();open('newDialog')},onProfile(){titleScreen.close();characters.open('title')},onMultiplayer(){roomsFromTitle=true;titleScreen.close();cooperative.open()},onHelp(){helpFromTitle=true;titleScreen.close();open('welcome')}});
 $('newDialog').addEventListener('close',()=>{if(newFromTitle){newFromTitle=false;titleScreen.open()}});
 $('welcome').addEventListener('close',()=>{if(helpFromTitle){helpFromTitle=false;titleScreen.open()}});
 const sleepTransition=mountSleepTransition({world,state,advance(){rest();clock=0},save,hud,audio:soundscape,beforeOpen(){endX(true);resetJoy();keys.clear();world.stop();sleeping=true}});

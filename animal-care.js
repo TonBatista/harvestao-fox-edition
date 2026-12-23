@@ -2,7 +2,7 @@
 export const ANIMALS=Object.freeze([
  {id:'mimosa',name:'Mimosa',species:'cow',feedLabel:'Cocho de Mimosa'},
  {id:'estrela',name:'Estrela',species:'cow',feedLabel:'Cocho de Estrela'},
- {id:'amora',name:'Amora',species:'cow',feedLabel:'Cocho de Amora'},
+ {id:'amora',name:'Boi',species:'cow',kind:'bull',feedLabel:'Cocho do boi'},
  {id:'nuvem',name:'Nuvem',species:'sheep',feedLabel:'Cocho de Nuvem'},
  {id:'algodao',name:'Algodão',species:'sheep',feedLabel:'Cocho de Algodão'},
  {id:'pipoca',name:'Pipoca',species:'chicken',feedLabel:'Comedouro de Pipoca'},
@@ -77,7 +77,7 @@ export function animalAlive(s,id){return care(s).animals[id]?.alive!==false}
 export const LIVESTOCK_PRICES=Object.freeze({chicken:350,cow:1500,sheep:1000});
 export function vacantAnimal(s,species){
  return LIVESTOCK.find(a=>a.species===species&&a.forSale&&!animalAlive(s,a.id))||
-  LIVESTOCK.find(a=>a.species===species&&!animalAlive(s,a.id));
+  LIVESTOCK.find(a=>a.species===species&&a.kind!=='bull'&&!animalAlive(s,a.id));
 }
 export function purchaseAnimal(s,species){
  const price=LIVESTOCK_PRICES[species],a=vacantAnimal(s,species);

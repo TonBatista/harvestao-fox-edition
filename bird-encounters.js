@@ -1,4 +1,4 @@
-import {birdVisual} from './animal-visuals.js';
+import {birdVisual} from './animal-visuals.js?v=0.61.10';
 import * as T from './three.module.js';
 import {part,mergeParts} from './wildlife-art.js?v=0.47';
 import {speciesById} from './birding.js?v=0.55.0';

@@ -1,6 +1,6 @@
 import {residentPortrait} from './resident-portraits.js?v=0.47';
 import {LOTS,BUILDINGS,migrateHomesteads,purchaseLot,selectLot,lotState,clearLotDebris,constructBuilding,buyLumber} from './homestead-rules.js?v=0.61.3';
-import {LIVESTOCK as ANIMALS} from './animal-care.js?v=0.56.0';
+import {LIVESTOCK as ANIMALS} from './animal-care.js?v=0.61.10';
 import {migrateTransport,transportRoster,loadAnimal,unloadAnimal,transportArea,herdStatus,ringHerd,recoverHerd,indoorLocation} from './transport-rules.js?v=0.60.18';
 export function mountExpansionUI({state,world,notify,save,hud,beforeOpen,goArea,playBell=()=>{},horseConstruction=()=>{}}){
  const dialog=document.createElement('dialog');dialog.id='expansionDialog';dialog.innerHTML='<button class="close" aria-label="Fechar expansão">×</button><div class="dialog-eyebrow">NOVAS HISTÓRIAS NO VALE</div><h2 id="expansionTitle"></h2><div id="expansionBody"></div>';

@@ -1,7 +1,7 @@
 import {lotPoint} from './lot-layout.js?v=0.60.18';
 import {farmPoint,migrateFarmLayout} from './farm-customization.js?v=0.61.0';
 import {farmBounds} from './farm-layout.js?v=0.47';
-import {LIVESTOCK as ANIMALS,animalAlive} from './animal-care.js?v=0.61.0';
+import {LIVESTOCK as ANIMALS,animalAlive} from './animal-care.js?v=0.61.10';
 const ids=new Set(ANIMALS.map(a=>a.id)),record=x=>x&&typeof x==='object'&&!Array.isArray(x),byId=new Map(ANIMALS.map(a=>[a.id,a]));
 export const ANIMAL_STALLS=Object.freeze({mimosa:{x:-4.85,z:-3.08,angle:Math.PI/2},estrela:{x:-4.85,z:.07,angle:Math.PI/2},amora:{x:4.9,z:-3.1,angle:-Math.PI/2},nuvem:{x:4.37,z:.02,angle:-Math.PI/2},algodao:{x:5.65,z:.72,angle:-Math.PI*.65},pipoca:{x:-4.6,z:3.4,angle:0},pacoca:{x:-3.45,z:2.8,angle:2},canela:{x:4,z:3.15,angle:3},pitanga:{x:-5.65,z:2.45,angle:.7},aurora:{x:-4.65,z:2.62,angle:Math.PI/2},floquinho:{x:4.85,z:2.58,angle:-Math.PI/2}});
 const pasture=[[-8.7,8.8],[-8.7,6.1],[-8.7,3.4],[-8.7,1.3],[-8.7,-.3],[-8.7,-1.5],[-8.7,-2.6],[-8.7,-3.7],[-6,6],[-4,7],[-2,8]],GAP=.10,SPEED=2.45,callbacks=new WeakMap();

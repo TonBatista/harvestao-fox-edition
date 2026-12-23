@@ -1,6 +1,6 @@
 import * as T from './three.module.js';
 import {borrowCoopHen,preloadCoopHen} from './coop-hen-asset.js?v=0.58.3';
-import {LIVESTOCK} from './animal-care.js?v=0.56.0';
+import {LIVESTOCK} from './animal-care.js?v=0.61.10';
 
 const painted=new T.MeshStandardMaterial({vertexColors:true,roughness:.87,side:T.DoubleSide});
 const clay=new T.MeshStandardMaterial({vertexColors:true,roughness:.84});

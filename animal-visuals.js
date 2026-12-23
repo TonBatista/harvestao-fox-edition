@@ -2,7 +2,7 @@ import * as T from './three.module.js';
 import {GLTFLoader} from './farmer-ton/vendor/GLTFLoader.js';
 
 export const HORSE_REIN_BITS=Object.freeze(['ANCORA_REDEAS_D','ANCORA_REDEAS_E']);
-const files={horse:'Canela_Magnific_Rig.glb',cow:'Vaca_Magnific_Rig.glb',carcara:'Vila_Santa_Cruz_Ave_Leve.glb'};
+const files={horse:'Canela_Magnific_Rig.glb',cow:'Vaca_Magnific_Rig.glb',carcara:'Vila_Santa_Cruz_Ave_Leve.glb',bull:'Boi_Magnific_Rig.glb',sheep:'Ovelha_Magnific_Rig.glb',hedgehog:'Ourico_Magnific_Rig.glb'};
 const shared=new Map();
 function source(kind){
  if(!shared.has(kind))shared.set(kind,new GLTFLoader().loadAsync(new URL(files[kind],import.meta.url).href));
@@ -25,7 +25,7 @@ function instance({scene,animations},kind){
   const key=clip.name.split(' | ').pop().split('_')[0];
   const a=mixer.clipAction(clip);a.paused=true;actions.set(key,a);
  }
- const keys={horse:['Passo','Repouso','Beber'],cow:['Idle','Caminhada','Deitar e levantar'],carcara:['01','02','03']};
+ const keys={horse:['Passo','Repouso','Beber'],cow:['Idle','Caminhada','Deitar e levantar'],carcara:['01','02','03'],bull:['Idle','Walk','Comer','Descansar'],sheep:['Idle','Walk','Comer','Descansar'],hedgehog:['Idle','Walk','Comer','Descansar','Enrolar']};
  if(!skins||!keys[kind].every(k=>actions.has(k)))throw Error('Modelo incompleto');
  let current;
  function sample(name,phase){
@@ -136,6 +136,35 @@ export function birdVisual(root,load){
     sample('02',beat);
    }else{open=Math.max(0,open-dt*2.5);sample('03',1-open)}
    model.position.y=.025*(1-open);
+  };
+ },load);
+}
+
+// One in-place gait per independent animal. World/path logic owns all translation.
+export function farmAnimalVisual(root,kind,load,compact=false){
+ return visual(root,kind,root.children.filter(c=>c.isSkinnedMesh),({model,sample})=>{
+  const scale=kind==='bull'?(compact?.82:1.10):(compact?.90:1.12);
+  const stride=(kind==='bull'?1.60033:1.0504)*scale*.2;
+  model.scale.setScalar(scale);model.position.y=0;
+  let clock=0,phase=0,still=0,rest=0;
+  sample('Idle',0);
+  return (dt=0,walking=false,seed=0,distance)=>{
+   dt=Math.min(.1,Math.max(0,dt));clock+=dt;
+   if(walking){still=rest=0;phase=(phase+(Number.isFinite(distance)?Math.max(0,distance)/stride:dt*.75))%1;sample('Walk',phase);return}
+   still+=dt;
+   if(still>11+seed%5){rest+=dt/4.17;if(rest>=1){rest=still=0}sample('Descansar',rest)}
+   else sample('Idle',(clock+seed*.18)%3/3);
+  };
+ },load);
+}
+export function hedgehogVisual(root,load){
+ return visual(root,'hedgehog',[...root.children],({model,sample})=>{
+  const scale=1.5;model.scale.setScalar(scale);
+  let phase=0,clock=0;sample('Idle',0);
+  return (dt=0,distance=0)=>{
+   clock+=Math.min(.1,Math.max(0,dt));
+   if(distance>1e-6){phase=(phase+distance/(.128*scale))%1;sample('Walk',phase)}
+   else sample('Idle',clock%3/3);
   };
  },load);
 }
