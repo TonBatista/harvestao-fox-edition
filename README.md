@@ -1,4 +1,4 @@
-# Harvestão · Fox Edition 0.61.14
+# Harvestão · Fox Edition 0.61.15
 
 - Vacas 15% menores, cauda centralizada e lã removível nas ovelhas: após a tosquia, o corpo tosado fica visível por sete dias; a lã volta conforme o estado já salvo do animal. O boi mantém sua escala.
 
@@ -351,3 +351,9 @@ Ao aproximar a câmera, árvores e outros obstáculos estáticos na frente do jo
 ### 0.61.14 — endereço oficial e recuperação de carregamento
 
 O endereço oficial não muda. O inicializador consulta a página atual na rede, usa o build correto e, se necessário, tenta novamente uma vez sem limpar dados do navegador; a tela de erro oferece recuperação manual. O parâmetro temporário de atualização desaparece do endereço e nenhum dado salvo é removido.
+
+### 0.61.15 — visibilidade leve e telhados independentes
+
+A câmera oculta obstáculos estáticos apenas quando a posição muda o cruzamento com o personagem, sem o cálculo de limites por vértice da versão anterior. O corpo do galpão e os pilares e guarda-corpos do coreto permanecem visíveis. Somente o telhado do galpão abre quando o personagem entra sob ele. Colisões e progresso preservados.
+
+Em aparelhos que permanecem lentos mesmo após reduzir a resolução, o pós-processamento pesado é temporariamente desativado e volta quando há folga sustentada.

@@ -474,7 +474,7 @@ function groves(k,roads,bake){
  for(let i=0;i<3;i++){
   const p=tree.tree(13*i,2+7*i,1);p.position.set(0,0,0);
   const stem=new T.Group();stem.add(p);
-  const batch=bake(stem);
+  const batch=bake(stem,Infinity,false);
   for(const child of batch.children)child.geometry.userData.shared=true;
   templates.push(batch.children)
  }

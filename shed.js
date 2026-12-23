@@ -1,7 +1,8 @@
 import * as T from './three.module.js';
 export function buildGarage(box){
  const g=new T.Group();
- g.name='Galpão da caminhonete';g.rotation.y=Math.PI/2;
+ g.name='Galpão da caminhonete';g.rotation.y=Math.PI/2;g.userData.cameraOcclusionExclude=true;
+ const roof=new T.Group();roof.name='Telhado do galpão';roof.userData.cameraOcclusionRoof=true;g.add(roof);
  const wood='#916441';
  // The timber atlas would also tint the corrugated zinc and painted tools.
  const finishes=new Map();
@@ -17,11 +18,11 @@ export function buildGarage(box){
  }
  for(const side of [-1,1]){
   box(g,wood,0,2.83,side*2.14,5.25,.19,.18);
-  const sheet=metal(g,'#879a9d',0,3.22,side*1.27,5.68,.08,2.66);
+  const sheet=metal(roof,'#879a9d',0,3.22,side*1.27,5.68,.08,2.66);
   sheet.rotation.x=side*.22;
-  for(let i=-10;i<=10;i++)metal(g,'#acbbbd',i*.27,3.27,side*1.27,.045,.055,2.66).rotation.x=side*.22;
+  for(let i=-10;i<=10;i++)metal(roof,'#acbbbd',i*.27,3.27,side*1.27,.045,.055,2.66).rotation.x=side*.22;
  }
- metal(g,'#596d71',0,3.56,0,5.8,.12,.18);
+ metal(roof,'#596d71',0,3.56,0,5.8,.12,.18);
  const b=-2.06;
  for(const y of [.52,1.03,1.58])box(g,wood,0,y,b,2.4,.09,.4);
  for(const a of [-1.12,1.12])box(g,wood,a,.83,b,.09,1.66,.34);

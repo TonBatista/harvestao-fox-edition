@@ -2,7 +2,7 @@ import * as T from './three.module.js';
 export function miniatureLens(renderer){
  renderer.info.autoReset=false;
  // Only unsupported GPUs need direct rendering; phones otherwise keep the full lens.
- if(!renderer.extensions.has('EXT_color_buffer_float'))return {render(world,view){renderer.info.reset();renderer.setRenderTarget(null);renderer.render(world,view)}};
+ if(!renderer.extensions.has('EXT_color_buffer_float'))return {economy:true,setEconomy(){},render(world,view){renderer.info.reset();renderer.setRenderTarget(null);renderer.render(world,view)}};
  const drawingSize=new T.Vector2();
  const target=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,samples:2,depthTexture:new T.DepthTexture(1,1)});
  const uniforms={sceneMap:{value:target.texture},depthMap:{value:target.depthTexture},pixel:{value:new T.Vector2(1,1)},depthRange:{value:99.9},blurScale:{value:1},coopGrade:{value:0}};
@@ -32,6 +32,6 @@ export function miniatureLens(renderer){
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
  }`});
- const scene=new T.Scene();scene.add(new T.Mesh(new T.PlaneGeometry(2,2),material));const camera=new T.Camera();let width=0,height=0;
- return {render(world,view,coop=false){renderer.info.reset();uniforms.coopGrade.value=coop?1:0;const size=renderer.getDrawingBufferSize(drawingSize);if(width!==size.x||height!==size.y){width=size.x;height=size.y;target.setSize(width,height);uniforms.pixel.value.set(1/width,1/height);uniforms.blurScale.value=height/900}uniforms.depthRange.value=view.far-view.near;renderer.setRenderTarget(target);renderer.render(world,view);renderer.setRenderTarget(null);renderer.render(scene,camera)}};
+ const scene=new T.Scene();scene.add(new T.Mesh(new T.PlaneGeometry(2,2),material));const camera=new T.Camera();let width=0,height=0,economy=false;
+ return {get economy(){return economy},setEconomy(value){economy=!!value},render(world,view,coop=false){renderer.info.reset();if(economy){renderer.setRenderTarget(null);renderer.render(world,view);return}uniforms.coopGrade.value=coop?1:0;const size=renderer.getDrawingBufferSize(drawingSize);if(width!==size.x||height!==size.y){width=size.x;height=size.y;target.setSize(width,height);uniforms.pixel.value.set(1/width,1/height);uniforms.blurScale.value=height/900}uniforms.depthRange.value=view.far-view.near;renderer.setRenderTarget(target);renderer.render(world,view);renderer.setRenderTarget(null);renderer.render(scene,camera)}};
 }

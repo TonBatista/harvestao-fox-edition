@@ -20,7 +20,7 @@ export function gazeboFloorHeight(x,z){
  return 0;
 }
 export function buildGazebo(k,state={}){
- const F=k.fixed,G=GAZEBO,a=G.radius*Math.cos(Math.PI/8),front=G.z+a;
+ const F=k.fixed,existing=new Set(F.children),G=GAZEBO,a=G.radius*Math.cos(Math.PI/8),front=G.z+a;
  const base=k.mesh(F,new T.CylinderGeometry(G.radius+.10,G.radius+.10,.26,8),'#b5aa8d',0,.13,G.z,1,1,1,'stone');base.rotation.y=Math.PI/8;
  const deck=k.mesh(F,new T.CylinderGeometry(G.radius,G.radius,.18,8),'#bea577',0,G.floor-.09,G.z,1,1,1,'wood');deck.rotation.y=Math.PI/8;
  for(let dz=-2.16;dz<=2.17;dz+=.27){const half=Math.min(a,a*Math.SQRT2-Math.abs(dz))-.05;k.box(F,'#a99169',0,G.floor+.006,G.z+dz,half*2,.014,.016,'wood')}
@@ -35,6 +35,7 @@ export function buildGazebo(k,state={}){
  const roof=k.mesh(k.dynamic,new T.ConeGeometry(3.24,1.28,8),roofMat,0,3.42,G.z,1,1,1);roof.rotation.y=Math.PI/8;roof.userData.seasonalExclude=true;
  k.cyl(F,'#d5bb85',0,4.18,G.z,.075,.30,'wood');k.ball(F,'#cab27d',0,4.43,G.z,.12,.14,.12);
  let roofOpen=false;k.animate(dt=>{const p=state.player,onDeck=p&&gazeboFloorHeight(p.x,p.z)===G.floor;if(!onDeck)roofOpen=false;else if(Math.hypot(p.x-G.x,p.z-G.z)<1.2)roofOpen=true;const target=roofOpen?.5:1;roofMat.opacity+=(target-roofMat.opacity)*(1-Math.exp(-dt*7));roofMat.depthWrite=roofMat.opacity>.98});
+ for(const part of F.children)if(!existing.has(part))part.userData.cameraOcclusionExclude=true;
  k.interact({x:0,z:front+1.35,type:'info',label:'Praça São Benedito',data:{name:'Praça São Benedito',text:'Suba os degraus e aproveite o coreto da Vila Santa Cruz. As árvores floridas deixam espaço para a música, os encontros e as histórias da praça.'},radius:1.1});
 }
 const home=(id,names,ids=[],color='#c9c1a4')=>({id,names,ids,color});

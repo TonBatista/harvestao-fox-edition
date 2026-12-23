@@ -1,4 +1,4 @@
-import {buildGarage} from './shed.js';
+import {buildGarage} from './shed.js?v=0.61.15';
 import {makeSunflowerCottage} from "./farm-homestead-art.js?v=0.61.0";
 import {makeFieldWell} from './farm-masonry-art.js?v=0.58.8';
 import * as T from './three.module.js';
