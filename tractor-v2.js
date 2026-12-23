@@ -2,7 +2,7 @@ import * as T from './three.module.js';
 import {GLTFLoader} from './farmer-ton/vendor/GLTFLoader.js';
 
 export async function attachTractor(tractor, invalidate){
- const {scene}=await new GLTFLoader().loadAsync(new URL('./Trator_Coral_Refinado.glb?v=0.61.17',import.meta.url).href);
+ const {scene}=await new GLTFLoader().loadAsync(new URL('./Trator_Reliquia_Vila.glb?v=0.61.18',import.meta.url).href);
  const node=name=>{
   const part=scene.getObjectByName(name);
   if(!part)throw Error('Pivô ausente '+name);

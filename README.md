@@ -1,4 +1,4 @@
-# Harvestão · Fox Edition 0.61.17
+# Harvestão · Fox Edition 0.61.18
 
 - Vacas 15% menores, cauda centralizada e lã removível nas ovelhas: após a tosquia, o corpo tosado fica visível por sete dias; a lã volta conforme o estado já salvo do animal. O boi mantém sua escala.
 
@@ -365,3 +365,7 @@ Trator coral e caminhonete menta são modelos originais, com formas arredondadas
 ### 0.61.17 — lookdev e encaixe dos motoristas
 
 Capôs e carroceria esculpidos com volumes contínuos, paralamas curvos, pigmentos com variação de cor, rodas com cubos e sulcos, cabine e caçamba refinadas. A cobertura da caminhonete fica independente: durante a condução com zoom próximo o teto some para mostrar o personagem e volta ao descer ou afastar a câmera. As posições de direção e os colisores originais permanecem.
+
+### 0.61.18 — relíquias da Vila
+
+Acabamento pintado à mão com atlas incorporado, esmalte envelhecido, veios da madeira, patina e pequenos riscos, frisos e emblemas antigos. A grade do trator chega ao para-choque. A caminhonete não possui teto nem colunas traseiras, apenas o para-brisa translúcido com moldura dianteira. Mantêm-se a direção, roçadeira, apoios, posição do motorista e caçamba.

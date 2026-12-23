@@ -132,7 +132,7 @@ export function pickupArt(){
  function request(){
   if(requested)return;
   requested=true;
-  import('./pickup-open.js?v=0.61.17').then(m=>m.openCab()).then(cab=>{
+  import('./pickup-open.js?v=0.61.18').then(m=>m.openCab()).then(cab=>{
    model=cab;root.add(cab.scene);body.visible=false;
    for(const w of wheels)w.pivot.visible=false;
    // A mesma carga fica entre a divisória e a tampa, inclusive na troca de modelo.
@@ -161,9 +161,9 @@ export function pickupArt(){
   model.gate(gateValue);
   return true;
  }
- function update(d,dist,turn,showDriver=false){
+ function update(d,dist,turn){
   request();
-  if(model){model.roll(dist,turn);model.cutaway(showDriver);}
+  if(model)model.roll(dist,turn);
   else for(const {pivot,tire,z} of wheels){tire.rotation.x+=dist/.38;if(z>0)pivot.rotation.y=turn}
   const key=JSON.stringify([d.animal,d.bed,!!d.sheared]);if(key===stamp)return;stamp=key;load.clear();
   if(d.animal){

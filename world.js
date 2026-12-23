@@ -1,7 +1,7 @@
 import {waterClock} from './water-art.js?v=0.61.11';
 import {bathingVisual,bathPose} from './banho.js';
-import {attachTractor} from './tractor-v2.js?v=0.61.17';
-import {truck,chassis,pickupArt} from './pickup.js?v=0.61.17';
+import {attachTractor} from './tractor-v2.js?v=0.61.18';
+import {truck,chassis,pickupArt} from './pickup.js?v=0.61.18';
 import {districts,locate,trailSupports} from './v5-layout.js?v=0.61.11';
 import {RUN_CYCLE_DISTANCE,RUN_DEAD_ZONE,playerRunSpeed,playerRunMotion} from './farmer-ton/run-control.js?v=0605';
 import {poseSaddleLeg,SADDLE_RIDER_LIFT} from './farmer-ton/rider-saddle-pose.js?v=1';
@@ -530,7 +530,7 @@ function updateTractor(distance){
  pickup.root.visible=parkedHere();
  if(pickup.root.visible){
   pickup.root.position.set(p.x,terrainHeight(p.area,p.x,p.z),p.z);pickup.root.rotation.y=p.angle;
-  pickup.update({...p,sheared:p.animal?woolDaysRemaining(state,p.animal)>0:false},inTruck?distance*Math.sign(velocity.x*Math.sin(p.angle)+velocity.z*Math.cos(p.angle)):0,inTruck?steer:0,inTruck&&camera.zoom>1.45);
+  pickup.update({...p,sheared:p.animal?woolDaysRemaining(state,p.animal)>0:false},inTruck?distance*Math.sign(velocity.x*Math.sin(p.angle)+velocity.z*Math.cos(p.angle)):0,inTruck?steer:0);
  }
  if(inTruck)distance=0;
  const d=tractorData();if(driving&&!inTruck){d.x=state.player.x;d.z=state.player.z;d.angle=state.player.angle;d.area=regions?.active.id||'farm';d.lotId=d.area==='homestead'?state.homesteads?.selected:null}tractor.root.visible=d.area===(regions?.active.id||'farm')&&(d.area!=='homestead'||d.lotId===state.homesteads?.selected);tractor.root.position.set(d.x,terrainHeight(d.area,d.x,d.z),d.z);tractor.root.rotation.y=d.angle;
