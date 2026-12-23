@@ -1,7 +1,7 @@
 import {waterClock} from './water-art.js?v=0.61.11';
 import {bathingVisual,bathPose} from './banho.js';
-import {attachTractor} from './tractor-v2.js?v=0.61.16';
-import {truck,chassis,pickupArt} from './pickup.js?v=0.61.16';
+import {attachTractor} from './tractor-v2.js?v=0.61.17';
+import {truck,chassis,pickupArt} from './pickup.js?v=0.61.17';
 import {districts,locate,trailSupports} from './v5-layout.js?v=0.61.11';
 import {RUN_CYCLE_DISTANCE,RUN_DEAD_ZONE,playerRunSpeed,playerRunMotion} from './farmer-ton/run-control.js?v=0605';
 import {poseSaddleLeg,SADDLE_RIDER_LIFT} from './farmer-ton/rider-saddle-pose.js?v=1';
@@ -530,7 +530,7 @@ function updateTractor(distance){
  pickup.root.visible=parkedHere();
  if(pickup.root.visible){
   pickup.root.position.set(p.x,terrainHeight(p.area,p.x,p.z),p.z);pickup.root.rotation.y=p.angle;
-  pickup.update({...p,sheared:p.animal?woolDaysRemaining(state,p.animal)>0:false},inTruck?distance*Math.sign(velocity.x*Math.sin(p.angle)+velocity.z*Math.cos(p.angle)):0,inTruck?steer:0);
+  pickup.update({...p,sheared:p.animal?woolDaysRemaining(state,p.animal)>0:false},inTruck?distance*Math.sign(velocity.x*Math.sin(p.angle)+velocity.z*Math.cos(p.angle)):0,inTruck?steer:0,inTruck&&camera.zoom>1.45);
  }
  if(inTruck)distance=0;
  const d=tractorData();if(driving&&!inTruck){d.x=state.player.x;d.z=state.player.z;d.angle=state.player.angle;d.area=regions?.active.id||'farm';d.lotId=d.area==='homestead'?state.homesteads?.selected:null}tractor.root.visible=d.area===(regions?.active.id||'farm')&&(d.area!=='homestead'||d.lotId===state.homesteads?.selected);tractor.root.position.set(d.x,terrainHeight(d.area,d.x,d.z),d.z);tractor.root.rotation.y=d.angle;
@@ -774,7 +774,7 @@ const restPose=sleepScene&&regions?.active.id==='house'?poseForSleep():null;
   harvestGoal.set(.20,.79,.47);body.localToWorld(harvestGoal);
   harvestGoal.lerp(harvestCrop,1-harvest.targetLift);
  }
- syncTonPose?.(!restPose&&(!!state.held||state.tool!=='hand'),restPose?null:equipment,{time:t,dt,closedEyes:restPose?.eyes,motion:restPose||harvest?0:motion,gait,runBlend,seated:horseRiding&&!horseCart.attached,wheel:inTruck?pickup.cab?.hands():driving&&tractor.v2?.hands(),tractorGrip:driving&&!inTruck&&!!tractor.v2,reins:horseRiding&&horseCart.attached,suspended:driving||horseRiding||hammockTime>0||!!hop||!!sleepScene,carrying:!restPose&&(!!state.held||!!state.carryingHay),acting:!restPose&&actionTime>0,action:restPose?0:hit,worldYaw:farmer.rotation.y,groundSample:strideGround,
+ syncTonPose?.(!restPose&&(!!state.held||state.tool!=='hand'),restPose?null:equipment,{time:t,dt,closedEyes:restPose?.eyes,motion:restPose||harvest?0:motion,gait,runBlend,seated:horseRiding&&!horseCart.attached,wheel:inTruck?pickup.cab?.hands():driving&&tractor.v2?.hands(),tractorGrip:driving&&(inTruck?!!pickup.cab:!!tractor.v2),reins:horseRiding&&horseCart.attached,suspended:driving||horseRiding||hammockTime>0||!!hop||!!sleepScene,carrying:!restPose&&(!!state.held||!!state.carryingHay),acting:!restPose&&actionTime>0,action:restPose?0:hit,worldYaw:farmer.rotation.y,groundSample:strideGround,
   stationary:harvest?.plant??0,harvest:!restPose&&harvest?{weight:harvest.reachWeight,goal:harvestGoal,curl:harvest.curl}:null});
 if(restPose){
  const quilt=regions.active.root.getObjectByName('fox-sleep-quilt');

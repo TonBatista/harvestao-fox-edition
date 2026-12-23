@@ -4,17 +4,18 @@ import fs from 'node:fs';
 const glb=(name)=>{const b=fs.readFileSync(new URL(name,import.meta.url)),len=b.readUInt32LE(12);return {bytes:b.length,json:JSON.parse(b.subarray(20,20+len).toString())}};
 const count=j=>j.meshes.flatMap(m=>m.primitives).reduce((s,p)=>s+j.accessors[p.indices].count/3,0);
 test('cartoon vehicles are compact vertex-colored assets with independent wheels and no external textures',()=>{
- const t=glb('Trator_Coral_Vila.glb'),p=glb('Caminhonete_Menta_Vila.glb');
+ const t=glb('Trator_Coral_Refinado.glb'),p=glb('Caminhonete_Menta_Refinada.glb');
  const originalT=glb('Trator_Magnific_V2.glb'),originalP=glb('Vila_Santa_Cruz_Caminhonete_Aberta.glb');
  for(const [a,old,prefix] of [[t,originalT,''],[p,originalP,'PICKUP_']]){
-  const j=a.json;assert.ok(a.bytes<old.bytes*.20);assert.ok(count(j)<count(old.json)*.40);
+  const j=a.json;assert.ok(a.bytes<old.bytes*.28);assert.ok(count(j)<count(old.json)*.50);
   assert.equal(j.materials.length,1);assert.ok(!j.images?.length);
   assert.ok(j.meshes.every(m=>m.primitives.every(p=>p.attributes.COLOR_0!==undefined)));
   for(const n of ['GIRO_RODA_FE','GIRO_RODA_FD','GIRO_RODA_TE','GIRO_RODA_TD','ESTERCO_FE','ESTERCO_FD','ASSENTO_JOGADOR','PEGADA_E','PEGADA_D'])assert.ok(j.nodes.some(x=>x.name===prefix+n),n);
  }
 });
 test('driver anchors remain in the same game coordinates and doors/tailgate have animation channels',()=>{
- const t=glb('Trator_Coral_Vila.glb').json,p=glb('Caminhonete_Menta_Vila.glb').json;
+ const t=glb('Trator_Coral_Refinado.glb').json,p=glb('Caminhonete_Menta_Refinada.glb').json;
+ assert.ok(p.nodes.some(n=>n.name==='PICKUP_TELHADO'));
  const approx=(vec,expect)=>vec.forEach((n,i)=>assert.ok(Math.abs(n-expect[i])<.003,vec+' != '+expect));
  approx(t.nodes.find(n=>n.name==='ASSENTO_JOGADOR').translation,[0,.642,-.62]);
  approx(p.nodes.find(n=>n.name==='PICKUP_ASSENTO_JOGADOR').translation,[.263,.441,-.172]);
