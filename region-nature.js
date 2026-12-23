@@ -1,4 +1,4 @@
-import {falls} from './serra.js?v=0.61.10';
+import {falls} from './serra.js?v=0.61.11';
 import {coconutPalm} from './botanical.js';
 import {VILLAGE_BEACH,VILLAGE_MOUNTAIN} from './village-layout.js?v=0.50';
 import {buildAcademyExterior} from './alforria-academy.js?v=0.58.8';
@@ -17,7 +17,7 @@ function fence(k,x1,z1,x2,z2,h=.85){const length=Math.hypot(x2-x1,z2-z1),steps=M
 function bench(k,x,z,angle=0){const g=new T.Group();g.position.set(x,0,z);g.rotation.y=angle;k.fixed.add(g);k.box(g,0x9b7650,0,.52,0,1.9,.16,.58,'wood');for(const a of [-.72,.72])k.box(g,0x70563f,a,.25,0,.13,.5,.45,'wood');k.box(g,0xa98558,0,.97,-.26,1.9,.34,.11,'wood');k.solid(x,z,1.98,.72,{angle})}
 function mushroom(k,x,z,s=1){k.cyl(k.fixed,0xd9c5a0,x,.13*s,z,.07*s,.24*s);k.ball(k.fixed,0xa7664d,x,.29*s,z,.22*s,.1*s,.21*s);for(let i=0;i<3;i++){const a=i*2.3;k.ball(k.fixed,0xe9d7b5,x+Math.cos(a)*.12*s,.36*s,z+Math.sin(a)*.1*s,.025*s,.013*s,.025*s)}}
 function lantern(k,x,z){k.cyl(k.fixed,0x63503a,x,.56,z,.055,1.1,'wood');k.box(k.fixed,0x665444,x,1.23,z,.32,.4,.3);const m=ownedMaterial({color:0xffdb8c,emissive:0xffa252,emissiveIntensity:.08});k.box(k.fixed,m,x,1.23,z+.16,.21,.26,.015);const a=new T.Group();a.position.set(x,0,z+.18);a.userData.nightLamp={height:1.23,material:m,base:.08};k.dynamic.add(a);k.ball(k.fixed,0x69523e,x,1.5,z,.25,.08,.23);k.roundSolid(x,z,.17)}
-import {waterMaterial} from './water-art.js?v=0.61.10';
+import {waterMaterial} from './water-art.js?v=0.61.11';
 export function waterRibbon(parent,coast,from,to,width,color,y,opacity=1,material=null){const positions=[],idx=[],steps=Math.max(56,Math.ceil((to-from)*2));for(let i=0;i<=steps;i++){const z=from+(to-from)*i/steps,x=coast(z);positions.push(x,y,z,x+width,y,z);if(i<steps){const a=i*2;idx.push(a,a+2,a+1,a+1,a+2,a+3)}}const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));geo.setIndex(idx);geo.computeVertexNormals();const mat=material||ownedMaterial({color,roughness:.62,transparent:opacity<1,opacity,depthWrite:opacity>=1,side:T.DoubleSide}),m=new T.Mesh(geo,mat);m.receiveShadow=opacity>=1;parent.add(m);return m}
 function paddleBoat(k,x,z){
  const b=new T.Group();b.position.set(x,.11,z);b.rotation.y=-.08;k.fixed.add(b);

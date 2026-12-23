@@ -1,4 +1,4 @@
-import {LIVESTOCK as ANIMALS,animalStatus} from './animal-care.js?v=0.61.10';
+import {LIVESTOCK as ANIMALS,animalStatus} from './animal-care.js?v=0.61.11';
 import {getBirdingProgress} from './birding.js?v=0.55.0';
 import {DOG_COATS} from './profile-rules.js?v=0.47';
 import {LOTS} from './homestead-rules.js?v=0.60.18';

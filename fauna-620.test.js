@@ -27,13 +27,13 @@ test('Apenas um boi no espaço anterior e a produção das demais vacas continua
  const restored=JSON.parse(JSON.stringify(s));migrateAnimalCare(restored);migrateTransport(restored);
  assert.ok(validSave(restored));assert.deepEqual(restored.animalCare,s.animalCare);assert.deepEqual(restored.animalLocations,s.animalLocations);
 });
-test('Boi e ovelhas têm visual distinto e os assets têm uma malha, quatro clips e chão',async()=>{
- for(const [kind,name] of [['bull','Boi_Magnific_Rig'],['sheep','Ovelha_Magnific_Rig']]){
+test('Boi e ovelhas têm visual distinto e os assets têm quatro clips, pele independente e chão',async()=>{
+ for(const [kind,name] of [['bull','Boi_Magnific_Rig'],['sheep','Ovelha_Magnific_Tosa']]){
   const src=await read(name),root=new T.Group(),fallback=new T.SkinnedMesh();root.add(fallback);
   const a=farmAnimalVisual(root,kind,()=>src),b=farmAnimalVisual(new T.Group(),kind,()=>src);
   await Promise.all([a.request(),b.request()]);assert.ok(a.model);assert.equal(fallback.visible,false);
   const meshes=[];a.model.traverse(o=>{if(o.isSkinnedMesh)meshes.push(o)});
-  assert.equal(meshes.length,1);assert.notEqual(meshes[0].skeleton.bones[0],b.model.getObjectByName(meshes[0].skeleton.bones[0].name));
+  assert.equal(meshes.length,kind==='sheep'?2:1);assert.notEqual(meshes[0].skeleton.bones[0],b.model.getObjectByName(meshes[0].skeleton.bones[0].name));
   assert.equal(src.animations.length,4);
   for(let i=0;i<30;i++)a.update(.04,true,0,.022);
   const bb=bounds(a.model);assert.ok(bb.min.y>-.015&&bb.min.y<.015,JSON.stringify(bb.min));assert.ok(bb.max.y<2.4);

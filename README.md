@@ -1,4 +1,6 @@
-# Harvestão · Fox Edition 0.61.10
+# Harvestão · Fox Edition 0.61.11
+
+- Vacas 15% menores, cauda centralizada e lã removível nas ovelhas: após a tosquia, o corpo tosado fica visível por sete dias; a lã volta conforme o estado já salvo do animal. O boi mantém sua escala.
 
 - Modelos novos do boi no lugar de uma das vacas, todas as ovelhas e o ouriço visitante. Animais mantêm os dados de cuidado e localização.
 - Na Praia das Conchas, a areia chega até a água. A rua do bairro de serviços ficou livre e as ondas claras e escuras das calçadas têm a mesma largura.

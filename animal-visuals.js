@@ -2,7 +2,7 @@ import * as T from './three.module.js';
 import {GLTFLoader} from './farmer-ton/vendor/GLTFLoader.js';
 
 export const HORSE_REIN_BITS=Object.freeze(['ANCORA_REDEAS_D','ANCORA_REDEAS_E']);
-const files={horse:'Canela_Magnific_Rig.glb',cow:'Vaca_Magnific_Rig.glb',carcara:'Vila_Santa_Cruz_Ave_Leve.glb',bull:'Boi_Magnific_Rig.glb',sheep:'Ovelha_Magnific_Rig.glb',hedgehog:'Ourico_Magnific_Rig.glb'};
+const files={horse:'Canela_Magnific_Rig.glb',cow:'Vaca_Magnific_Cauda_Centro.glb',carcara:'Vila_Santa_Cruz_Ave_Leve.glb',bull:'Boi_Magnific_Rig.glb',sheep:'Ovelha_Magnific_Tosa.glb',hedgehog:'Ourico_Magnific_Rig.glb'};
 const shared=new Map();
 function source(kind){
  if(!shared.has(kind))shared.set(kind,new GLTFLoader().loadAsync(new URL(files[kind],import.meta.url).href));
@@ -103,7 +103,7 @@ export function whiteCoat(material){
 }
 export function cowVisual(root,load,compact=false){
  return visual(root,'cow',root.children.filter(c=>c.isSkinnedMesh),({model,sample})=>{
-  model.scale.setScalar(.93*(compact?1:1.5));
+  model.scale.setScalar(.93*.85*(compact?1:1.5));
   model.position.y=compact?0:-.003;
   model.traverse(o=>{if(o.isSkinnedMesh)whiteCoat(o.material)});
   sample('Idle',0);
@@ -142,7 +142,13 @@ export function birdVisual(root,load){
 
 // One in-place gait per independent animal. World/path logic owns all translation.
 export function farmAnimalVisual(root,kind,load,compact=false){
- return visual(root,kind,root.children.filter(c=>c.isSkinnedMesh),({model,sample})=>{
+ let sheared=false,applyWool=()=>{};
+ const art=visual(root,kind,root.children.filter(c=>c.isSkinnedMesh),({model,sample})=>{
+  if(kind==='sheep'){
+   const wool=model.getObjectByName('Ovelha_La');
+   if(!wool)throw Error('Lã removível ausente');
+   applyWool=()=>{wool.visible=!sheared};applyWool();
+  }
   const scale=kind==='bull'?(compact?.82:1.10):(compact?.90:1.12);
   const stride=(kind==='bull'?1.60033:1.0504)*scale*.2;
   model.scale.setScalar(scale);model.position.y=0;
@@ -156,6 +162,7 @@ export function farmAnimalVisual(root,kind,load,compact=false){
    else sample('Idle',(clock+seed*.18)%3/3);
   };
  },load);
+ art.setSheared=value=>{sheared=!!value;applyWool()};return art;
 }
 export function hedgehogVisual(root,load){
  return visual(root,'hedgehog',[...root.children],({model,sample})=>{

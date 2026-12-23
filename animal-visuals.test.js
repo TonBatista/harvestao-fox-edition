@@ -34,7 +34,7 @@ test('Canela: ancoragens, passo, crina e contato',async()=>{
  assert.ok(Math.abs(bounds.min.y)<.015);
 });
 test('Vacas independentes, repouso e 3000 atualizações',async()=>{
- const src=await read('Vaca_Magnific_Rig'),a=cowVisual(new T.Group(),()=>src),b=cowVisual(new T.Group(),()=>src);
+ const src=await read('Vaca_Magnific_Cauda_Centro'),a=cowVisual(new T.Group(),()=>src),b=cowVisual(new T.Group(),()=>src);
  await Promise.all([a.request(),b.request()]);
  const standing=box(b.model).max.y;
  for(let i=0;i<137;i++)a.update(.1);
@@ -58,7 +58,7 @@ test('Carcará abre, bate, recolhe e não troca outras aves',async()=>{
 test('Falha e descarte durante carregamento preservam o modelo original',async()=>{
  const root=new T.Group(),fallback=new T.SkinnedMesh();root.add(fallback);
  const a=cowVisual(root,()=>Promise.reject(Error('404 de teste')));await a.request();assert.ok(fallback.visible);
- const b=cowVisual(root,()=>read('Vaca_Magnific_Rig'));const pending=b.request();b.dispose();await pending;assert.equal(root.children.length,1);
+ const b=cowVisual(root,()=>read('Vaca_Magnific_Cauda_Centro'));const pending=b.request();b.dispose();await pending;assert.equal(root.children.length,1);
 });
 test('Progresso sintético e opções persistem sem incluir os modelos',()=>{
  const s=freshState();migrateAnimalCare(s);migrateTransport(s);const h=economyState(s).horse;
@@ -84,15 +84,15 @@ test('Mimosa: alimento, ordenha única, transporte, recarga e desembarque',async
  const exit=unloadAnimal(restored,'farm');assert.ok(exit.changed,exit.message);
  assert.equal(restored.tractor.cargo,null);assert.ok(restored.herdRoutes.mimosa);
 });
-test('Vaca livre 1,5×, com os pés no chão e escala anterior nos veículos',async()=>{
- const source=await read('Vaca_Magnific_Rig');
+test('Vaca livre 1,5× em relação ao veículo, ambas 15% menores e com pés no chão',async()=>{
+ const source=await read('Vaca_Magnific_Cauda_Centro');
  const free=cowVisual(new T.Group(),()=>source),cargo=cowVisual(new T.Group(),()=>source,true);
  await Promise.all([free.request(),cargo.request()]);
  const size=m=>box(m).getSize(new T.Vector3());
  const a=size(free.model),b=size(cargo.model);
  console.log('Dimensões da vaca',a,b);
  for(const axis of ['x','y','z'])assert.ok(Math.abs(a[axis]/b[axis]-1.5)<.00001);
- assert.equal(cargo.model.scale.y,.93);
+ assert.equal(cargo.model.scale.y,.93*.85);
  assert.ok(Math.abs(box(free.model).min.y)<.015);
  assert.ok(box(free.model).max.y<2.3);
 });
@@ -103,7 +103,7 @@ test('O sino leva as três vacas da fazenda ao pasto e de volta às baias',async
   assert.equal(ringHerd(s,'farm').changed,true);
   for(let i=0;i<1200;i++)advanceHerd(s,.05);
   for(const id of ['mimosa','estrela','amora']){
-   assert.equal(bodyRadius(id),.96);
+   assert.equal(bodyRadius(id),id==='amora'?.96:.816);
    assert.equal(s.animalLocations[id],place);
    assert.ok(!s.herdRoutes[id]);
   }

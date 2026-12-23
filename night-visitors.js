@@ -1,5 +1,5 @@
 import * as T from './three.module.js';
-import {hedgehogVisual} from './animal-visuals.js?v=0.61.10';
+import {hedgehogVisual} from './animal-visuals.js?v=0.61.11';
 import {part,mergeParts} from './wildlife-art.js?v=0.47';
 import {findDogPath,dogSegmentClear} from './companion-dog.js?v=0.58.8';
 const TAU=Math.PI*2,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));

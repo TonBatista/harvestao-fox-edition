@@ -1,4 +1,4 @@
-import {LIVESTOCK as ANIMALS,animalStatus} from './animal-care.js?v=0.61.10';
+import {LIVESTOCK as ANIMALS,animalStatus} from './animal-care.js?v=0.61.11';
 import {RECIPES,DISH_LABELS,canStats,waterEffort,addForgeStone,maxEnergy,hoeChargeReady,PRODUCT_GRADES,toolBlocked} from './player-skills.js?v=3';
 import {snowCovered} from './snow-rules.js?v=0.60.18';
 import {farmPoint,farmObject} from './farm-customization.js?v=0.61.0';

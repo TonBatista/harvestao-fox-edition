@@ -1,11 +1,11 @@
-export {HORSE_REIN_BITS} from './animal-visuals.js?v=0.61.10';
-import {horseVisual} from './animal-visuals.js?v=0.61.10';
+export {HORSE_REIN_BITS} from './animal-visuals.js?v=0.61.11';
+import {horseVisual} from './animal-visuals.js?v=0.61.11';
 import {createHorsePerformance} from './horse-performance.js?v=0.60.20';
 import {makeCartoonLivestock} from './approved-yard-assets/horse-rig.js?v=2';
 import {solveHorseCart,readCartPose,cartSamples,cartWorldPose,WAGON_SCALE,HORSE_HITCH,CART_DRAWBAR,CART_AXLE_OFFSET,CART_BODY_WIDTH,CART_BODY_DEPTH,CART_SHAFT,CART_SEAT,CART_WHEEL_RADIUS} from './horse-cart-physics.js?v=0.60.12';
 import {horseFootprint} from './horse-movement.js?v=0.60.11';
 import * as T from './three.module.js';
-import {economyState} from './rural-economy.js?v=0.61.10';
+import {economyState} from './rural-economy.js?v=0.61.11';
 import {terrainHeight} from './valley-terrain.js?v=0.58.8';
 export const OWNED_HORSE_SCALE=.70;
 export const HORSE_SEAT=Object.freeze({z:-.39,y:1.565,pelvis:.525});

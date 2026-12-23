@@ -2,10 +2,10 @@ import {locate,trailSupports} from './v5-layout.js';
 import {farmObject} from './farm-customization.js?v=0.60.18';
 import * as T from './three.module.js';
 import {part,mergeParts} from './wildlife-art.js?v=0.47';
-import {pastureModel} from './pasture-models.js?v=0.61.10';
-import {LIVESTOCK,animalAlive} from './animal-care.js?v=0.61.10';
+import {pastureModel} from './pasture-models.js?v=0.61.11';
+import {LIVESTOCK,animalAlive} from './animal-care.js?v=0.61.11';
 import {ITEMS,BAG_CAPACITY} from './simulation.js?v=0.60.18';
-import {indoorLocation,propertyKey} from './transport-rules.js?v=0.60.18';
+import {indoorLocation,propertyKey} from './transport-rules.js?v=0.61.11';
 
 export function truck(s){
  if(s.pickup)return s.pickup;
@@ -165,11 +165,12 @@ export function pickupArt(){
   request();
   if(model)model.roll(dist,turn);
   else for(const {pivot,tire,z} of wheels){tire.rotation.x+=dist/.38;if(z>0)pivot.rotation.y=turn}
-  const key=JSON.stringify([d.animal,d.bed]);if(key===stamp)return;stamp=key;load.clear();
+  const key=JSON.stringify([d.animal,d.bed,!!d.sheared]);if(key===stamp)return;stamp=key;load.clear();
   if(d.animal){
    const animal=LIVESTOCK.find(a=>a.id===d.animal),species=animal?.species,kind=animal?.kind||species;
-   if(!cache.has(kind)){const rig=pastureModel(species,kind==='bull'?'bull':'',true);rig.cow?.update(0);const a=rig.root;a.scale.setScalar(species==='cow'?.63:.76);a.position.set(0,.74,-1.01);cache.set(kind,a)}
-   load.add(cache.get(kind));
+   const cacheKey=kind+(d.sheared?':tosada':'');
+   if(!cache.has(cacheKey)){const rig=pastureModel(species,kind==='bull'?'bull':'',true);rig.cow?.setSheared?.(d.sheared);rig.cow?.update(0);const a=rig.root;a.scale.setScalar(species==='cow'?.63:.76);a.position.set(0,.74,-1.01);cache.set(cacheKey,a)}
+   load.add(cache.get(cacheKey));
   }else d.bed.forEach((item,i)=>{
    const kind=['wood','hay'].includes(item)?item:'crate',id=kind+i;
    if(!cache.has(id)){

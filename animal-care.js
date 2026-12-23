@@ -32,6 +32,10 @@ export function animalStatus(s,id){
  const a=byId.get(id);if(!a)return null;const p=care(s).animals[id],fed=p.fedDay===dayKey(s);
  return {...a,alive:p.alive!==false,sick:p.sick===true,sickDays:p.sickDays||0,unfedDays:p.unfedDays||0,productDay:p.productDay,shearedAt:p.shearedAt,hungry:!fed,fed,happiness:p.happiness,hearts:Math.round(p.happiness/20),petted:p.petDay===dayKey(s),fedDay:p.fedDay,petDay:p.petDay};
 }
+export const animalDay=s=>(s.year-1)*120+s.season*30+s.day;
+export function woolDaysRemaining(s,id){
+ const p=animalStatus(s,id);return p?.species==='sheep'?Math.max(0,7-animalDay(s)+p.shearedAt):0;
+}
 export function pickHay(s){
  care(s);if(s.held)return {changed:false,message:'Guarde a colheita na mochila para pegar o feno.'};
  if(s.carryingHay)return {changed:false,message:'Você já carrega uma porção. Leve ao cocho ou devolva ao feno.'};

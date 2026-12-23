@@ -1,8 +1,8 @@
-import {waterClock} from './water-art.js?v=0.61.10';
+import {waterClock} from './water-art.js?v=0.61.11';
 import {bathingVisual,bathPose} from './banho.js';
 import {attachTractor} from './tractor-v2.js';
-import {truck,chassis,pickupArt} from './pickup.js?v=0.61.10';
-import {districts,locate,trailSupports} from './v5-layout.js?v=0.61.10';
+import {truck,chassis,pickupArt} from './pickup.js?v=0.61.11';
+import {districts,locate,trailSupports} from './v5-layout.js?v=0.61.11';
 import {RUN_CYCLE_DISTANCE,RUN_DEAD_ZONE,playerRunSpeed,playerRunMotion} from './farmer-ton/run-control.js?v=0605';
 import {poseSaddleLeg,SADDLE_RIDER_LIFT} from './farmer-ton/rider-saddle-pose.js?v=1';
 import {sampleStride,runSuspension,sampleArmSwing} from './farmer-ton/avatar-motion.js?v=0606';
@@ -28,12 +28,12 @@ import {createHorseDrink,createHorseDrinkVisual} from './horse-drinking.js?v=0.6
 import {createHorseRecall,planHorseRecall} from './horse-recall.js?v=0.60.14';
 import {bedPose} from './sleep-pose.js?v=sono1';
 import {collectionProfile,collectionTarget,harvestPose} from './harvest-motion.js?v=0.60.19';
-import {economyState} from './rural-economy.js?v=0.61.10';
+import {economyState} from './rural-economy.js?v=0.61.11';
 import {axeGrade,rideBonus,tractorCondition,markTractorWork,tractorEfficiency,cartEfficiency,cartCondition} from './player-skills.js?v=5';
 import {createHorseCart,OWNED_HORSE_SCALE} from './horse-cart.js?v=0.61.2';
 import {createCartReins} from './cart-reins.js?v=0.61.2';
 import {clearSnow} from './snow-rules.js?v=0.60.18';
-import {terrainHeight} from './valley-terrain.js?v=0.61.10';
+import {terrainHeight} from './valley-terrain.js?v=0.61.11';
 import {createActivityArt} from './valley-life.js?v=0.61.0';
 import {createFarmEntrance} from './farm-entrance.js?v=0.60.18';
 import {createFarmStructures} from './farm-structures.js?v=0.61.0';
@@ -44,27 +44,27 @@ import {migrateFarmStumps,findFarmStump,moveFarmStump,snapFarmStump} from './far
 import {createFarmStumpArt} from './farm-stumps-art.js?v=0.49';
 import {createRemoteFarmer,validRemotePose} from './remote-farmer.js?v=0608';
 import {vehicleAccess} from './vehicle-access.js?v=0.60.18';
-import {buildHomestead} from './region-homesteads.js?v=0.61.10';
+import {buildHomestead} from './region-homesteads.js?v=0.61.11';
 import {colliderContains,planAutoHop,hopPosition} from './collision-rules.js?v=0.47';
 import {createFarmPets} from './farm-pets.js?v=0.58.8';
 import {applyRuralLighting,createRuralNightEffects,createScenicLantern} from './rural-night-fx.js?v=0.61.0';
 import {createRuralRain} from './rural-rain.js?v=0.60.18';
 import {ruralDayPhase} from './rural-day-cycle.js?v=0.60.19';
-import {createNightVisitors} from './night-visitors.js?v=0.61.10';
+import {createNightVisitors} from './night-visitors.js?v=0.61.11';
 import {createCompanionDog} from './companion-dog.js?v=0.58.8';
 import {createWildlifeDefense} from './companion-threats.js?v=0.47';
 import {createTractorTracks} from './tractor-tracks.js?v=0.47';
-import {createSeasonalScenery} from './seasonal-scenery.js?v=0.61.10';
+import {createSeasonalScenery} from './seasonal-scenery.js?v=0.61.11';
 import {createSeasonalParticles} from './seasonal-particles.js?v=0.47';
-import {propertyKey} from './transport-rules.js?v=0.61.0';
+import {propertyKey} from './transport-rules.js?v=0.61.11';
 import {solveTrailer} from './trailer-physics.js?v=0.47';
 import * as T from './three.module.js';
 import {createFarmFlashlight} from './farm-flashlight.js?v=1';
-import {createTractor} from './tractor-art.js?v=0.61.10';
-import {LIVESTOCK as ANIMALS,animalStatus} from './animal-care.js?v=0.61.10';
-import {createTransportDisplay} from './transport-art.js?v=0.61.10';
+import {createTractor} from './tractor-art.js?v=0.61.11';
+import {LIVESTOCK as ANIMALS,animalStatus,woolDaysRemaining} from './animal-care.js?v=0.61.11';
+import {createTransportDisplay} from './transport-art.js?v=0.61.11';
 import {heldArtId,productInput,stationDistance} from './station-controls.js?v=0.60.18';
-import {createRegionManager,isIndoorArea} from './region-manager.js?v=0.61.10';
+import {createRegionManager,isIndoorArea} from './region-manager.js?v=0.61.11';
 import {terrainTexture} from './terrain-materials.js?v=0.47';
 import {loadMiniatureMaterials,miniatureTexture,contactTexture,soilEdgeTexture} from './miniature-materials.js?v=0.58.8';
 import {miniatureLens} from './coop-lens.js?v=0.58.3';
@@ -522,14 +522,14 @@ function updateTractor(distance){
  pickup.root.visible=parkedHere();
  if(pickup.root.visible){
   pickup.root.position.set(p.x,terrainHeight(p.area,p.x,p.z),p.z);pickup.root.rotation.y=p.angle;
-  pickup.update(p,inTruck?distance*Math.sign(velocity.x*Math.sin(p.angle)+velocity.z*Math.cos(p.angle)):0,inTruck?steer:0);
+  pickup.update({...p,sheared:p.animal?woolDaysRemaining(state,p.animal)>0:false},inTruck?distance*Math.sign(velocity.x*Math.sin(p.angle)+velocity.z*Math.cos(p.angle)):0,inTruck?steer:0);
  }
  if(inTruck)distance=0;
  const d=tractorData();if(driving&&!inTruck){d.x=state.player.x;d.z=state.player.z;d.angle=state.player.angle;d.area=regions?.active.id||'farm';d.lotId=d.area==='homestead'?state.homesteads?.selected:null}tractor.root.visible=d.area===(regions?.active.id||'farm')&&(d.area!=='homestead'||d.lotId===state.homesteads?.selected);tractor.root.position.set(d.x,terrainHeight(d.area,d.x,d.z),d.z);tractor.root.rotation.y=d.angle;
  if(tractor.trailer.parent!==scene)scene.add(tractor.trailer);let trailerDistance=0;if(d.trailer){const reset=!lastTrailerAttached||d.trailerArea!==d.area||d.trailerLot!==d.lotId,p=solveTrailer(d,{x:d.trailerX,z:d.trailerZ,angle:d.trailerAngle},reset);d.trailerX=p.x;d.trailerZ=p.z;d.trailerAngle=p.angle;d.trailerArea=d.area;d.trailerLot=d.lotId;trailerDistance=p.wheelTravel;tractor.trailer.visible=tractor.root.visible}else{if(!Number.isFinite(d.trailerX))d.trailerX=11.6;if(!Number.isFinite(d.trailerZ))d.trailerZ=7.8;if(!Number.isFinite(d.trailerAngle))d.trailerAngle=Math.PI;tractor.trailer.visible=(d.trailerArea||'farm')===(regions?.active.id||'farm')&&(d.trailerArea!=='homestead'||d.trailerLot===state.homesteads?.selected)}tractor.trailer.position.set(d.trailerX,terrainHeight(d.trailer?d.area:d.trailerArea,d.trailerX,d.trailerZ),d.trailerZ);tractor.trailer.rotation.y=d.trailerAngle;lastTrailerAttached=d.trailer;const rolling=driving&&!inTruck?distance*Math.sign(velocity.x*Math.sin(d.angle)+velocity.z*Math.cos(d.angle)):0;
  tractor.animate(rolling,d.cutter,trailerDistance);
  tractor.v2?.drive(rolling,driving&&!inTruck?steer:0);if(networkRole!=='guest'&&tractor.root.visible&&(driving&&!inTruck||state.coopDriver))activityArt.controls.crush(d.x,d.z,d.angle);
- const animal=ANIMALS.find(a=>a.id===d.cargo);if(lastVehicleCargo!==d.cargo){tractor.setCargo(animal||(d.cargo?{species:'cow'}:null));lastVehicleCargo=d.cargo}if(driving&&!inTruck&&d.cutter&&!d.trailer&&regions?.isFarm&&distance>0&&tractorCondition(state)>0){
+ const animal=ANIMALS.find(a=>a.id===d.cargo),sheared=animal?.species==='sheep'&&woolDaysRemaining(state,d.cargo)>0,cargoStamp=(d.cargo||'')+(sheared?':tosada':'');if(lastVehicleCargo!==cargoStamp){tractor.setCargo(animal?{...animal,sheared}:(d.cargo?{species:'cow'}:null));lastVehicleCargo=cargoStamp}if(driving&&!inTruck&&d.cutter&&!d.trailer&&regions?.isFarm&&distance>0&&tractorCondition(state)>0){
   const offset=1.23-tractor.cutter.position.z;
   if(livingVerges.cut(d.x-offset*Math.sin(d.angle),d.z-offset*Math.cos(d.angle),.94))renderDirty=true;
  }
