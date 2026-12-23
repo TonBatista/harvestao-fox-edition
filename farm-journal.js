@@ -1,5 +1,5 @@
 import {LIVESTOCK as ANIMALS,animalStatus} from './animal-care.js?v=0.61.11';
-import {getBirdingProgress} from './birding.js?v=0.55.0';
+import {getBirdingProgress} from './birding.js?v=0.61.12';
 import {DOG_COATS} from './profile-rules.js?v=0.47';
 import {LOTS} from './homestead-rules.js?v=0.60.18';
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n};

@@ -1,4 +1,4 @@
-# Harvestão · Fox Edition 0.61.11
+# Harvestão · Fox Edition 0.61.12
 
 - Vacas 15% menores, cauda centralizada e lã removível nas ovelhas: após a tosquia, o corpo tosado fica visível por sete dias; a lã volta conforme o estado já salvo do animal. O boi mantém sua escala.
 
@@ -338,3 +338,8 @@ Aproxime-se do pinheiro do quintal e aperte X para abrir as opções de Natal; f
 - Barra de ferramentas com arraste horizontal por toque ou mouse; o gesto não equipa a ferramenta por acidente. Seleção por teclado revela a ferramenta, inclusive a pá de neve. A barra também responde à roda do mouse.
 - Canto da manhã reproduz `rooster-v040.mp3`, o áudio do galo fornecido pelo criador, respeitando volume, silêncio e aba oculta.
 - Caderno com placa de madeira e papel envelhecido, inspirado na referência enviada. Resumo com energia, dinheiro, ganhos, entregas pendentes, madeira, sementes, água, plantios e coleção. Página Animais e pets mostra nome, localização, alimentação diária, carinho e felicidade reais do rebanho; pets têm seu estado/afeto disponível. Fotografias preserva catálogo, busca, filtros e registros. Setas e abas trocam as páginas. Sem porcentagens fictícias: o percentual do cabeçalho corresponde às espécies fotografadas.
+
+### 0.61.12 — fauna silvestre unificada
+- As 16 aves existentes e 4 novas (tucanuçu, pardal, corruíra e corujinha-do-mato) usam o mesmo modelo leve com morph targets; 1 geometria, 1 rig, 4 animações.
+- Paletas próprias carregadas sob demanda; urutau com olhos fechados de dia e corujas distintas.
+- Caderno e registros existentes preservados, galinheiro sem alteração.

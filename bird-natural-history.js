@@ -13,6 +13,10 @@ export const NEW_BIRDS=[
  {id:'carcara',name:'Carcará',scientificName:'Caracara plancus',habitat:'Campos abertos e fazendas',description:'Procura alimento também caminhando no chão e observa áreas abertas de pontos altos.',sourceUrl:'https://biodiversidade.unespar.edu.br/colecoes/zoologica/aves/carcara-caracara-plancus/'},
  {id:'beijaflor',name:'Beija-flor-tesoura',scientificName:'Eupetomena macroura',habitat:'Jardins floridos',description:'Visita flores em busca de néctar e também captura pequenos insetos; defende suas fontes de alimento.',sourceUrl:'https://lapid.museunacional.ufrj.br/hortobotanico/aves/epetomenamacroura.html'},
  {id:'picapau',name:'Pica-pau-verde-barrado',scientificName:'Colaptes melanochloros',habitat:'Bosques e bordas arborizadas',description:'Procura alimento em árvores e também no solo; sua plumagem apresenta barras e manchas escuras.',sourceUrl:'https://zoo.df.gov.br/pica-pau-verde-barrado'},
+ {id:'tucano',name:'Tucanuçu',scientificName:'Ramphastos toco',habitat:'Copas das árvores e pomares',description:'Pousa nas copas e procura frutos; reconhecível pelo enorme bico dourado e ventre preto, branco e vermelho.',sourceUrl:'https://birdnet.cornell.edu/taxonomy/species/Ramphastos%20toco'},
+ {id:'pardal',name:'Pardal',scientificName:'Passer domesticus',habitat:'Praça e telhados',description:'Frequenta áreas urbanas e procura sementes, geralmente em grupos.',sourceUrl:cornell('House_Sparrow')},
+ {id:'corruira',name:'Corruíra',scientificName:'Troglodytes musculus',habitat:'Cercas e quintais',description:'Ave pequena de cauda erguida que procura insetos perto de arbustos e cercas.',sourceUrl:'https://birdnet.cornell.edu/taxonomy/species/Troglodytes%20musculus'},
+ {id:'corujinha',name:'Corujinha-do-mato',scientificName:'Megascops choliba',habitat:'Mata e árvores, à noite',description:'Coruja pequena de penachos discretos, olhos amarelos e plumagem camuflada. Procure-a à noite nas árvores.',sourceUrl:'https://birdnet.cornell.edu/taxonomy/species/Megascops%20choliba'},
  {id:'queroquero',name:'Quero-quero',scientificName:'Vanellus chilensis',habitat:'Campos e margens úmidas',description:'Procura alimento no chão de áreas abertas, alternando caminhadas com pausas de vigilância.',sourceUrl:'https://educacao.curitiba.pr.gov.br/conteudo/quero-quero/12873'}
 ].map(s=>Object.freeze({...s,kind:'bird',icon:'🪶'}));
 
@@ -34,5 +38,9 @@ export const BIRD_PROFILES={
  carcara:{areas:[...open,'mountain'],behavior:'patrol',body:'#4b4436',belly:'#bfb6a0',head:'#403d33',scale:1.55},
  beijaflor:{areas:[...open,'lake'],behavior:'hover',body:'#4b8b69',belly:'#509575',head:'#426280',scale:.6},
  picapau:{areas:woods,behavior:'tap',body:'#7f8c4e',belly:'#b7b16c',head:'#bb5f4a',scale:1.05},
- queroquero:{areas:[...open,'lake'],behavior:'watchwalk',body:'#9c9d8c',belly:'#e0ddcd',head:'#6c7772',scale:1.15}
+ queroquero:{areas:[...open,'lake'],behavior:'watchwalk',body:'#9c9d8c',belly:'#e0ddcd',head:'#6c7772',scale:1.15},
+ tucano:{areas:[...woods,'village','homestead'],behavior:'fruit',body:'#27282a',belly:'#f4ecd7',head:'#28292b',scale:1.6},
+ pardal:{areas:open,behavior:'hop',body:'#8f6d4e',belly:'#d9c5ab',head:'#9a9587',scale:.72,group:2},
+ corruira:{areas:[...open,'lake'],behavior:'hop',body:'#a5784d',belly:'#e0c49f',head:'#a4754c',scale:.64},
+ corujinha:{areas:woods,behavior:'perch-night',body:'#936f4c',belly:'#dcc29a',head:'#966448',scale:1.0,night:true}
 };

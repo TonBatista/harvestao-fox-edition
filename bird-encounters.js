@@ -1,8 +1,8 @@
-import {birdVisual} from './animal-visuals.js?v=0.61.11';
+import {sharedBirdVisual} from './bird-shared-visual.js?v=0.61.12';
 import * as T from './three.module.js';
 import {part,mergeParts} from './wildlife-art.js?v=0.47';
-import {speciesById} from './birding.js?v=0.55.0';
-import {BIRD_PROFILES} from './bird-natural-history.js?v=0.55.0';
+import {speciesById} from './birding.js?v=0.61.12';
+import {BIRD_PROFILES} from './bird-natural-history.js?v=0.61.12';
 import {colliderContains} from './scene-collisions.js?v=0.47';
 
 export function makeBird(p,id){
@@ -32,14 +32,15 @@ export function makeBird(p,id){
  if(p.behavior==='tap'||owl)for(let i=0;i<12;i++)part(body,'spot',i%2?'#3e4734':'#d4c5a0',Math.sin(i*2.4)*.14,.11+(i%4)*.085,.19,.014,.014,.008);
  if(p.behavior==='patrol'){part(head,'oval','#d39662',0,-.045,.12,.11,.065,.035);part(head,'oval','#2e352c',0,.12,-.02,.15,.05,.16)}
  mergeParts(body);mergeParts(head);
- const raptor=id==='carcara'?birdVisual(root):null;
- return {root,head,wings,raptor,animate(t,flight=false){
-  raptor?.update(t,flight);
+ const sharedArt=sharedBirdVisual(root,id),raptor=id==='carcara'?sharedArt:null;
+ return {root,head,wings,raptor,sharedArt,animate(t,flight=false,night=false){
+  sharedArt.update(t,flight||long,night,p.behavior);
+  if(sharedArt.model)return;
   const beating=flight||long,rate=long?48:flight?17:0;
   wings.forEach((w,i)=>w.rotation.z=(i?1:-1)*(beating?.45+Math.sin(t*rate)*.65:.08));
   head.rotation.x=p.behavior==='tap'?Math.max(0,Math.sin(t*16))*.38:['peck','walk','hop'].includes(p.behavior)?Math.max(0,Math.sin(t*3))*.35:0;
   head.rotation.y=p.behavior==='camouflage'?Math.sin(t*.3)*.025:owl?Math.sin(t*.8)*.8:Math.sin(t*.8)*.17;
- },dispose(){raptor?.dispose();root.traverse(o=>{if(o.geometry&&!o.geometry.userData.shared)o.geometry.dispose()});root.removeFromParent()}};
+ },dispose(){sharedArt.dispose();root.traverse(o=>{if(o.geometry&&!o.geometry.userData.shared)o.geometry.dispose()});root.removeFromParent()}};
 }
 
 /** Four bounded encounter slots. Observation starts a single five-second timer;
@@ -55,10 +56,10 @@ export function attachBirdEncounters(region,state,heightAt){
  const inside=(x,z)=>x>region.bounds[0]+1&&x<region.bounds[1]-1&&z>region.bounds[2]+1&&z<region.bounds[3]-1;
  const free=(x,z)=>inside(x,z)&&!region.colliders.some(c=>colliderContains(c,x,z,.25))&&!region.portals.some(p=>Math.hypot(x-p.x,z-p.z)<1.7);
  const trees=()=>region.treePositions||region.root.userData.treePositions||[];
- function choose(){const night=state.minutes>=1080||state.minutes<360,weighted=candidates.map(([id,p])=>({id,p,w:night?(id==='urutau'?5:id==='coruja'?3:.1):id==='urutau'?.25:1}));let n=Math.random()*weighted.reduce((s,a)=>s+a.w,0);return weighted.find(a=>(n-=a.w)<=0)||weighted[0]}
+ function choose(){const night=state.minutes>=1080||state.minutes<360,weighted=candidates.map(([id,p])=>({id,p,w:night?(id==='urutau'?5:id==='corujinha'?3:id==='coruja'?2:.1):id==='urutau'?.25:id==='corujinha'?0:1})).filter(item=>item.w>0);if(!weighted.length)return null;let n=Math.random()*weighted.reduce((s,a)=>s+a.w,0);return weighted.find(a=>(n-=a.w)<=0)||weighted[0]}
  function spot(p){
-  const treeMode=['fruit','tap','camouflage','sally'].includes(p.behavior);
-  if(treeMode){const near=trees().filter(q=>inside(q.x,q.z)&&Math.hypot(q.x-state.player.x,q.z-state.player.z)>5&&Math.hypot(q.x-state.player.x,q.z-state.player.z)<20);if(near.length){const t=near[Math.floor(Math.random()*near.length)];return {x:t.x+.35,z:t.z+.25,perch:p.behavior==='tap'?1.1:1.8,tree:true}}if(p.behavior==='tap'||p.behavior==='fruit')return null}
+  const treeMode=['fruit','tap','camouflage','sally','perch-night'].includes(p.behavior);
+  if(treeMode){const near=trees().filter(q=>inside(q.x,q.z)&&Math.hypot(q.x-state.player.x,q.z-state.player.z)>5&&Math.hypot(q.x-state.player.x,q.z-state.player.z)<20);if(near.length){const t=near[Math.floor(Math.random()*near.length)];return {x:t.x+.35,z:t.z+.25,perch:p.behavior==='tap'?1.1:1.8,tree:true}}if(p.behavior==='tap'||p.behavior==='fruit'||p.behavior==='perch-night')return null}
   // Water birds choose banks, never the middle of a field or a building.
   if(['wade','dive'].includes(p.behavior)){
    const banks=region.id==='lake'?[[-17.8,0],[-16,-6.4],[16,6.4],[12,10.7],[-10,12],[0,-14.5]]:region.id==='mountain'?[[-7,0],[-5,2.5],[-2,3]]:[[-2,1],[-2,8],[-3,-7]];
@@ -69,7 +70,7 @@ export function attachBirdEncounters(region,state,heightAt){
  }
  function retire(slot){if(slot.subject){const i=region.photoSubjects.indexOf(slot.subject);if(i>=0)region.photoSubjects.splice(i,1)}slot.model?.dispose();slot.marker?.removeFromParent();if(slot.marker)slot.marker.traverse(o=>{if(o.geometry&&!o.geometry.userData.shared)o.geometry.dispose()});slot.model=slot.subject=slot.marker=null;slot.wait=rand(14,38)}
  function spawn(slot,chosen=null,place=null){
-  const {id,p}=chosen||choose(),at=place||spot(p);if(!at)return false;
+  const selected=chosen||choose();if(!selected)return false;const {id,p}=selected,at=place||spot(p);if(!at)return false;
   const model=makeBird(p,id);parent.add(model.root);const species=speciesById(id);
   Object.assign(slot,{model,p,x:at.x,z:at.z,y:heightAt(region.id,at.x,at.z)+(at.perch||0),born:clock,seen:null,flying:null,phase:rand(0,6.28),angle:rand(0,6.28),flightX:0,flightZ:0});
   if(p.behavior==='tap')slot.angle=Math.atan2(-.35,-.25);
@@ -93,7 +94,7 @@ export function attachBirdEncounters(region,state,heightAt){
    if(!slot.model){slot.wait-=dt;if(slot.wait<=0){slot.wait=rand(4,9);spawn(slot)}continue}
    const age=clock-slot.born,seenAge=slot.seen===null?0:clock-slot.seen;
    if(slot.flying===null&&(slot.seen!==null?seenAge>=5:age>65))fly(slot);
-   if(slot.flying!==null){const f=clock-slot.flying;slot.model.root.position.set(slot.flightX+Math.sin(slot.angle)*f*3.8,slot.flightY+f*2,slot.flightZ+Math.cos(slot.angle)*f*3.8);slot.model.root.rotation.x=-.15;slot.model.animate(clock+slot.phase,true);if(f>3)retire(slot);continue}
+   if(slot.flying!==null){const f=clock-slot.flying;slot.model.root.position.set(slot.flightX+Math.sin(slot.angle)*f*3.8,slot.flightY+f*2,slot.flightZ+Math.cos(slot.angle)*f*3.8);slot.model.root.rotation.x=-.15;slot.model.animate(clock+slot.phase,true,state.minutes>=1080||state.minutes<360);if(f>3)retire(slot);continue}
    const b=slot.p.behavior,root=slot.model.root,phase=clock+slot.phase;let x=slot.x,z=slot.z,y=slot.y;
    if(['walk','hop','peck','patrol','watchwalk','wade'].includes(b)){
     const radius=b==='wade'?.18:b==='patrol'?.85:.36,px=slot.x+Math.sin(phase*.7)*radius,pz=slot.z+Math.cos(phase*.5)*radius;
@@ -105,7 +106,7 @@ export function attachBirdEncounters(region,state,heightAt){
    else if(b==='fruit'){y+=Math.max(0,Math.sin(phase*2))*.06;root.rotation.y=slot.angle+Math.sin(phase)*.3}
    else if(b==='dive'){const f=Math.max(0,Math.sin(phase*.8));y-=f*.5;root.rotation.x=f*.6}
    if(age<1)y+=(1-age)*2;
-   root.position.set(x,y,z);slot.model.animate(phase,age<1||b==='glide'||b==='dive'&&Math.sin(phase*.8)>0);
+   root.position.set(x,y,z);slot.model.animate(phase,age<1||b==='glide'||b==='dive'&&Math.sin(phase*.8)>0,state.minutes>=1080||state.minutes<360);
   }
  };
  region.birdEncounters={observe(id){const slot=slots.find(s=>s.subject?.id===id);if(!slot||slot.seen!==null||slot.flying!==null||clock-slot.born<1)return false;slot.seen=clock;return true},get activeCount(){return slots.filter(s=>s.model).length}};

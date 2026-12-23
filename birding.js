@@ -1,4 +1,4 @@
-import {NEW_BIRDS} from './bird-natural-history.js?v=0.55.0';
+import {NEW_BIRDS} from './bird-natural-history.js?v=0.61.12';
 // Stable catalog IDs also identify saved life-list entries. New species can be
 // appended without migrating existing check marks or keeping animals in memory.
 export const SPECIES = Object.freeze([

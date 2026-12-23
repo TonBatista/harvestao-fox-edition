@@ -12,7 +12,7 @@ test('older farming saves gain an empty notebook without losing farming fields',
  assert.equal(migrateBirding(s), b, 'normalized data is reused during HUD refreshes');
 });
 test('the catalog has stable IDs and separates birds from farm animals', () => {
- assert.deepEqual(new Set(SPECIES.map(x => x.id)), new Set(['urutau', 'cow', 'sheep', 'chicken', 'gull', 'bemtevi', 'sabia', 'snake', 'spider']));
+ assert.deepEqual(new Set(SPECIES.map(x => x.id)), new Set(['canario','rolinha','joaobarro','sanhaco','coruja','garca','martim','ticotico','carcara','beijaflor','picapau','queroquero','tucano','pardal','corruira','corujinha','urutau','cow','sheep','chicken','gull','bemtevi','sabia','snake','spider']));
  assert.equal(speciesById('urutau').scientificName, 'Nyctibius griseus');
  assert.equal(speciesById('urutau').kind, 'bird');
  assert.equal(speciesById('cow').kind, 'animal'); assert.equal(speciesById('__proto__'), null);

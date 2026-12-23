@@ -2,7 +2,7 @@ import {districts,locate,sectors,distance,outsideWalkable} from './v5-layout.js?
 import {buildCrossroads} from './santa-cruz.js?v=0.61.11';
 import {decorateOtherInterior} from './interior-cartoon.js?v=0.58.8';
 import {lotPoint} from './lot-layout.js?v=0.60.18';
-import {attachBirdEncounters} from './bird-encounters.js?v=0.61.2';
+import {attachBirdEncounters} from './bird-encounters.js?v=0.61.12';
 import {stationDistance} from './station-controls.js?v=0.60.18';
 import {prepareInteriorFurniture} from './interior-furniture.js?v=0.60.15';
 import {buildCoop} from './region-coop.js?v=0.60.25';
