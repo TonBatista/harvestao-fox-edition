@@ -1,4 +1,4 @@
-# Harvestão · Fox Edition 0.61.12
+# Harvestão · Fox Edition 0.61.13
 
 - Vacas 15% menores, cauda centralizada e lã removível nas ovelhas: após a tosquia, o corpo tosado fica visível por sete dias; a lã volta conforme o estado já salvo do animal. O boi mantém sua escala.
 
@@ -343,3 +343,7 @@ Aproxime-se do pinheiro do quintal e aperte X para abrir as opções de Natal; f
 - As 16 aves existentes e 4 novas (tucanuçu, pardal, corruíra e corujinha-do-mato) usam o mesmo modelo leve com morph targets; 1 geometria, 1 rig, 4 animações.
 - Paletas próprias carregadas sob demanda; urutau com olhos fechados de dia e corujas distintas.
 - Caderno e registros existentes preservados, galinheiro sem alteração.
+
+### 0.61.13 — câmera livre no zoom
+
+Ao aproximar a câmera, árvores e outros obstáculos estáticos na frente do jogador desaparecem gradualmente. Elementos atrás e ao lado permanecem visíveis; chão, caminhos, água, colisões e save não mudam. A malha volta a aparecer ao afastar o zoom ou passar pelo obstáculo. Os lotes de renderização continuam compartilhados.

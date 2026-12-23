@@ -9,6 +9,7 @@ import {sampleStride,runSuspension,sampleArmSwing} from './farmer-ton/avatar-mot
 import {preloadPublishedPets} from './coop-yard-pets.js?v=0.58.8';
 import {createAvatarRig,installTonFarmer,REST as TON_REST} from './farmer-ton/rig.js?v=0.61.0';
 import {laneCoverage} from './farm-garden-art.js?v=0.61.0';
+import {occluderBounds,occlusionMaterial,occludeInstancedOwner,updateCameraOcclusion} from './camera-occlusion.js?v=0.61.13';
 import {makeOrchardOcclusion} from './orchard-occlusion.js?v=0.58.7r7';
 import {makeOrchardTree} from './farm-orchard-art.js?v=0.58.7r7';
 import {makeEntranceGarden,makeFarmLaneSurface} from './farm-garden-art.js?v=0.61.0';
@@ -64,7 +65,7 @@ import {createTractor} from './tractor-art.js?v=0.61.11';
 import {LIVESTOCK as ANIMALS,animalStatus,woolDaysRemaining} from './animal-care.js?v=0.61.11';
 import {createTransportDisplay} from './transport-art.js?v=0.61.11';
 import {heldArtId,productInput,stationDistance} from './station-controls.js?v=0.60.18';
-import {createRegionManager,isIndoorArea} from './region-manager.js?v=0.61.12';
+import {createRegionManager,isIndoorArea} from './region-manager.js?v=0.61.13';
 import {terrainTexture} from './terrain-materials.js?v=0.47';
 import {loadMiniatureMaterials,miniatureTexture,contactTexture,soilEdgeTexture} from './miniature-materials.js?v=0.58.8';
 import {miniatureLens} from './coop-lens.js?v=0.58.3';
@@ -80,24 +81,29 @@ const rand=n=>{const v=Math.sin(n*127.1+34.2)*43758.5453;return v-Math.floor(v)}
 function texture(a,b,repeat){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle=a;g.fillRect(0,0,256,256);for(let i=0;i<9000;i++){g.fillStyle=i%2?b:'#ffffff12';g.beginPath();g.ellipse(rand(i)*256,rand(i+999)*256,.3+rand(i+777)*2,.3+rand(i+444)*1.2,rand(i+111)*6,0,7);g.fill()}const tex=new T.CanvasTexture(c);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(repeat,repeat);tex.colorSpace=T.SRGBColorSpace;return tex}
 // Preserve indexed vertices while merging each visible region. This avoids
 // temporary geometry clones and repeated vertex transforms when a crop changes.
-function bake(group,cellSize=Infinity){
- group.updateMatrixWorld(true);const buckets=new Map(),preservedInstances=[];
+function bake(group,cellSize=Infinity,occlusionEnabled=true){
+ group.updateMatrixWorld(true);const buckets=new Map(),preservedInstances=[],ownerBounds=new Map();
  group.traverse(o=>{
-  if(o.isInstancedMesh){preservedInstances.push({object:o,matrix:o.matrixWorld.clone()});return;}if(!o.isMesh)return;let owner=o;while(owner.parent&&owner.parent!==group)owner=owner.parent;
+  if(!o.isMesh)return;let owner=o;while(owner.parent&&owner.parent!==group)owner=owner.parent;if(group.name==='orchard-sculpt')owner=group;
+  if(!ownerBounds.has(owner))ownerBounds.set(owner,occlusionEnabled?occluderBounds(owner):null);const bounds=ownerBounds.get(owner);
+  if(o.isInstancedMesh){preservedInstances.push({object:o,matrix:o.matrixWorld.clone(),bounds});return;}
   const x=owner.matrixWorld.elements[12],z=owner.matrixWorld.elements[14],shadow=o.castShadow&&!o.material.userData.noShadow,key=Math.floor(x/cellSize)+':'+Math.floor(z/cellSize)+':'+o.material.id+':'+(shadow?1:0);
-  let bucket=buckets.get(key);if(!bucket)buckets.set(key,bucket={material:o.material,shadow,objects:[]});bucket.objects.push(o);
+  let bucket=buckets.get(key);if(!bucket)buckets.set(key,bucket={material:o.material,shadow,objects:[],occludes:false});bucket.objects.push({o,bounds});bucket.occludes ||= !!bounds;
  });
  const result=new T.Group(),normalMatrix=new T.Matrix3();
- for(const {material,shadow,objects} of buckets.values()){
-  let vertexCount=0,indexCount=0;for(const o of objects){vertexCount+=o.geometry.attributes.position.count;indexCount+=o.geometry.index?.count||o.geometry.attributes.position.count}
+ for(const {material,shadow,objects,occludes} of buckets.values()){
+  let vertexCount=0,indexCount=0;for(const {o} of objects){vertexCount+=o.geometry.attributes.position.count;indexCount+=o.geometry.index?.count||o.geometry.attributes.position.count}
   const paintUvs=material.userData.interiorPaintedTimber?new Float32Array(vertexCount*2):null;
   const colors=material.vertexColors?new Float32Array(vertexCount*3).fill(1):null;
   const positions=new Float32Array(vertexCount*3),normals=new Float32Array(vertexCount*3),uvs=new Float32Array(vertexCount*2),indices=vertexCount>65535?new Uint32Array(indexCount):new Uint16Array(indexCount);
+  const centers=occludes?new Uint16Array(vertexCount*3):null,halfSizes=occludes?new Uint16Array(vertexCount*3):null;
   let vertexOffset=0,indexOffset=0;
-  for(const o of objects){
+  for(const {o,bounds} of objects){
+   const c=bounds?bounds.center.toArray().map(T.DataUtils.toHalfFloat):null,h=bounds?bounds.half.toArray().map(T.DataUtils.toHalfFloat):null;
    const g=o.geometry,p=g.attributes.position.array,n=g.attributes.normal?.array,uv=g.attributes.uv?.array,paintUv=g.attributes.harvestPaintUv?.array,color=g.attributes.color?.array,m=o.matrixWorld.elements;normalMatrix.getNormalMatrix(o.matrixWorld);const q=normalMatrix.elements,count=g.attributes.position.count;
    for(let i=0;i<count;i++){
     const j=i*3,k=(vertexOffset+i)*3,x=p[j],y=p[j+1],z=p[j+2];positions[k]=m[0]*x+m[4]*y+m[8]*z+m[12];positions[k+1]=m[1]*x+m[5]*y+m[9]*z+m[13];positions[k+2]=m[2]*x+m[6]*y+m[10]*z+m[14];
+    if(c&&centers){centers.set(c,k);halfSizes.set(h,k)}
     if(n){const nx=q[0]*n[j]+q[3]*n[j+1]+q[6]*n[j+2],ny=q[1]*n[j]+q[4]*n[j+1]+q[7]*n[j+2],nz=q[2]*n[j]+q[5]*n[j+1]+q[8]*n[j+2],length=Math.hypot(nx,ny,nz)||1;normals[k]=nx/length;normals[k+1]=ny/length;normals[k+2]=nz/length}
     if(uv){const v=(vertexOffset+i)*2;uvs[v]=uv[i*2];uvs[v+1]=uv[i*2+1]}
     if(colors&&color){colors[k]=color[j];colors[k+1]=color[j+1];colors[k+2]=color[j+2]}
@@ -106,9 +112,10 @@ function bake(group,cellSize=Infinity){
    const sourceIndex=g.index?.array,indexLength=sourceIndex?sourceIndex.length:count;for(let i=0;i<indexLength;i++)indices[indexOffset+i]=vertexOffset+(sourceIndex?sourceIndex[i]:i);indexOffset+=indexLength;vertexOffset+=count;
   }
   const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.BufferAttribute(positions,3));geometry.setAttribute('normal',new T.BufferAttribute(normals,3));geometry.setAttribute('uv',new T.BufferAttribute(uvs,2));geometry.setIndex(new T.BufferAttribute(indices,1));if(colors)geometry.setAttribute('color',new T.BufferAttribute(colors,3));if(paintUvs)geometry.setAttribute('harvestPaintUv',new T.BufferAttribute(paintUvs,2));geometry.computeBoundingSphere();
-  const o=new T.Mesh(geometry,material);o.castShadow=shadow;o.receiveShadow=true;o.matrixAutoUpdate=false;result.add(o);
+  if(occludes){geometry.setAttribute('foxOccluderCenter',new T.Float16BufferAttribute(centers,3));geometry.setAttribute('foxOccluderHalf',new T.Float16BufferAttribute(halfSizes,3))}
+  const o=new T.Mesh(geometry,occludes?occlusionMaterial(material):material);o.castShadow=shadow;o.receiveShadow=true;o.matrixAutoUpdate=false;result.add(o);
  }
- for(const {object,matrix} of preservedInstances){result.add(object);object.matrix.copy(matrix);matrix.decompose(object.position,object.quaternion,object.scale);object.matrixAutoUpdate=false;}result.updateMatrixWorld(true);result.matrixAutoUpdate=false;return result;
+ for(const {object,matrix,bounds} of preservedInstances){result.add(object);object.matrix.copy(matrix);matrix.decompose(object.position,object.quaternion,object.scale);object.matrixAutoUpdate=false;occludeInstancedOwner(object,bounds);}result.updateMatrixWorld(true);result.matrixAutoUpdate=false;return result;
 }
 export async function createWorld(canvas,state){migrateCultivation(state);migrateFarmLayout(state);await Promise.all([loadMiniatureMaterials(),preloadPublishedPets()]);const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});const maximumPixelRatio=Math.min(devicePixelRatio,matchMedia('(pointer: coarse)').matches?1.25:1.5);renderer.setPixelRatio(maximumPixelRatio);renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;let renderDirty=true,shadowElapsed=0;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;const lens=miniatureLens(renderer);
 const scene=new T.Scene();const flashlight=createFarmFlashlight(T,scene);let flashlightOn=true;scene.background=new T.Color('#a9b798');scene.fog=new T.FogExp2('#a9b798',.012);const camera=new T.OrthographicCamera(-10,10,10,-10,.1,210);const ambient=new T.HemisphereLight('#f5f2e8','#667657',1.18);scene.add(ambient);const sun=new T.DirectionalLight('#fff3df',3.25);sun.position.set(-10,19,9);sun.castShadow=true;const shadowSize=matchMedia('(pointer: coarse)').matches?1024:2048;sun.shadow.mapSize.set(shadowSize,shadowSize);Object.assign(sun.shadow.camera,{left:-14,right:14,top:14,bottom:-14,near:1,far:65});sun.shadow.normalBias=.025;sun.shadow.bias=-.0001;sun.shadow.radius=4;sun.shadow.blurSamples=8;scene.add(sun);scene.add(sun.target);
@@ -138,7 +145,7 @@ const farmPathArt=new T.Group();farmPathArt.name='farm-paths-static';scene.add(f
 function syncFarmPaths(){for(const mesh of [...farmPathArt.children]){farmPathArt.remove(mesh);mesh.geometry.dispose();mesh.material.map.dispose();mesh.material.alphaMap.dispose();mesh.material.dispose()}farmPathArt.add(makeFarmLaneSurface(farmPaths(state),exterior.soil,soilMaterial,applyPastelTerrain));}
 syncFarmPaths();
 const orchardFade=makeOrchardOcclusion(),borderCopse=new T.Group();borderCopse.name='see-through-entrance-trees';scene.add(borderCopse);
-function tree(x,z,size=1){farmTrees.push({x,z,scale:size,evergreen:false});const g=makeOrchardTree(x*13+z*7);g.position.set(x,0,z);g.scale.setScalar(size);if(x>=25&&z>=-23&&z<=-5){const piece=bake(g);borderCopse.add(piece);orchardFade.attach(piece,x,z,size);}else forest.add(g);colliders.push({x,z,r:.38*size})}
+function tree(x,z,size=1){farmTrees.push({x,z,scale:size,evergreen:false});const g=makeOrchardTree(x*13+z*7);g.position.set(x,0,z);g.scale.setScalar(size);if(x>=25&&z>=-23&&z<=-5){const piece=bake(g);borderCopse.add(piece);orchardFade.attach(piece,x,z,size)}else forest.add(g);colliders.push({x,z,r:.38*size})}
 for(let i=0;i<20;i++)tree(-22+i*2.5,-27-rand(i)*1.4,1+rand(i+8)*.5);for(let i=0;i<16;i++){if(Math.abs(-25+i*3.35-8)>2.6)tree(-24-rand(i+17)*1.4,-25+i*3.35,1.05);if(Math.abs(-25+i*3.35+15)>2.6)tree(28+rand(i+9)*1.2,-25+i*3.35,.95+rand(i)*.35)}for(let i=0;i<12;i++)if(Math.abs(-21+i*4.2-12)>2.5)tree(-21+i*4.2,27.5+rand(i+712),.85+rand(i+813)*.25);
 for(const x of[-19,-15,-10,-5,1,7,13,19,24])tree(x,-25.1,.83);for(const x of[-18,-11,-4,3,20,25])tree(x,25.1,.8);for(const z of[-19,-12,-5,2,15,22])tree(-21.1,z,.78);for(const z of[-23,-8,0,8,16,23])tree(25.1,z,.78);
 // End grain follows irregular growth rings and radial hairline cracks.
@@ -213,7 +220,7 @@ function rebuild(){
   if(old?.signature===signature)continue;
   if(old){seasonalScenery?.release(old.art);plots.remove(old.art);old.art.traverse(o=>{if(o.isMesh)o.geometry.dispose()})}
   const g=new T.Group();for(const p of items){const x=field.x+p.x*TILE,z=field.z+p.z*TILE;if(field===MAIN_FIELD&&state.season!==3)paintPlotMicroScenery(g,p,x,z,laneCoverage(x,z,laneMask),courtyardVerge(x,z,court));if(p.tilled){mesh(g,bedGeometry,p.wet?wet:dry,x,.045,z);for(let i=0;i<9;i++){const seed=p.x*97+p.z*13+i;mesh(g,seedGeo,p.wet?'#66533b':'#8b6a45',x+(rand(seed)-.5)*.96,.083,z+(rand(seed+30)-.5)*.96,.018+rand(seed+50)*.018,.013,.025)}}if(p.crop)cropModel(g,p,x,z);if(p.obstacle==='stone'){const rock=mesh(g,new T.IcosahedronGeometry(1,2),artisanMaterial('#a4ab98','stone'),x,.21,z,.32,.26,.3);rock.rotation.y=p.x;ball(g,'#7d864f',x+.12,.23,z+.1,.13,.06,.1)}if(p.obstacle==='branch'){let b=cyl(g,artisanMaterial('#9f8d69','bark'),x,.11,z,.09,.7);b.rotation.z=1.35;b.rotation.y=.5;let b2=cyl(g,'#b59055',x+.15,.12,z+.15,.045,.38);b2.rotation.z=.9;b2.rotation.y=-.6}if(p.obstacle==='weed')weedModel(g,x,z)}
-  const art=bake(g);art.name='plots-'+key;seasonalScenery?.bind(art,{filter:object=>object.material?.userData?.seasonSurface==='soil'});plots.add(art);plotChunks.set(key,{signature,art});plotBuilds++;changed=true;
+  const art=bake(g,Infinity,false);art.name='plots-'+key;seasonalScenery?.bind(art,{filter:object=>object.material?.userData?.seasonSurface==='soil'});plots.add(art);plotChunks.set(key,{signature,art});plotBuilds++;changed=true;
  }
  for(const [key,old] of plotChunks)if(!regions.has(key)){seasonalScenery?.release(old.art);plots.remove(old.art);old.art.traverse(o=>{if(o.isMesh)o.geometry.dispose()});plotChunks.delete(key);changed=true}
  if(changed){renderDirty=true;renderer.shadowMap.needsUpdate=true}
@@ -813,7 +820,8 @@ if(bathing&&bathing.start!==null){
  }
 }
 camera.position.copy(look).add(inCoop?coopOffset:regions?.indoors?offset:dioramaOffset);camera.lookAt(look);const evening=ruralDayPhase(state.minutes).night;seasonalScenery.clouds(t,evening,state.weather);sun.intensity=3.25;sun.color.set(state.weather==='rain'?'#e4e9d9':'#fff2df');ambient.intensity=state.weather==='rain'?1.25:1.18;ambient.color.set('#f5f2e8');scene.background.set('#a9b798');if(regions?.indoors){sun.intensity=1.55;sun.color.set("#ffe4b5");ambient.intensity=1.6;scene.background.set("#b8ac94");scene.fog.density=0}else scene.fog.density=regions?.isFarm&&zoomValue<.4?.005:.012;ambient.color.set('#f5f2e8');coopFill.visible=inCoop;coopRim.visible=inCoop;renderer.toneMappingExposure=inCoop?1.11:1.12;
-if(orchardFade.update(camera,state.player,dt,regions?.active.id==='farm')){renderDirty=true;renderer.shadowMap.needsUpdate=true;}
+updateCameraOcclusion(camera,farmer.position,{enabled:!restPose&&!bathing,wide:driving||horseRiding});
+if(orchardFade.update(camera,state.player,dt,regions?.isFarm&&camera.zoom<=1.08)){renderDirty=true;renderer.shadowMap.needsUpdate=true;}
 if(farmEntrance.updateArch(state.player.x,state.player.z,regions?.active.id==='farm')){renderDirty=true;renderer.shadowMap.needsUpdate=true;}
 livingVerges.root.visible=!!regions?.isFarm&&state.season!==3;
 const farmLight=regions?.isFarm?farmDaylight(state.minutes,state.weather):null;

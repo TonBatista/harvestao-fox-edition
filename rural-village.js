@@ -1,3 +1,4 @@
+import {treeBounds,occludeTreeInstances,occludeInstancedOwner} from './camera-occlusion.js?v=0.61.13';
 import {lanePoint} from './v5-layout.js?v=0.61.3';
 import {frontage} from './lot-fronts.js';
 import {household} from './home-routines.js';
@@ -154,18 +155,18 @@ export function addCherryScenery(region,state,heightAt=()=>0){
  const leafMap=cherryCardAtlas(),normalMap=leafNormalMap(leafMap),flowerMap=cherryCardAtlas(true),geometry=new T.PlaneGeometry(1.75,1.4,1,2),vertices=geometry.attributes.position;
  for(let i=0;i<vertices.count;i++)vertices.setZ(i,.075*Math.sin((vertices.getY(i)+.7)/1.4*Math.PI));geometry.computeVertexNormals();
  const cards=[[],[],[]],kinds=[[],[],[]],crowns=[0,1,2].map(()=>{const material=owned('#ffffff');leafLight(material);material.map=leafMap;material.normalMap=normalMap;material.normalScale.set(.24,.24);material.side=T.DoubleSide;material.alphaTest=.42;material.alphaToCoverage=true;const m=new T.InstancedMesh(geometry,material,trees.length*9);m.userData.seasonalExclude=true;m.castShadow=m.receiveShadow=true;m.frustumCulled=false;root.add(m);return m});let ti=0;
- const blooms=[];
- for(const tree of trees){const {x,z,s}=tree,y=heightAt(region.id,x,z);region.colliders.push({x,z,r:.27*s,height:3.1*s});
-  function branch(a,b,r){const v=new T.Vector3(...b).sub(new T.Vector3(...a)),mid=new T.Vector3(...a).add(new T.Vector3(...b)).multiplyScalar(.5);q.setFromUnitVectors(up,v.clone().normalize());matrix.compose(mid,q,new T.Vector3(r,v.length(),r));trunk.setMatrixAt(ti++,matrix)}
+ const blooms=[],trunkBounds=[];
+ for(const tree of trees){const {x,z,s}=tree,y=heightAt(region.id,x,z);region.colliders.push({x,z,r:.27*s,height:3.1*s});const bounds=treeBounds(x,y,z,s);
+  function branch(a,b,r){const v=new T.Vector3(...b).sub(new T.Vector3(...a)),mid=new T.Vector3(...a).add(new T.Vector3(...b)).multiplyScalar(.5);q.setFromUnitVectors(up,v.clone().normalize());matrix.compose(mid,q,new T.Vector3(r,v.length(),r));trunk.setMatrixAt(ti++,matrix);trunkBounds.push(bounds)}
   branch([x,y,z],[x+.12*s,y+2.8*s,z],.17*s);for(let i=0;i<3;i++){const a=i*Math.PI*2/3;branch([x,y+1.9*s,z],[x+Math.sin(a)*1.05*s,y+3.0*s,z+Math.cos(a)*1.05*s],.07*s)}
   const core=new T.Mesh(leafyCrown(false,1),foliage());core.castShadow=core.receiveShadow=true;
-  core.position.set(x,y+1.28*s,z);core.scale.set(.95*s,.79*s,.95*s);root.add(core);
+  core.position.set(x,y+1.28*s,z);core.scale.set(.95*s,.79*s,.95*s);root.add(core);core.updateMatrix();occludeInstancedOwner(core,bounds);
   const count=tree.plaza?18:21;
-  for(let i=0;i<count;i++){const a=i*2.4,j=i%3,r=tree.plaza?.64:i<4?.45:1,cy=tree.plaza?3.20+(i%3)*.20:3+(i%4)*.22,sz=(tree.plaza?.92:1)*s;cards[j].push({x:x+Math.sin(a)*r*s,y:y+cy*s,z:z+Math.cos(a)*r*s,size:sz,turn:a,phase:i+x*.41+z*.21});kinds[j].push(!!tree.plaza)}
-  if(tree.plaza)for(let i=0;i<18;i++){const a=i*2.4;blooms.push({x:x+Math.sin(a)*(.45+(i%3)*.18)*s,y:y+(3.16+(i%3)*.21)*s,z:z+Math.cos(a)*(.45+(i%3)*.18)*s,turn:a,phase:i+x*.41+z*.21})}
+  for(let i=0;i<count;i++){const a=i*2.4,j=i%3,r=tree.plaza?.64:i<4?.45:1,cy=tree.plaza?3.20+(i%3)*.20:3+(i%4)*.22,sz=(tree.plaza?.92:1)*s;cards[j].push({x:x+Math.sin(a)*r*s,y:y+cy*s,z:z+Math.cos(a)*r*s,size:sz,turn:a,phase:i+x*.41+z*.21,bounds});kinds[j].push(!!tree.plaza)}
+  if(tree.plaza)for(let i=0;i<18;i++){const a=i*2.4;blooms.push({x:x+Math.sin(a)*(.45+(i%3)*.18)*s,y:y+(3.16+(i%3)*.21)*s,z:z+Math.cos(a)*(.45+(i%3)*.18)*s,turn:a,phase:i+x*.41+z*.21,bounds})}
  }
- trunk.count=ti;trunk.instanceMatrix.needsUpdate=true;trunk.computeBoundingSphere();crowns.forEach((m,i)=>m.count=cards[i].length);
- const bloomMaterial=owned('#eac6d2');bloomMaterial.map=flowerMap;bloomMaterial.side=T.DoubleSide;bloomMaterial.alphaTest=.42;const flowers=new T.InstancedMesh(new T.PlaneGeometry(.31,.31),bloomMaterial,Math.max(1,blooms.length));flowers.count=blooms.length;flowers.userData.seasonalExclude=true;flowers.frustumCulled=false;root.add(flowers);
+ trunk.count=ti;trunk.instanceMatrix.needsUpdate=true;trunk.computeBoundingSphere();occludeTreeInstances(trunk,trunkBounds);crowns.forEach((m,i)=>{m.count=cards[i].length;occludeTreeInstances(m,cards[i].map(c=>c.bounds))});
+ const bloomMaterial=owned('#eac6d2');bloomMaterial.map=flowerMap;bloomMaterial.side=T.DoubleSide;bloomMaterial.alphaTest=.42;const flowers=new T.InstancedMesh(new T.PlaneGeometry(.31,.31),bloomMaterial,Math.max(1,blooms.length));flowers.count=blooms.length;flowers.userData.seasonalExclude=true;flowers.frustumCulled=false;root.add(flowers);occludeTreeInstances(flowers,blooms.map(c=>c.bounds));
  const petalCount=typeof matchMedia==='function'&&matchMedia('(pointer: coarse)').matches?32:64,petalMat=owned('#efd0dd');petalMat.side=T.DoubleSide;petalMat.transparent=true;petalMat.opacity=.85;const petals=new T.InstancedMesh(new T.PlaneGeometry(.11,.065),petalMat,petalCount);petals.userData.seasonalExclude=true;petals.frustumCulled=false;root.add(petals);let season=-1;
  function update(time){
   if(season!==state.season){season=state.season;const c=new T.Color(),green=['#91a877','#a7b98a','#7e9968'],pink=['#dfb0c2','#efd0dc','#d5a5bb'];crowns.forEach((m,j)=>{for(let i=0;i<m.count;i++)m.setColorAt(i,c.set(kinds[j][i]?green[j]:season===3?pink[j]:season===2?['#c39a69','#c5ac73','#ad8866'][j]:green[j]));m.instanceColor.needsUpdate=true})}
