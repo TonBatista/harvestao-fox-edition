@@ -1,4 +1,4 @@
-# Harvestão · Fox Edition 0.61.13
+# Harvestão · Fox Edition 0.61.14
 
 - Vacas 15% menores, cauda centralizada e lã removível nas ovelhas: após a tosquia, o corpo tosado fica visível por sete dias; a lã volta conforme o estado já salvo do animal. O boi mantém sua escala.
 
@@ -347,3 +347,7 @@ Aproxime-se do pinheiro do quintal e aperte X para abrir as opções de Natal; f
 ### 0.61.13 — câmera livre no zoom
 
 Ao aproximar a câmera, árvores e outros obstáculos estáticos na frente do jogador desaparecem gradualmente. Elementos atrás e ao lado permanecem visíveis; chão, caminhos, água, colisões e save não mudam. A malha volta a aparecer ao afastar o zoom ou passar pelo obstáculo. Os lotes de renderização continuam compartilhados.
+
+### 0.61.14 — endereço oficial e recuperação de carregamento
+
+O endereço oficial não muda. O inicializador consulta a página atual na rede, usa o build correto e, se necessário, tenta novamente uma vez sem limpar dados do navegador; a tela de erro oferece recuperação manual. O parâmetro temporário de atualização desaparece do endereço e nenhum dado salvo é removido.
