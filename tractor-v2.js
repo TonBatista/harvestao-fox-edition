@@ -1,8 +1,9 @@
 import * as T from './three.module.js';
+import {createVehicleLights} from './vehicle-lights.js?v=0.61.19';
 import {GLTFLoader} from './farmer-ton/vendor/GLTFLoader.js';
 
 export async function attachTractor(tractor, invalidate){
- const {scene}=await new GLTFLoader().loadAsync(new URL('./Trator_Reliquia_Vila.glb?v=0.61.18',import.meta.url).href);
+ const {scene}=await new GLTFLoader().loadAsync(new URL('./Trator_Reliquia_Vila.glb?v=0.61.19',import.meta.url).href);
  const node=name=>{
   const part=scene.getObjectByName(name);
   if(!part)throw Error('Pivô ausente '+name);
@@ -24,7 +25,8 @@ export async function attachTractor(tractor, invalidate){
  shaft.position.set(0,.28,-1.03);shaft.rotation.x=-.32;
  tractor.cutter.add(shaft);
  const grips=['PEGADA_E','PEGADA_D'].map(node);
- tractor.v2={
+ const lights=createVehicleLights(scene,'TRATOR_LENTES',{height:1.048,front:1.235,reach:8,power:28});
+ tractor.v2={lights,
   hands(){return grips.map((v,i)=>v.getWorldPosition(hands[i]))},
   drive(distance,turn){
    wheels.forEach((wheel,i)=>wheel.rotation.x+=distance/(i<2?.316:.598));

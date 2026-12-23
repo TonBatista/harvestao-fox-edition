@@ -1,4 +1,6 @@
-# Harvestão · Fox Edition 0.61.18
+# Harvestão · Fox Edition 0.61.19
+
+- Volantes das duas relíquias unidos à carroceria; faróis quentes acompanham o anoitecer e apagam ao nascer do sol, com iluminação sem sombras extras.
 
 - Vacas 15% menores, cauda centralizada e lã removível nas ovelhas: após a tosquia, o corpo tosado fica visível por sete dias; a lã volta conforme o estado já salvo do animal. O boi mantém sua escala.
 

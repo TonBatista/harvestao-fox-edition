@@ -1,7 +1,7 @@
 import {waterClock} from './water-art.js?v=0.61.11';
 import {bathingVisual,bathPose} from './banho.js';
-import {attachTractor} from './tractor-v2.js?v=0.61.18';
-import {truck,chassis,pickupArt} from './pickup.js?v=0.61.18';
+import {attachTractor} from './tractor-v2.js?v=0.61.19';
+import {truck,chassis,pickupArt} from './pickup.js?v=0.61.19';
 import {districts,locate,trailSupports} from './v5-layout.js?v=0.61.11';
 import {RUN_CYCLE_DISTANCE,RUN_DEAD_ZONE,playerRunSpeed,playerRunMotion} from './farmer-ton/run-control.js?v=0605';
 import {poseSaddleLeg,SADDLE_RIDER_LIFT} from './farmer-ton/rider-saddle-pose.js?v=1';
@@ -839,6 +839,11 @@ if(sun.shadow.camera.right!==shadowExtent){
  sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=inCoop?.029:.041;sun.shadow.radius=inCoop?3.2:2.7;renderer.shadowMap.needsUpdate=true;
 }if(shadowElapsed>=shadowInterval){renderer.shadowMap.needsUpdate=true;shadowElapsed%=shadowInterval}if(renderer.shadowMap.needsUpdate){const texel=28/shadowSize,cx=Math.round(state.player.x/texel)*texel,cz=Math.round(state.player.z/texel)*texel;if(inCoop){sun.position.set(-1.5,11,-2.0);sun.target.position.set(.4,0,1.2)}else{sun.position.set(cx-10+(farmLight?.shadowReach||0)*26,19-(farmLight?.shadowReach||0)*14,cz+9-(farmLight?.shadowReach||0)*22);sun.target.position.set(cx,0,cz)}}seasonalScenery.setSeason(state.season);seasonalScenery.setIndoors(!!regions?.indoors);seasonalParticles.update(dt,{season:state.season,indoors:!!regions?.indoors,player:state.player});if(!regions?.indoors){scene.background.set(farmLight&&state.season<2?'#a9c6d1':seasonalSkies[state.season]);sun.color.lerp(seasonalSun[state.season],.25);ambient.groundColor.set(farmLight&&state.season<2?'#778e72':seasonalGround[state.season]);}else if(inCoop)ambient.groundColor.set('#a48b6d');else{const roomTone=paintedRoomLight(regions.active.id);ambient.color.set(roomTone.sky);ambient.groundColor.set(roomTone.bounce);ambient.intensity=roomTone.fill;sun.color.set(roomTone.key);sun.intensity=roomTone.keyIntensity;}
 const ruralPhase=applyRuralLighting({minutes:state.minutes,weather:state.weather,indoors:!!regions?.indoors,sun,ambient,background:scene.background});
+// Vehicle lamps follow the same sunset/dawn phase as the village lanterns.
+const lampLevel=regions?.indoors?0:ruralPhase.lamps;
+const lampNear=root=>root.visible&&Math.hypot(root.position.x-state.player.x,root.position.z-state.player.z)<19;
+tractor.v2?.lights(tractor.root.visible?lampLevel:0,lampNear(tractor.root));
+pickup.cab?.lights(pickup.root.visible?lampLevel:0,lampNear(pickup.root));
 if(!regions?.indoors)scene.fog.color.copy(scene.background);
 ruralNight.update(dt,{phase:ruralPhase,regionRoot:regions?.isFarm?farmStructures.root:regions?.active.root,id:regions?.active.id,player:state.player,indoors:!!regions?.indoors,weather:state.weather,season:state.season,bounds:regions?.active.bounds,heightAt:(x,z)=>terrainHeight(regions?.active.id,x,z)});
 ruralRain.update(dt,{area:regions?.active.id,center:look,bounds:regions?.active.bounds,heightAt:strideGround,indoors:!!regions?.indoors,weather:state.weather,season:state.season,viewSpan:Math.max(camera.right,camera.top)/camera.zoom});
