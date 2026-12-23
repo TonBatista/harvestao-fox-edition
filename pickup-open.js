@@ -1,28 +1,27 @@
 import * as T from './three.module.js';
 import {GLTFLoader} from './farmer-ton/vendor/GLTFLoader.js';
 
-// GLB em metros, frente +X. No jogo o centro do colisor é a origem e a frente é +Z.
+// O novo GLB já usa metros, chão Y=0, centro do colisor na origem e frente +Z.
 export async function openCab(){
- const url=new URL('./Vila_Santa_Cruz_Caminhonete_Aberta.glb',import.meta.url);
+ const url=new URL('./Caminhonete_Menta_Vila.glb?v=0.61.16',import.meta.url);
  const {scene,animations}=await new GLTFLoader().loadAsync(url.href);
  const node=name=>{
-  const obj=scene.getObjectByName(name);
+  const obj=scene.getObjectByName('PICKUP_'+name);
   if(!obj)throw Error('Pivô ausente: '+name);
   return obj;
  };
- const scale=.975;
- scene.scale.setScalar(scale);scene.rotation.y=-Math.PI/2;scene.position.z=.26*scale;
+ const scale=1;
+ scene.scale.setScalar(scale);scene.rotation.y=0;scene.position.z=0;
  scene.traverse(o=>{if(o.isMesh){o.receiveShadow=true;o.castShadow=!o.material.transparent}});
  scene.updateMatrixWorld(true);
  const wheels=['FE','FD','TE','TD'].map(id=>node('GIRO_RODA_'+id));
  const steering=['FE','FD'].map(id=>node('ESTERCO_'+id));
  const seat=node('ASSENTO_JOGADOR').getWorldPosition(new T.Vector3());
- // O centro do quadril fica um pouco à frente do encosto.
- seat.z+=.042;seat.y+=.041;
+ // O pivô já contém a posição exata do quadril no assento.
  const grips=['D','E'].map(id=>node('PEGADA_'+id));
  const targets=grips.map(()=>new T.Vector3());
  function hinge(name){
-  const pivot=node(name),track=animations.flatMap(a=>a.tracks).find(t=>t.name===name+'.quaternion');
+  const pivot=node(name),track=animations.flatMap(a=>a.tracks).find(t=>t.name==='PICKUP_'+name+'.quaternion');
   if(!track)throw Error('Animação ausente: '+name);
   const rest=pivot.quaternion.clone(),end=rest.clone(),q=rest.clone();
   for(let i=0;i<track.values.length;i+=4){
@@ -35,7 +34,7 @@ export async function openCab(){
  return {scene,seat,door,gate,
   hands(){return grips.map((o,i)=>o.getWorldPosition(targets[i]))},
   roll(distance,angle){
-   for(const wheel of wheels)wheel.rotation.z-=distance/(.363*scale);
+   for(const wheel of wheels)wheel.rotation.x+=distance/(.363*scale);
    for(const axle of steering)axle.rotation.y=angle;
   }
  };

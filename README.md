@@ -1,4 +1,4 @@
-# Harvestão · Fox Edition 0.61.15
+# Harvestão · Fox Edition 0.61.16
 
 - Vacas 15% menores, cauda centralizada e lã removível nas ovelhas: após a tosquia, o corpo tosado fica visível por sete dias; a lã volta conforme o estado já salvo do animal. O boi mantém sua escala.
 
@@ -357,3 +357,7 @@ O endereço oficial não muda. O inicializador consulta a página atual na rede,
 A câmera oculta obstáculos estáticos apenas quando a posição muda o cruzamento com o personagem, sem o cálculo de limites por vértice da versão anterior. O corpo do galpão e os pilares e guarda-corpos do coreto permanecem visíveis. Somente o telhado do galpão abre quando o personagem entra sob ele. Colisões e progresso preservados.
 
 Em aparelhos que permanecem lentos mesmo após reduzir a resolução, o pós-processamento pesado é temporariamente desativado e volta quando há folga sustentada.
+
+### 0.61.16 — novos veículos estilizados
+
+Trator coral e caminhonete menta são modelos originais, com formas arredondadas, materiais pastel e rodas, direção, volante, porta e tampa independentes. Mantêm dimensões dos colisores, posições do motorista, engate, roçadeira e caçamba da versão anterior. Nenhum progresso é migrado ou apagado.
