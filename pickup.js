@@ -5,7 +5,7 @@ import {part,mergeParts} from './wildlife-art.js?v=0.47';
 import {pastureModel} from './pasture-models.js?v=0.61.11';
 import {LIVESTOCK,animalAlive} from './animal-care.js?v=0.61.11';
 import {ITEMS,BAG_CAPACITY} from './simulation.js?v=0.60.18';
-import {indoorLocation,propertyKey} from './transport-rules.js?v=0.61.11';
+import {indoorLocation,propertyKey} from './transport-rules.js?v=0.61.21';
 
 export function truck(s){
  if(s.pickup)return s.pickup;

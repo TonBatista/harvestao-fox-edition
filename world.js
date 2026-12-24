@@ -1,7 +1,7 @@
 import {waterClock} from './water-art.js?v=0.61.11';
 import {bathingVisual,bathPose} from './banho.js';
 import {attachTractor} from './tractor-v2.js?v=0.61.20';
-import {truck,chassis,pickupArt} from './pickup.js?v=0.61.20';
+import {truck,chassis,pickupArt} from './pickup.js?v=0.61.21';
 import {districts,locate,trailSupports} from './v5-layout.js?v=0.61.11';
 import {RUN_CYCLE_DISTANCE,RUN_DEAD_ZONE,playerRunSpeed,playerRunMotion} from './farmer-ton/run-control.js?v=0605';
 import {poseSaddleLeg,SADDLE_RIDER_LIFT} from './farmer-ton/rider-saddle-pose.js?v=1';
@@ -58,15 +58,15 @@ import {createWildlifeDefense} from './companion-threats.js?v=0.47';
 import {createTractorTracks} from './tractor-tracks.js?v=0.47';
 import {createSeasonalScenery} from './seasonal-scenery.js?v=0.61.11';
 import {createSeasonalParticles} from './seasonal-particles.js?v=0.47';
-import {propertyKey} from './transport-rules.js?v=0.61.11';
+import {propertyKey} from './transport-rules.js?v=0.61.21';
 import {solveTrailer} from './trailer-physics.js?v=0.47';
 import * as T from './three.module.js';
 import {createFarmFlashlight} from './farm-flashlight.js?v=1';
 import {createTractor} from './tractor-art.js?v=0.61.20';
 import {LIVESTOCK as ANIMALS,animalStatus,woolDaysRemaining} from './animal-care.js?v=0.61.11';
-import {createTransportDisplay} from './transport-art.js?v=0.61.11';
+import {createTransportDisplay} from './transport-art.js?v=0.61.21';
 import {heldArtId,productInput,stationDistance} from './station-controls.js?v=0.60.18';
-import {createRegionManager,isIndoorArea} from './region-manager.js?v=0.61.20';
+import {createRegionManager,isIndoorArea} from './region-manager.js?v=0.61.21';
 import {terrainTexture} from './terrain-materials.js?v=0.47';
 import {loadMiniatureMaterials,miniatureTexture,contactTexture,soilEdgeTexture} from './miniature-materials.js?v=0.58.8';
 import {miniatureLens} from './coop-lens.js?v=0.61.15';
@@ -265,7 +265,7 @@ function clearRemotePose(){remoteFarmer.clear();renderDirty=true}
 function multiplayerTick(dt){if(remoteFarmer.tick(Math.max(0,Math.min(.1,Number(dt)||0)),networkLocation()))renderDirty=true}
 function setNetworkRole(role){cancelBath();cancelStumpMove();networkRole=['guest','host'].includes(role)?role:'solo'}
 function setVehiclePermission(fn){vehiclePermission=typeof fn==='function'?fn:()=>true}
-function cancelVehicleControl(){if(horseHop)resetHorseHop(true);horseRiding=false;inTruck=false;driving=false;vehicleTravel=0;trailerWheelTravel=0;stop();renderDirty=true;renderer.shadowMap.needsUpdate=true}function setAvatar(profile){cancelBath();setAppearance(profile);if(regions?.active.id==='farm')regions.active.label=profile.farmName;renderDirty=true;renderer.shadowMap.needsUpdate=true}
+function cancelVehicleControl(){if(horseHop)resetHorseHop(true);horseRiding=false;inTruck=false;driving=false;resetVehicleBrake();vehicleTravel=0;trailerWheelTravel=0;stop();renderDirty=true;renderer.shadowMap.needsUpdate=true}function setAvatar(profile){cancelBath();setAppearance(profile);if(regions?.active.id==='farm')regions.active.label=profile.farmName;renderDirty=true;renderer.shadowMap.needsUpdate=true}
 const wrapAngle=angle=>T.MathUtils.euclideanModulo(angle+Math.PI,Math.PI*2)-Math.PI;state.player.angle=Number.isFinite(state.player.angle)?wrapAngle(state.player.angle):Math.PI;farmer.rotation.y=state.player.angle;
 const waterHandleGeometry=new T.TorusGeometry(.15,.025,5,14);const equipment=new T.Group();arms[1].add(equipment);function toolModel(id){renderDirty=true;renderer.shadowMap.needsUpdate=true;equipment.clear();if(id==='hand'||id==='seed')return;
  if(id==='brush'){
@@ -419,7 +419,7 @@ function togglePickup(){
   if(networkRole!=='solo'||!nearTruck()||state.held||state.carryingHay||hop||stumpSelection)return {message:'Use no modo solo com as mãos livres.'};
   Object.assign(state.player,{x:d.x,z:d.z,angle:d.angle});driving=inTruck=true;actionTime=0;
  }
- pickup.door();stop();renderDirty=true;renderer.shadowMap.needsUpdate=true;
+ pickup.door();stop();resetVehicleBrake();renderDirty=true;renderer.shadowMap.needsUpdate=true;
  return {changed:true,message:inTruck?'X abre a caçamba · Y para descer':'Caminhonete estacionada.'};
 }
 function rescuePickup(){
@@ -446,6 +446,7 @@ const tractor=createTractor();scene.add(tractor.root);
 attachTractor(tractor,()=>{renderDirty=true;renderer.shadowMap.needsUpdate=true}).catch(e=>console.warn('Usando trator clássico',e));
 let driving=false,vehicleTravel=0,trailerWheelTravel=0,lastVehicleCargo=null,lastTrailerAttached=false;
 let brakeHold=0,brakingVehicle=null;
+function resetVehicleBrake(){brakeHold=0;brakingVehicle=null;}
 function markVehicleBrake(){brakeHold=.48;brakingVehicle=inTruck?'pickup':'tractor';renderDirty=true;}
 function tractorData(){const previous=state.tractor;if(!previous||typeof previous!=='object'||Array.isArray(previous))state.tractor={};const d=state.tractor;if(!Number.isFinite(d.x))d.x=11.6;if(!Number.isFinite(d.z))d.z=4.7;if(!Number.isFinite(d.angle))d.angle=Math.PI;if(typeof d.area!=='string')d.area='farm';d.cutter=d.cutter===true;d.trailer=d.trailer===true;return d}
 tractorData();const transportedHerd=createTransportDisplay(state);scene.add(transportedHerd.root);
@@ -523,8 +524,8 @@ function toggleHorse(){
   renderDirty=true;
   return {changed:true,name};
  }
- function toggleTractor(){if(inTruck)return togglePickup();if(horseRiding)return {changed:false,message:'Desça da carroça primeiro.'};if(stumpSelection)return {changed:false,message:'Coloque ou devolva o toco antes de usar o trator.'};if(hop)return{changed:false,message:'Espere terminar o pulinho antes de usar o trator.'};const d=tractorData();if(driving){const candidates=[[-1.25,0],[1.25,0],[0,1.6],[0,-1.6],[-2,0],[2,0],[0,2.4],[0,-2.4]];let point=null;for(const [x,z]of candidates){const a=d.angle,p=[d.x+x*Math.cos(a)+z*Math.sin(a),d.z-x*Math.sin(a)+z*Math.cos(a)];if(clearDismountPoint(p[0],p[1])){point=p;break}}if(!point)return {changed:false,message:'Afaste o trator das portas e estacione em um espaço livre para descer.'};driving=false;state.player.x=point[0];state.player.z=point[1];stop();renderDirty=true;renderer.shadowMap.needsUpdate=true;return {changed:true,message:'Você desceu do trator. Aproxime-se e use X para dirigir.'}}
-if(!nearTractor())return {changed:false,message:'Aproxime-se do trator estacionado na fazenda.'};if(tractorCondition(state)<=0)return {changed:false,message:'Trator quebrado. Fale com o Caio na oficina.'};if(state.held||state.carryingHay)return {changed:false,message:'Guarde o que está nas mãos antes de subir no trator.'};if(vehiclePermission()===false)return {changed:false,message:'O outro jogador está usando o trator. Espere ele descer.'};driving=true;state.player.x=d.x;state.player.z=d.z;state.player.angle=d.angle;actionTime=0;stop();renderDirty=true;renderer.shadowMap.needsUpdate=true;return {changed:true,message:'No trator! Direcional dirige · X liga/desliga a roçadeira · Y desce.'}}
+ function toggleTractor(){if(inTruck)return togglePickup();if(horseRiding)return {changed:false,message:'Desça da carroça primeiro.'};if(stumpSelection)return {changed:false,message:'Coloque ou devolva o toco antes de usar o trator.'};if(hop)return{changed:false,message:'Espere terminar o pulinho antes de usar o trator.'};const d=tractorData();if(driving){const candidates=[[-1.25,0],[1.25,0],[0,1.6],[0,-1.6],[-2,0],[2,0],[0,2.4],[0,-2.4]];let point=null;for(const [x,z]of candidates){const a=d.angle,p=[d.x+x*Math.cos(a)+z*Math.sin(a),d.z-x*Math.sin(a)+z*Math.cos(a)];if(clearDismountPoint(p[0],p[1])){point=p;break}}if(!point)return {changed:false,message:'Afaste o trator das portas e estacione em um espaço livre para descer.'};driving=false;resetVehicleBrake();state.player.x=point[0];state.player.z=point[1];stop();renderDirty=true;renderer.shadowMap.needsUpdate=true;return {changed:true,message:'Você desceu do trator. Aproxime-se e use X para dirigir.'}}
+if(!nearTractor())return {changed:false,message:'Aproxime-se do trator estacionado na fazenda.'};if(tractorCondition(state)<=0)return {changed:false,message:'Trator quebrado. Fale com o Caio na oficina.'};if(state.held||state.carryingHay)return {changed:false,message:'Guarde o que está nas mãos antes de subir no trator.'};if(vehiclePermission()===false)return {changed:false,message:'O outro jogador está usando o trator. Espere ele descer.'};driving=true;state.player.x=d.x;state.player.z=d.z;state.player.angle=d.angle;actionTime=0;stop();resetVehicleBrake();renderDirty=true;renderer.shadowMap.needsUpdate=true;return {changed:true,message:'No trator! Direcional dirige · X liga/desliga a roçadeira · Y desce.'}}
 function vehicleAction(){if(inTruck)return {message:"Estacione a caminhonete primeiro."};const d=tractorData();if(!driving)return {changed:false,message:'Entre no trator para usar a roçadeira.'};if(d.trailer&&!d.cutter)return {changed:false,message:'Desacople a carretinha para ligar a roçadeira.'};if(!d.cutter&&tractorCondition(state)<=0)return {changed:false,message:'A roçadeira precisa de revisão na oficina.'};d.cutter=!d.cutter;renderDirty=true;return {changed:true,message:d.cutter?'Roçadeira ligada. Passe sobre as ervas; pedras e galhos precisam de ferramentas.':'Roçadeira desligada.'}}
 function toggleTrailer(){if(inTruck)return {message:"Estacione a caminhonete primeiro."};const d=tractorData();if(!driving&&!nearTractor()&&!tractorAtBarnEntrance())return {changed:false,message:regions?.active.id==='barn'?'Estacione o trator perto do portão do celeiro para usar a carretinha por aqui.':'Aproxime-se do trator para acoplar a carretinha.'};if(d.cargo)return {changed:false,message:'Desembarque o animal no celeiro ou no pasto antes de desacoplar.'};updateTractor(0);d.trailer=!d.trailer;if(d.trailer)d.cutter=false;refreshVehicle();return {changed:true,message:d.trailer?'Carretinha acoplada. Agora escolha um animal para embarcar.':'Carretinha desacoplada e estacionada.'}}
 function updateTractor(distance){
@@ -843,12 +844,14 @@ if(sun.shadow.camera.right!==shadowExtent){
  sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=inCoop?.029:.041;sun.shadow.radius=inCoop?3.2:2.7;renderer.shadowMap.needsUpdate=true;
 }if(shadowElapsed>=shadowInterval){renderer.shadowMap.needsUpdate=true;shadowElapsed%=shadowInterval}if(renderer.shadowMap.needsUpdate){const texel=28/shadowSize,cx=Math.round(state.player.x/texel)*texel,cz=Math.round(state.player.z/texel)*texel;if(inCoop){sun.position.set(-1.5,11,-2.0);sun.target.position.set(.4,0,1.2)}else{sun.position.set(cx-10+(farmLight?.shadowReach||0)*26,19-(farmLight?.shadowReach||0)*14,cz+9-(farmLight?.shadowReach||0)*22);sun.target.position.set(cx,0,cz)}}seasonalScenery.setSeason(state.season);seasonalScenery.setIndoors(!!regions?.indoors);seasonalParticles.update(dt,{season:state.season,indoors:!!regions?.indoors,player:state.player});if(!regions?.indoors){scene.background.set(farmLight&&state.season<2?'#a9c6d1':seasonalSkies[state.season]);sun.color.lerp(seasonalSun[state.season],.25);ambient.groundColor.set(farmLight&&state.season<2?'#778e72':seasonalGround[state.season]);}else if(inCoop)ambient.groundColor.set('#a48b6d');else{const roomTone=paintedRoomLight(regions.active.id);ambient.color.set(roomTone.sky);ambient.groundColor.set(roomTone.bounce);ambient.intensity=roomTone.fill;sun.color.set(roomTone.key);sun.intensity=roomTone.keyIntensity;}
 const ruralPhase=applyRuralLighting({minutes:state.minutes,weather:state.weather,indoors:!!regions?.indoors,sun,ambient,background:scene.background});
-// Vehicle lamps follow the same sunset/dawn phase as the village lanterns.
+// Only the player's currently driven vehicle can illuminate. Parked lamps
+// are unpowered, including their emissive lenses and residual brake hold.
 const lampLevel=regions?.indoors?0:ruralPhase.lamps;
 const lampNear=root=>root.visible&&Math.hypot(root.position.x-state.player.x,root.position.z-state.player.z)<19;
-const brake=driving&&brakeHold>0;
-tractor.v2?.lights(tractor.root.visible?lampLevel:0,lampNear(tractor.root),brake&&!inTruck&&brakingVehicle==='tractor'?1:0);
-pickup.cab?.lights(pickup.root.visible?lampLevel:0,lampNear(pickup.root),brake&&inTruck&&brakingVehicle==='pickup'?1:0);
+const tractorPowered=driving&&!inTruck&&tractor.root.visible;
+const pickupPowered=driving&&inTruck&&pickup.root.visible;
+tractor.v2?.lights(tractorPowered?lampLevel:0,tractorPowered&&lampNear(tractor.root),tractorPowered&&brakeHold>0&&brakingVehicle==='tractor'?1:0);
+pickup.cab?.lights(pickupPowered?lampLevel:0,pickupPowered&&lampNear(pickup.root),pickupPowered&&brakeHold>0&&brakingVehicle==='pickup'?1:0);
 if(!regions?.indoors)scene.fog.color.copy(scene.background);
 ruralNight.update(dt,{phase:ruralPhase,regionRoot:regions?.isFarm?farmStructures.root:regions?.active.root,id:regions?.active.id,player:state.player,indoors:!!regions?.indoors,weather:state.weather,season:state.season,bounds:regions?.active.bounds,heightAt:(x,z)=>terrainHeight(regions?.active.id,x,z)});
 ruralRain.update(dt,{area:regions?.active.id,center:look,bounds:regions?.active.bounds,heightAt:strideGround,indoors:!!regions?.indoors,weather:state.weather,season:state.season,viewSpan:Math.max(camera.right,camera.top)/camera.zoom});

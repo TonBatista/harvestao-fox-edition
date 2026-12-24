@@ -3,7 +3,7 @@ import * as T from './three.module.js';
 import {pastureModel} from './pasture-models.js?v=0.61.11';
 import {LIVESTOCK as ANIMALS,woolDaysRemaining} from './animal-care.js?v=0.61.11';
 import {part,mergeParts} from './wildlife-art.js?v=0.47';
-import {migrateTransport,herdPose,propertyKey,updateAnimalWander,setHerdWalkability,bodyRadius} from './transport-rules.js?v=0.61.11';
+import {migrateTransport,herdPose,propertyKey,updateAnimalWander,setHerdWalkability,bodyRadius} from './transport-rules.js?v=0.61.21';
 function animalRig(a,i){
  if(a.species!=='chicken')return pastureModel(a.species,a.kind==='bull'?'bull':'');
  const root=new T.Group(),body=new T.Group();root.add(body);
