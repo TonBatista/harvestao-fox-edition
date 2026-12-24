@@ -21,7 +21,7 @@ test('one actual skinned mesh and rig, eight blend shapes and all original clips
  assert.equal(ma.geometry,mb.geometry);assert.notEqual(ma.skeleton,mb.skeleton);assert.notEqual(ma.material,mb.material);assert.deepEqual(ma.morphTargetInfluences,[1,0,0,0,0,0,0,0]);assert.deepEqual(mb.morphTargetInfluences,[0,1,0,0,0,0,0,0]);
  const anchors=['ANCORA_REDEAS_D','ANCORA_REDEAS_E','ANCORA_SELA'];
  for(const m of HORSE_MANES){aa={mane:m.id,coat:'castanho'};av.update(.05,1,{moving:true,walking:true},{moving:true},style);const box=new T.Box3().setFromObject(av.model,true);assert.ok(box.min.y>-.07&&box.min.y<.07);assert.ok(anchors.every(n=>av.model.getObjectByName(n)));assert.equal(ma.morphTargetInfluences.reduce((s,x)=>s+x,0),m.morph?1:0)}
- aa={mane:'natural',coat:'canela'};av.update(.05,1,null,{},style);assert.deepEqual(ma.morphTargetInfluences,[0,0,0,0,0,0,0,0]);assert.deepEqual(mb.morphTargetInfluences,[0,1,0,0,0,0,0,0]);assert.equal(ma.material,body.material);av.dispose();bv.dispose();
+ aa={mane:'natural',coat:'canela'};av.update(.05,1,null,{},style);assert.deepEqual(ma.morphTargetInfluences,[0,0,0,0,0,0,0,0]);assert.deepEqual(mb.morphTargetInfluences,[0,1,0,0,0,0,0,0]);assert.notEqual(ma.material,body.material);assert.equal(ma.material.customProgramCacheKey(),'haras-pintura-v3');const canela=ma.material;aa={coat:'preto'};av.update(.05,1,null,{},style);aa={coat:'canela'};av.update(.05,1,null,{},style);assert.equal(ma.material,canela);av.dispose();bv.dispose();
 });
 test('valid cosmetic choices persist; old Canela save and cart data unchanged',()=>{
  const s=freshState(false),h=economyState(s).horse;h.cartAttached=true;h.x=4;h.z=5;h.name='Canela';delete h.appearance;assert.deepEqual(economyState(s).horse.appearance,horseAppearance(null));
@@ -41,4 +41,12 @@ test('pony and feather morphs combine with a distinct hairstyle; rider height fo
  const av=horseVisual(root,head,()=>src,()=>a);await av.request();const m=skin(av.model);assert.equal(m.morphTargetInfluences[m.morphTargetDictionary.Ponei],1);assert.equal(m.morphTargetInfluences[m.morphTargetDictionary.Patas_felpudas],1);assert.equal(m.morphTargetInfluences[m.morphTargetDictionary.Crina_ondulada],1);assert.equal(m.morphTargetInfluences.reduce((s,x)=>s+x,0),3);
  const {createHorseCart,OWNED_HORSE_SCALE,HORSE_SEAT}=await import('./horse-cart.js');const state=freshState(false),h=economyState(state).horse;h.appearance=a;h.cartAttached=false;const art=createHorseCart(new T.Scene(),state);art.update(.04,'farm',true,false,0);assert.equal(art.horse.scale.y,OWNED_HORSE_SCALE*PONY_HEIGHT);assert.ok(Math.abs(art.driverPose.y-(HORSE_SEAT.y*OWNED_HORSE_SCALE*PONY_HEIGHT-HORSE_SEAT.pelvis))<.03);
  h.appearance=horseAppearance(null);art.update(.04,'farm',true,false,0);assert.equal(art.horse.scale.y,OWNED_HORSE_SCALE);assert.ok(HARAS_PRESETS.some(p=>p.body==='ponei'&&p.feet==='peludas'));
+});
+
+test('classic saddle is attached to shared horse parent and keeps original seat anchor',async()=>{
+ const {horseModel,HORSE_SEAT}=await import('./horse-cart.js');
+ const h=horseModel(.7),s=h.horse.getObjectByName('sela-do-cavalo');assert.ok(s);assert.equal(s.parent,h.horse);assert.equal(s.position.y,HORSE_SEAT.y);assert.equal(s.position.z,HORSE_SEAT.z);
+ for(const name of ['manta-de-linho','assento-de-couro','pomo-frontal','cantil-traseiro','barrigueira','estribo-1','estribo1'])assert.ok(s.userData.parts.includes(name),name);
+ assert.equal(s.children.length,1);assert.ok(s.children[0].geometry.attributes.position.array.every(Number.isFinite));
+ assert.equal(horseModel(.92,()=>null,false).horse.getObjectByName('sela-do-cavalo'),undefined);
 });

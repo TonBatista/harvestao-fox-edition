@@ -1,4 +1,4 @@
-import {HORSE_MANES,HORSE_COATS,HORSE_HAIR_COLORS,HORSE_TYPES,HORSE_FEET,HARAS_PRESETS,horseAppearance,horseAppearanceLabel,selectHorseAppearance} from './horse-appearance.js?v=0.61.23';
+import {HORSE_MANES,HORSE_COATS,HORSE_HAIR_COLORS,HORSE_TYPES,HORSE_FEET,HARAS_PRESETS,horseAppearance,horseAppearanceLabel,selectHorseAppearance} from './horse-appearance.js?v=0.61.24';
 import {migrateFarmLayout} from './farm-customization.js?v=0.61.0';
 import {gradedProduct,tractorCondition,serviceTractor,cartCondition,serviceCart} from './player-skills.js?v=1';
 import {packedTools} from './tool-loadout.js?v=0.61.0';

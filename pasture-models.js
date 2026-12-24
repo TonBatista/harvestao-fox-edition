@@ -1,4 +1,4 @@
-import {cowVisual,farmAnimalVisual} from './animal-visuals.js?v=0.61.23';
+import {cowVisual,farmAnimalVisual} from './animal-visuals.js?v=0.61.24';
 import {makeCartoonLivestock} from './livestock-cartoon.js?v=0.58.6m1';
 import * as T from './three.module.js';
 import {part,mergeParts} from './wildlife-art.js?v=0.47';

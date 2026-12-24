@@ -11,14 +11,14 @@ export const HORSE_MANES=Object.freeze([
 export const HORSE_COATS=Object.freeze([
  {id:'canela',name:'Canela',body:null,hair:null},
  {id:'palomino',name:'Palomino',body:'#d0a35e',hair:'#f2e3c5',sock:'#e9d5ad'},
- {id:'castanho',name:'Castanho',body:'#a14728',hair:'#3b2422',sock:'#593225'},
- {id:'tordilho',name:'Tordilho',body:'#c1c5c9',hair:'#696d77',sock:'#e1e0dc'},
- {id:'preto',name:'Preto',body:'#292b31',hair:'#161922',sock:'#373a42'},
+ {id:'castanho',name:'Castanho',body:'#a36a45',hair:'#3b2422',sock:'#593225'},
+ {id:'tordilho',name:'Tordilho',body:'#c9c5bd',hair:'#696d77',sock:'#e1e0dc'},
+ {id:'preto',name:'Preto',body:'#4b4445',hair:'#342b2b',sock:'#373a42'},
  {id:'pampa',name:'Pampa caramelo',body:'#ac6238',hair:'#5b3423',sock:'#f3e5ce',pattern:1},
- {id:'pampa_preto',name:'Pampa preto',body:'#30343e',hair:'#242730',sock:'#f5e6d4',pattern:1},
+ {id:'pampa_preto',name:'Pampa preto',body:'#524d53',hair:'#242730',sock:'#f5e6d4',pattern:1},
  {id:'appaloosa',name:'Appaloosa',body:'#b58466',hair:'#493b39',sock:'#e9d9cf',pattern:2},
  {id:'baio',name:'Baio',body:'#c5a16e',hair:'#2c2830',sock:'#5e4b39'},
- {id:'ruao',name:'Ruão',body:'#8c6a76',hair:'#e0d1c7',sock:'#8b6d70',pattern:3}
+ {id:'ruao',name:'Ruão',body:'#aa8276',hair:'#e0d1c7',sock:'#8b6d70',pattern:3}
 ].map(Object.freeze));
 export const HORSE_HAIR_COLORS=Object.freeze([
  {id:'natural',name:'Da pelagem',color:null},{id:'preta',name:'Preta',color:'#231e27'},

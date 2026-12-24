@@ -1,4 +1,6 @@
-# Harvestão · Fox Edition 0.61.23
+# Harvestão · Fox Edition 0.61.24
+
+Pelagens do Haras repintadas com crinas uniformes, marcas naturais, mechas e sombras suaves; sela clássica de couro e manta com estribos, em uma malha estática agrupada. Resgate manual da posição dos animais do celeiro da fazenda individual, sem alterar os demais animais, atributos ou carga.
 
 - Dois feixes quentes independentes por veículo, lanternas traseiras vermelhas mais fortes ao frear, e carroça e carretinha com madeira envelhecida, ferragens trabalhadas e rodas próprias.
 

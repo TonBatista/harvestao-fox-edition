@@ -1,5 +1,5 @@
 import * as T from './three.module.js';
-import {horseLook} from './horse-look.js?v=0.61.23';
+import {horseLook} from './horse-look.js?v=0.61.24';
 import {GLTFLoader} from './farmer-ton/vendor/GLTFLoader.js';
 
 export const HORSE_REIN_BITS=Object.freeze(['ANCORA_REDEAS_D','ANCORA_REDEAS_E']);

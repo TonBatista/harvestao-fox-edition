@@ -1,11 +1,11 @@
-import {cargoOptions,restorePickup} from './pickup.js?v=0.61.23';
+import {cargoOptions,restorePickup} from './pickup.js?v=0.61.24';
 import {mountValleyMap} from './valley-map.js?v=0.61.11';
 import {playEggCooking} from './egg-cooking.js?v=0.57.3';
-import {stationAction,useStation,stationDistance} from './station-controls.js?v=0.61.23';
+import {stationAction,useStation,stationDistance} from './station-controls.js?v=0.61.24';
 import {mountInteriorEditor} from './interior-editor.js?v=0.54.0';
 import {ownsTool,packedTools,setToolPacked,usableTools,normalizeEquippedTool} from './tool-loadout.js?v=0.61.0';
 import {mountDeveloperTools} from './developer-tools.js?v=0.48';
-import {claimMower,economyState,harvestAnimal,mountRuralEconomy} from './rural-economy.js?v=0.61.23';
+import {claimMower,economyState,harvestAnimal,mountRuralEconomy} from './rural-economy.js?v=0.61.24';
 import {mountToolScroller} from './tool-scroller.js?v=0.51';
 import {mountSleepTransition} from './sleep-transition.js?v=sono1';
 import {mountValleyActivities,residentPortrait} from './valley-life.js?v=0.61.0';
@@ -24,9 +24,9 @@ import {mountFieldInventory} from './field-inventory-ui.js?v=0.60.18';
 import {migrateProfile} from './profile-rules.js?v=0.60.8';
 import {mountProfileMenu} from './profile-menu.js?v=0.60.22';
 import {mountHudCalendar} from './hud-calendar.js?v=0.60.18';
-import {mountExpansionUI} from './expansion-ui.js?v=0.61.23';
+import {mountExpansionUI} from './expansion-ui.js?v=0.61.24';
 import {migrateHomesteads,selectLot,lotState} from './homestead-rules.js?v=0.61.11';
-import {migrateTransport,advanceHerd,propertyKey} from './transport-rules.js?v=0.61.23';
+import {migrateTransport,advanceHerd,propertyKey,recoverFarmBarn} from './transport-rules.js?v=0.61.24';
 import {freshState,validSave,ITEMS,migrateSeedStorage,collectEgg,waterThree,hoeThree,CROPS,SEASONS,TOOLS,frontTile,harvestTarget,useTool,pick,ship,sleep,buy,advanceTime,stash,retrieve,retrieveNext,BAG_CAPACITY} from './simulation.js?v=0.61.0';
 import {LIVESTOCK as ANIMALS,migrateAnimalCare,pickHay,returnHay,useChickenSilo,feedAnimal,petAnimal,animalStatus,advanceAnimalDay} from './animal-care.js?v=0.61.11';
 import {mountSoundscape} from './soundscape.js?v=0.60.23';
@@ -35,7 +35,7 @@ import {mountPhotographyUI} from './photo-ui.js?v=0.61.12';
 import {migrateBirding} from './birding.js?v=0.61.12';
 import {mountJoystick} from './controls.js?v=0.47';
 import {mountZoomControls} from './camera-controls.js?v=0.47';
-import {createWorld} from './world.js?v=0.61.23';
+import {createWorld} from './world.js?v=0.61.24';
 import {award, xpForLevel, playerLevel, skillState, canStats, CANS, stoneCount, forgeCan, forgeAxe, axeGrade, AXES, LARGE_STUMP_PRACTICE, RECIPES, canCook, cookRecipe, discardKitchenItem, maxEnergy, practiceCount, hoeChargeReady, strikeResource, WEAR_TOOLS, toolCondition, toolPrice, toolBlocked, restoreTool, wearTool, moveVehicleWear, vehicleBreakdownNotice, requestVehicleTow, tractorCondition, cartCondition} from './player-skills.js?v=5';
 import {FOX_SAVE_KEY as KEY,backupBeforeValley,openValleySave} from './fox-save-transfer.js?v=0.61.0';
 const $=id=>document.getElementById(id);let state=freshState(),storageOK=true,hasProgress=false,copiedOriginal=false;
@@ -129,8 +129,10 @@ const farmEditor=mountFarmEditor({state,world,beforeOpen(){endX(true);resetJoy()
 const organizeFarmButton=document.createElement('button');organizeFarmButton.type='button';organizeFarmButton.id='organizeFarmButton';organizeFarmButton.className='secondary';organizeFarmButton.textContent='Organizar construções';$('menu').insertBefore(organizeFarmButton,$('helpButton'));organizeFarmButton.onclick=()=>farmEditor.open();
 const tow=document.createElement('button');tow.className='secondary';tow.textContent='Resgatar caminhonete · perto de você ou na Vila';
 $('menu').append(tow);tow.onclick=()=>{$('menu').close();result(world.rescuePickup())};
+const recoverAnimals=document.createElement('button');recoverAnimals.type='button';recoverAnimals.className='secondary';recoverAnimals.id='recoverMyBarn';recoverAnimals.textContent='Resgatar meus animais do celeiro';$('menu').insertBefore(recoverAnimals,$('helpButton'));
+recoverAnimals.onclick=()=>{if(cooperative?.role!=='solo'){notify('Use este resgate na sua fazenda individual, sem alterar uma sala compartilhada.');return}const r=recoverFarmBarn(state);$('menu').close();notify(r.message);if(r.changed){world.invalidate();soundscape.bell();save();hud()}};
 const ruralUtilityDialog=document.createElement('dialog');ruralUtilityDialog.id='ruralUtilityDialog';ruralUtilityDialog.setAttribute('aria-labelledby','ruralUtilityTitle');document.body.append(ruralUtilityDialog);
-function openRuralUtility(title,text,buttons){endX(true);resetJoy();keys.clear();world.stop();ruralUtilityDialog.replaceChildren();const close=document.createElement('button');close.type='button';close.className='close';close.setAttribute('aria-label','Fechar');close.textContent='×';close.onclick=()=>ruralUtilityDialog.close();const eyebrow=document.createElement('div');eyebrow.className='dialog-eyebrow';eyebrow.textContent='PAUSA NO CAMPO';const heading=document.createElement('h2');heading.id='ruralUtilityTitle';heading.textContent=title;const note=document.createElement('p');note.style.whiteSpace='pre-line';note.textContent=text;ruralUtilityDialog.append(close,eyebrow,heading,note);for(const option of buttons){const b=document.createElement('button');b.type='button';b.className=option.primary?'primary':'secondary';b.textContent=option.name;if(option.img){const img=document.createElement('img');img.src=option.img+'?v=0.61.23';img.alt='';img.width=88;img.height=60;img.style.cssText='object-fit:contain;border-radius:8px;background:#b7c2a9;flex:0 0 88px';const label=document.createElement('span');label.textContent=option.name;b.replaceChildren(img,label);b.style.cssText='display:flex;align-items:center;gap:10px;text-align:left;width:100%'}b.disabled=!!option.disabled;b.onclick=option.run;ruralUtilityDialog.append(b)}if(!ruralUtilityDialog.open)ruralUtilityDialog.showModal();ruralUtilityDialog.scrollTop=0;ruralUtilityDialog.querySelector('button.primary:not([disabled]),button.secondary:not([disabled])')?.focus({preventScroll:true})}
+function openRuralUtility(title,text,buttons){endX(true);resetJoy();keys.clear();world.stop();ruralUtilityDialog.replaceChildren();const close=document.createElement('button');close.type='button';close.className='close';close.setAttribute('aria-label','Fechar');close.textContent='×';close.onclick=()=>ruralUtilityDialog.close();const eyebrow=document.createElement('div');eyebrow.className='dialog-eyebrow';eyebrow.textContent='PAUSA NO CAMPO';const heading=document.createElement('h2');heading.id='ruralUtilityTitle';heading.textContent=title;const note=document.createElement('p');note.style.whiteSpace='pre-line';note.textContent=text;ruralUtilityDialog.append(close,eyebrow,heading,note);for(const option of buttons){const b=document.createElement('button');b.type='button';b.className=option.primary?'primary':'secondary';b.textContent=option.name;if(option.img){const img=document.createElement('img');img.src=option.img+'?v=0.61.24';img.alt='';img.width=88;img.height=60;img.style.cssText='object-fit:contain;border-radius:8px;background:#b7c2a9;flex:0 0 88px';const label=document.createElement('span');label.textContent=option.name;b.replaceChildren(img,label);b.style.cssText='display:flex;align-items:center;gap:10px;text-align:left;width:100%'}b.disabled=!!option.disabled;b.onclick=option.run;ruralUtilityDialog.append(b)}if(!ruralUtilityDialog.open)ruralUtilityDialog.showModal();ruralUtilityDialog.scrollTop=0;ruralUtilityDialog.querySelector('button.primary:not([disabled]),button.secondary:not([disabled])')?.focus({preventScroll:true})}
 mountDeveloperTools({state,world,open:openRuralUtility,close:()=>ruralUtilityDialog.close(),save,hud,isSolo:()=>cooperative?.role==='solo'});
 const valleyActivities=mountValleyActivities({state,world,open:openRuralUtility,close:()=>ruralUtilityDialog.close(),save,hud,openWardrobe(){characters.open()},isGuest:()=>cooperative?.role==='guest'});
 const ruralEconomy=mountRuralEconomy({state,world,open:openRuralUtility,close:()=>ruralUtilityDialog.close(),result,save,hud,profile:()=>characters.open(),album:()=>photography.openAlbum(),onHorseBrush:()=>soundscape.animalCall('horse'),isGuest:()=>cooperative?.role==='guest'});
@@ -224,7 +226,7 @@ const characters=mountCharacters({state,world,save,beforeOpen(){endX(true);reset
 cooperative=mountCooperative({state,world,notify,writeLocal,refresh:refreshCooperative,beforeOpen(){endX(true);resetJoy();keys.clear();world.stop()},onProfile(){characters.open('room')}});
 document.getElementById('profileMenu').addEventListener('close',()=>{const destination=profileReturn;profileReturn='';if(destination==='characters')characters.open(charactersReturn);else if(destination==='room')cooperative.open();else if(destination==='title')titleScreen.open()});
 cooperative.menu.element.addEventListener('close',()=>{const reason=cooperative.menu.element.dataset.closeReason;if(roomsFromTitle&&reason==='back'){roomsFromTitle=false;titleScreen.open()}else if(reason==='play')roomsFromTitle=false});
-titleScreen=mountTitleScreen({build:'0.61.23',hasProgress,beforeOpen(){endX(true);resetJoy();keys.clear();world.stop()},onPlay(){if(cooperative.blocked){roomsFromTitle=true;titleScreen.close();cooperative.open();return}titleScreen.close()},onNew(){if(cooperative.role!=='solo'){notify('Encerre a sala antes de iniciar outra fazenda.');return}newFromTitle=true;titleScreen.close();open('newDialog')},onProfile(){titleScreen.close();characters.open('title')},onMultiplayer(){roomsFromTitle=true;titleScreen.close();cooperative.open()},onHelp(){helpFromTitle=true;titleScreen.close();open('welcome')}});
+titleScreen=mountTitleScreen({build:'0.61.24',hasProgress,beforeOpen(){endX(true);resetJoy();keys.clear();world.stop()},onPlay(){if(cooperative.blocked){roomsFromTitle=true;titleScreen.close();cooperative.open();return}titleScreen.close()},onNew(){if(cooperative.role!=='solo'){notify('Encerre a sala antes de iniciar outra fazenda.');return}newFromTitle=true;titleScreen.close();open('newDialog')},onProfile(){titleScreen.close();characters.open('title')},onMultiplayer(){roomsFromTitle=true;titleScreen.close();cooperative.open()},onHelp(){helpFromTitle=true;titleScreen.close();open('welcome')}});
 $('newDialog').addEventListener('close',()=>{if(newFromTitle){newFromTitle=false;titleScreen.open()}});
 $('welcome').addEventListener('close',()=>{if(helpFromTitle){helpFromTitle=false;titleScreen.open()}});
 const sleepTransition=mountSleepTransition({world,state,advance(){rest();clock=0},save,hud,audio:soundscape,beforeOpen(){endX(true);resetJoy();keys.clear();world.stop();sleeping=true}});
