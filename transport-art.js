@@ -1,6 +1,6 @@
 import {buildCoopHen} from './coop-hen-study.js?v=0.58.5';
 import * as T from './three.module.js';
-import {pastureModel} from './pasture-models.js?v=0.61.11';
+import {pastureModel} from './pasture-models.js?v=0.61.22';
 import {LIVESTOCK as ANIMALS,woolDaysRemaining} from './animal-care.js?v=0.61.11';
 import {part,mergeParts} from './wildlife-art.js?v=0.47';
 import {migrateTransport,herdPose,propertyKey,updateAnimalWander,setHerdWalkability,bodyRadius} from './transport-rules.js?v=0.61.21';

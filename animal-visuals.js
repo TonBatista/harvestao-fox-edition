@@ -1,8 +1,9 @@
 import * as T from './three.module.js';
+import {horseLook} from './horse-look.js?v=0.61.22';
 import {GLTFLoader} from './farmer-ton/vendor/GLTFLoader.js';
 
 export const HORSE_REIN_BITS=Object.freeze(['ANCORA_REDEAS_D','ANCORA_REDEAS_E']);
-const files={horse:'Canela_Magnific_Rig.glb',cow:'Vaca_Magnific_Cauda_Centro.glb',carcara:'Vila_Santa_Cruz_Ave_Leve.glb',bull:'Boi_Magnific_Rig.glb',sheep:'Ovelha_Magnific_Tosa.glb',hedgehog:'Ourico_Magnific_Rig.glb'};
+const files={horse:'Cavalo_Haras_Unificado.glb?v=0.61.22',cow:'Vaca_Magnific_Cauda_Centro.glb',carcara:'Vila_Santa_Cruz_Ave_Leve.glb',bull:'Boi_Magnific_Rig.glb',sheep:'Ovelha_Magnific_Tosa.glb',hedgehog:'Ourico_Magnific_Rig.glb'};
 const shared=new Map();
 function source(kind){
  if(!shared.has(kind))shared.set(kind,new GLTFLoader().loadAsync(new URL(files[kind],import.meta.url).href));
@@ -57,17 +58,19 @@ function visual(root,kind,old,install,load=source){
   dispose(){disposed=true;art?.model.traverse(o=>o.skeleton?.dispose());art?.model.removeFromParent();art=null}
  }
 }
-export function horseVisual(root,head,load){
+export function horseVisual(root,head,load,appearance=()=>null){
  return visual(root,'horse',root.children.filter(c=>c.isSkinnedMesh),({model,sample})=>{
   const get=n=>{const b=model.getObjectByName(n);if(!b)throw Error(n);return b};
   const neck=get('pescoco'),legs=['FR_D','TR_D','FR_E','TR_E'].map(n=>get('coxa_'+n));
   const anchors=HORSE_REIN_BITS.map(get);
   const bones=[neck,...legs],base=bones.map(b=>b.quaternion.clone());
   model.scale.setScalar(1.05);model.position.z=-.075;
+  const look=horseLook(model);look(appearance());
   let phase=0;
   sample('Repouso',0);
   head.reinAnchors=anchors;
   return (dt,time,gait,motion,style)=>{
+   look(appearance());
    bones.forEach((b,i)=>b.quaternion.copy(base[i]));
    const lower=gait?.lower||0;
    if(lower>0){

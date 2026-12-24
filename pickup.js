@@ -2,7 +2,7 @@ import {locate,trailSupports} from './v5-layout.js';
 import {farmObject} from './farm-customization.js?v=0.60.18';
 import * as T from './three.module.js';
 import {part,mergeParts} from './wildlife-art.js?v=0.47';
-import {pastureModel} from './pasture-models.js?v=0.61.11';
+import {pastureModel} from './pasture-models.js?v=0.61.22';
 import {LIVESTOCK,animalAlive} from './animal-care.js?v=0.61.11';
 import {ITEMS,BAG_CAPACITY} from './simulation.js?v=0.60.18';
 import {indoorLocation,propertyKey} from './transport-rules.js?v=0.61.21';

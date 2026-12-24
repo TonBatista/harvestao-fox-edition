@@ -1,7 +1,7 @@
 import {makeQuilt,makePillow,makeContact} from './bed-quilt.js?v=sono1';
 import {buildCoopHen} from './coop-hen-study.js?v=0.58.5';
 import {HOUSE_BED_NAME,houseBedPoints} from './bed-interaction.js?v=0.58.0';
-import {pastureModel} from './pasture-models.js?v=0.61.11';
+import {pastureModel} from './pasture-models.js?v=0.61.22';
 import {availableEggs} from './simulation.js?v=0.60.18';
 import {indoorLocation,transportRoster,propertyKey} from './transport-rules.js?v=0.61.21';
 import * as T from './three.module.js';

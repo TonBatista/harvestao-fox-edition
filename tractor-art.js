@@ -1,4 +1,4 @@
-import {pastureModel} from './pasture-models.js?v=0.61.11';
+import {pastureModel} from './pasture-models.js?v=0.61.22';
 import * as T from './three.module.js';
 import {dressTractorTrailer} from './relic-cart-art.js?v=0.61.20';
 import {part,mergeParts} from './wildlife-art.js?v=0.47';

@@ -1,4 +1,4 @@
-import {processProduct} from './rural-economy.js?v=0.61.11';
+import {processProduct} from './rural-economy.js?v=0.61.22';
 import {stash} from './simulation.js?v=0.60.18';
 import {useChickenSilo} from './animal-care.js?v=0.61.11';
 
