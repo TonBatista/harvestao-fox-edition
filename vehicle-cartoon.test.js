@@ -25,19 +25,23 @@ test('driver anchors remain in the same game coordinates and doors/tailgate have
 });
 
 test('both vehicles contain separately addressable painted lenses for night lighting',()=>{
- for(const [file,lens] of [['Trator_Reliquia_Vila.glb','TRATOR_LENTES'],['Caminhonete_Reliquia_Vila.glb','PICKUP_LENTES']]){
+ for(const [file,lens] of [['Trator_Reliquia_Vila.glb','TRATOR_LENTES'],['Trator_Reliquia_Vila.glb','TRATOR_LANTERNAS'],['Caminhonete_Reliquia_Vila.glb','PICKUP_LENTES'],['Caminhonete_Reliquia_Vila.glb','PICKUP_LANTERNAS']]){
   const {json}=glb(file),node=json.nodes.find(n=>n.name===lens);
   assert.ok(node&&Number.isInteger(node.mesh));assert.equal(json.meshes[node.mesh].primitives.length,1);
  }
 });
-test('headlights follow the rural dusk/dawn and do not cast extra shadows',async()=>{
+test('two independent headlights and paired red brake lenses follow the rural cycle',async()=>{
  const T=await import('./three.module.js'),{createVehicleLights}=await import('./vehicle-lights.js'),{ruralDayPhase}=await import('./rural-day-cycle.js');
- const root=new T.Group(),lens=new T.Mesh(new T.SphereGeometry(.1),new T.MeshStandardMaterial());lens.name='LENTES';root.add(lens);
- const original=lens.material,lights=createVehicleLights(root,'LENTES',{height:1,front:1.3,reach:8,power:28}),beam=root.getObjectByName('LENTES_LUZ');
- assert.notEqual(lens.material,original);assert.equal(beam.castShadow,false);assert.equal(beam.visible,false);
- lights(ruralDayPhase(780).lamps);assert.equal(lens.material.emissiveIntensity,0);
- lights(ruralDayPhase(1110).lamps);assert.ok(beam.visible&&beam.intensity>0&&beam.intensity<28);
- lights(ruralDayPhase(1260).lamps);assert.equal(beam.intensity,28);assert.equal(lens.material.emissiveIntensity,1.85);
- lights(1,false);assert.equal(beam.visible,false);assert.equal(lens.material.emissiveIntensity,1.85);
- lights(ruralDayPhase(420).lamps);assert.equal(lens.material.emissiveIntensity,0);assert.equal(beam.intensity,0);
+ const root=new T.Group(),lens=new T.Mesh(new T.SphereGeometry(.1),new T.MeshStandardMaterial()),rear=new T.Mesh(new T.SphereGeometry(.1),new T.MeshStandardMaterial());
+ lens.name='LENTES';rear.name='TRASEIRAS';root.add(lens,rear);
+ const original=lens.material,lights=createVehicleLights(root,'LENTES',{height:1,front:1.3,spacing:.4,rearName:'TRASEIRAS',reach:8,power:20});
+ const beams=['E','D'].map(id=>root.getObjectByName('LENTES_LUZ_'+id));
+ assert.equal(rear.material.toneMapped,false);assert.notEqual(lens.material,original);assert.ok(beams.every(b=>!b.castShadow&&!b.visible));assert.equal(beams[0].position.x,-.4);assert.equal(beams[1].position.x,.4);
+ lights(ruralDayPhase(780).lamps);assert.equal(lens.material.emissiveIntensity,0);assert.equal(rear.material.emissiveIntensity,0);
+ lights(0,true,1);assert.equal(rear.material.emissiveIntensity,2.25);assert.ok(beams.every(b=>!b.visible));
+ lights(ruralDayPhase(1110).lamps);assert.ok(beams.every(b=>b.visible&&b.intensity>0&&b.intensity<20));
+ lights(ruralDayPhase(1260).lamps);assert.ok(beams.every(b=>b.intensity===20));assert.equal(lens.material.emissiveIntensity,1.85);assert.equal(rear.material.emissiveIntensity,.48);
+ lights(1,true,1);assert.equal(rear.material.emissiveIntensity,2.25);
+ lights(1,false);assert.ok(beams.every(b=>!b.visible));assert.equal(lens.material.emissiveIntensity,1.85);
+ lights(ruralDayPhase(420).lamps);assert.equal(lens.material.emissiveIntensity,0);assert.ok(beams.every(b=>b.intensity===0));assert.equal(rear.material.emissiveIntensity,0);
 });

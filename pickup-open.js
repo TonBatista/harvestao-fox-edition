@@ -1,10 +1,10 @@
 import * as T from './three.module.js';
-import {createVehicleLights} from './vehicle-lights.js?v=0.61.19';
+import {createVehicleLights} from './vehicle-lights.js?v=0.61.20';
 import {GLTFLoader} from './farmer-ton/vendor/GLTFLoader.js';
 
 // O novo GLB já usa metros, chão Y=0, centro do colisor na origem e frente +Z.
 export async function openCab(){
- const url=new URL('./Caminhonete_Reliquia_Vila.glb?v=0.61.19',import.meta.url);
+ const url=new URL('./Caminhonete_Reliquia_Vila.glb?v=0.61.20',import.meta.url);
  const {scene,animations}=await new GLTFLoader().loadAsync(url.href);
  const node=name=>{
   const obj=scene.getObjectByName('PICKUP_'+name);
@@ -32,7 +32,7 @@ export async function openCab(){
   return t=>pivot.quaternion.slerpQuaternions(rest,end,t);
  }
  const door=hinge('PIVO_PORTA_E'),gate=hinge('PIVO_TAMPA_TRASEIRA');
- const lights=createVehicleLights(scene,'PICKUP_LENTES',{height:.962,front:1.88,reach:9,power:34});
+ const lights=createVehicleLights(scene,'PICKUP_LENTES',{height:.962,front:1.853,spacing:.576,rearName:'PICKUP_LANTERNAS',reach:9,power:24});
  return {scene,seat,door,gate,lights,
   hands(){return grips.map((o,i)=>o.getWorldPosition(targets[i]))},
   roll(distance,angle){

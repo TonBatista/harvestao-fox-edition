@@ -1,5 +1,6 @@
 import {pastureModel} from './pasture-models.js?v=0.61.11';
 import * as T from './three.module.js';
+import {dressTractorTrailer} from './relic-cart-art.js?v=0.61.20';
 import {part,mergeParts} from './wildlife-art.js?v=0.47';
 const boxGeometry=new T.BoxGeometry(1,1,1),dummyMaterial=new T.MeshBasicMaterial();
 function box(g,c,x,y,z,w,h,d){const m=new T.Mesh(boxGeometry,dummyMaterial);m.position.set(x,y,z);m.scale.set(w,h,d);m.userData.featherColor=c;g.add(m);return m}
@@ -49,9 +50,7 @@ export function createTractor(){
  mergeParts(body);
  const wheels=[wheel(root,-.57,-.59,.48,.27),wheel(root,.57,-.59,.48,.27),wheel(root,-.46,.78,.30,.20),wheel(root,.46,.78,.30,.20)];
  const cutter=new T.Group();root.add(cutter);box(cutter,'#8d9d72',0,.17,-1.23,1.58,.16,.62);box(cutter,'#6f7f58',0,.14,-1.48,1.63,.10,.06);mergeParts(cutter);
- const trailer=new T.Group();root.add(trailer);trailer.position.z=-2.75;const frame=new T.Group();trailer.add(frame);
- box(frame,'#a39168',0,.47,0,1.36,.12,1.75);for(const side of [-1,1]){box(frame,'#a79770',side*.67,.73,0,.07,.44,1.84);box(frame,'#c0ac7c',side*.67,.98,0,.09,.08,1.84)}for(const z of[-.86,.86])box(frame,'#9c8b63',0,.73,z,1.40,.44,.08);box(frame,'#767d62',0,.31,1.24,.10,.12,.75);mergeParts(frame);
- const trailerWheels=[wheel(trailer,-.74,-.05,.29,.19),wheel(trailer,.74,-.05,.29,.19)];const cargo=new T.Group();trailer.add(cargo);cargo.position.set(0,.52,0);let cargoKey;
+ const trailer=new T.Group();root.add(trailer);trailer.position.z=-2.75;const trailerWheels=dressTractorTrailer(trailer);const cargo=new T.Group();trailer.add(cargo);cargo.position.set(0,.52,0);let cargoKey;
  let cargoCow;
  function setCargo(value){
   const species=value?.species||value?.speciesId,key=(value?.id||species||'')+(value?.sheared?':tosada':'');

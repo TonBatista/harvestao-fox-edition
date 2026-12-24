@@ -1,4 +1,6 @@
-# Harvestão · Fox Edition 0.61.19
+# Harvestão · Fox Edition 0.61.20
+
+- Dois feixes quentes independentes por veículo, lanternas traseiras vermelhas mais fortes ao frear, e carroça e carretinha com madeira envelhecida, ferragens trabalhadas e rodas próprias.
 
 - Volantes das duas relíquias unidos à carroceria; faróis quentes acompanham o anoitecer e apagam ao nascer do sol, com iluminação sem sombras extras.
 

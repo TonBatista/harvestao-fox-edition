@@ -132,7 +132,7 @@ export function pickupArt(){
  function request(){
   if(requested)return;
   requested=true;
-  import('./pickup-open.js?v=0.61.19').then(m=>m.openCab()).then(cab=>{
+  import('./pickup-open.js?v=0.61.20').then(m=>m.openCab()).then(cab=>{
    model=cab;root.add(cab.scene);body.visible=false;
    for(const w of wheels)w.pivot.visible=false;
    // A mesma carga fica entre a divisória e a tampa, inclusive na troca de modelo.
