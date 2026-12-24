@@ -103,7 +103,7 @@ test('O sino leva as três vacas da fazenda ao pasto e de volta às baias',async
   assert.equal(ringHerd(s,'farm').changed,true);
   for(let i=0;i<1200;i++)advanceHerd(s,.05);
   for(const id of ['mimosa','estrela','amora']){
-   assert.equal(bodyRadius(id),id==='amora'?.96:.816);
+   assert.equal(bodyRadius(id),.8*(id==='amora'?.96:.816));
    assert.equal(s.animalLocations[id],place);
    assert.ok(!s.herdRoutes[id]);
   }

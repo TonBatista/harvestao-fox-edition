@@ -1,9 +1,9 @@
 import * as T from './three.module.js';
-import {horseLook} from './horse-look.js?v=0.61.22';
+import {horseLook} from './horse-look.js?v=0.61.23';
 import {GLTFLoader} from './farmer-ton/vendor/GLTFLoader.js';
 
 export const HORSE_REIN_BITS=Object.freeze(['ANCORA_REDEAS_D','ANCORA_REDEAS_E']);
-const files={horse:'Cavalo_Haras_Unificado.glb?v=0.61.22',cow:'Vaca_Magnific_Cauda_Centro.glb',carcara:'Vila_Santa_Cruz_Ave_Leve.glb',bull:'Boi_Magnific_Rig.glb',sheep:'Ovelha_Magnific_Tosa.glb',hedgehog:'Ourico_Magnific_Rig.glb'};
+const files={horse:'Cavalo_Haras_Unificado.glb?v=0.61.23',cow:'Vaca_Magnific_Cauda_Centro.glb',carcara:'Vila_Santa_Cruz_Ave_Leve.glb',bull:'Boi_Magnific_Rig.glb',sheep:'Ovelha_Magnific_Tosa.glb',hedgehog:'Ourico_Magnific_Rig.glb'};
 const shared=new Map();
 function source(kind){
  if(!shared.has(kind))shared.set(kind,new GLTFLoader().loadAsync(new URL(files[kind],import.meta.url).href));

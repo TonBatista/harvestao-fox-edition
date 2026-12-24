@@ -1,13 +1,13 @@
 import {makeQuilt,makePillow,makeContact} from './bed-quilt.js?v=sono1';
 import {buildCoopHen} from './coop-hen-study.js?v=0.58.5';
 import {HOUSE_BED_NAME,houseBedPoints} from './bed-interaction.js?v=0.58.0';
-import {pastureModel} from './pasture-models.js?v=0.61.22';
+import {pastureModel} from './pasture-models.js?v=0.61.23';
 import {availableEggs} from './simulation.js?v=0.60.18';
-import {indoorLocation,transportRoster,propertyKey} from './transport-rules.js?v=0.61.21';
+import {indoorLocation,transportRoster,propertyKey} from './transport-rules.js?v=0.61.23';
 import * as T from './three.module.js';
 import {createInteriorKit} from './rural-room.js?v=0.60.25';
 import {LIVESTOCK as ANIMALS,animalStatus,migrateAnimalCare,woolDaysRemaining} from './animal-care.js?v=0.61.11';
-import {migrateTransport} from './transport-rules.js?v=0.61.21';
+import {migrateTransport} from './transport-rules.js?v=0.61.23';
 const palette={oak:'#ae8c5e',dark:'#76543b',trim:'#d0ad79',cream:'#e7dbc3',stone:'#aaa48d',sage:'#829275',violet:'#87718c',iron:'#586361',terracotta:'#b78b65'},roundedCache=new Map();
 function rounded(k,p,c,x,y,z,w,h,d,r=.055,kind='plain'){r=Math.min(r,w/2,h/2,d/2);const key=[w,h,d,r].join(':');let g=roundedCache.get(key);if(!g){g=new T.BoxGeometry(w,h,d,3,3,3);const a=g.attributes.position,inner=new T.Vector3(w/2-r,h/2-r,d/2-r),v=new T.Vector3(),q=new T.Vector3();for(let i=0;i<a.count;i++){v.fromBufferAttribute(a,i);q.set(T.MathUtils.clamp(v.x,-inner.x,inner.x),T.MathUtils.clamp(v.y,-inner.y,inner.y),T.MathUtils.clamp(v.z,-inner.z,inner.z));v.sub(q).normalize().multiplyScalar(r).add(q);a.setXYZ(i,v.x,v.y,v.z)}g.computeVertexNormals();g.userData.shared=true;roundedCache.set(key,g)}const o=k.box(p,c,x,y,z,w,h,d,kind);o.geometry=g;o.scale.set(1,1,1);return o}
 function group(parent,x=0,y=0,z=0,angle=0){const g=new T.Group();g.position.set(x,y,z);g.rotation.y=angle;parent.add(g);return g}
@@ -42,7 +42,7 @@ function stallAnimal(k,x,z,yaw,name,seed,animalId,species,state){
  const resident=ANIMALS.find(a=>a.id===animalId),rig=pastureModel(species,resident?.kind==='bull'?'bull':animalId==='pacoca'?'russet':''),hen=species==='chicken';
  if(rig.cow)k.onDispose?.(()=>rig.cow.dispose());
  rig.root.position.set(x,0,z);rig.root.rotation.y=yaw;k.dynamic.add(rig.root);
- if(!hen)k.roundSolid(x,z,species==='cow'?(resident?.kind==='bull'?.72:.612):.54);
+ if(!hen)k.roundSolid(x,z,.8*(species==='cow'?(resident?.kind==='bull'?.72:.612):.54));
  k.animate((dt,time)=>{if(rig.root.visible){if(species==='sheep')rig.cow?.setSheared(woolDaysRemaining(state,animalId)>0);rig.cow?.update(dt,false,seed)}rig.body.scale.y=1+Math.sin(time*1.8+seed)*.009;
   rig.head.rotation.y=Math.sin(time*.65+seed)*.11;rig.head.rotation.x=hen?.08+Math.pow(Math.max(0,Math.sin(time*1.45+seed)),4)*.45:Math.sin(time*.83+seed)*.052});
  k.interact({x:hen?x:Math.sign(x)*2.35,z,label:'Acariciar '+(name==='Boi'?'o boi':name),type:'pet',data:{name,animal:species,animalId},radius:hen?1.3:1.65});return rig.root;
@@ -65,6 +65,7 @@ export function buildBarn(state={year:1,season:0,day:1,player:{x:0,z:4.4,angle:0
  {id:'pacoca',object:chicken(k,-3.45,2.8,2,false,'pacoca'),height:1.15},
  {id:'canela',object:chicken(k,4.0,3.15,3,false,'canela'),height:1.15}
 ].filter(a=>{if((propertyKey(state,'barn')!=='farm'||ANIMALS.find(q=>q.id===a.id).species!=='chicken')&&animalStatus(state,a.id).alive&&state.animalLocations[a.id]===indoorLocation(state,'barn')&&!state.herdRoutes?.[a.id])return true;a.object.removeFromParent();for(let i=k.interactions.length-1;i>=0;i--)if(k.interactions[i].data?.animalId===a.id)k.interactions.splice(i,1);for(let i=k.colliders.length-1;i>=0;i--){const c=k.colliders[i];if(c.r&&Math.abs(c.x-a.object.position.x)<.01&&Math.abs(c.z-a.object.position.z)<.01)k.colliders.splice(i,1)}return false});
+for(const resident of residents)if(ANIMALS.find(a=>a.id===resident.id)?.species!=='chicken')resident.height*=.8;
 const feedStations=[
  ['mimosa',-3.04,-2.68,-1.65,-2.65,1.5],['estrela',-3.04,.54,-1.65,.56,1.5],
  ['amora',3.04,-2.68,1.65,-2.65,1.5],['nuvem',3.04,-.18,1.65,-.28,.95],['algodao',3.04,.94,1.65,1.04,.95],

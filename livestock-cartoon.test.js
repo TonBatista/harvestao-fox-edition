@@ -45,3 +45,24 @@ test('horse animation stays independent of compact cart offset',()=>{
  horse.animate(.07,1.19);assert.ok(horse.horse.position.y>0);
  assert.equal(horse.cart.position.z,-(HORSE_HITCH+CART_DRAWBAR-CART_AXLE_OFFSET));
 });
+
+test('barn mammals shrink uniformly by 20% without affecting horse or poultry',async()=>{
+ const {bodyRadius,herdNavigationRadius}=await import('./transport-rules.js');
+ const {createTractor}=await import('./tractor-art.js');
+ for(const [species,variant,radius,nav] of [['cow','',.816,.3655],['cow','bull',.96,.43],['sheep','',.65,.32],['horse','',null,null],['chicken','',.34,.26]]){
+  const rig=pastureModel(species,variant),factor=['cow','sheep'].includes(species)?.8:1;
+  const measure=()=>{rig.root.updateMatrixWorld(true);return new T.Box3().setFromObject(rig.root,true)};
+  const actual=measure(),scale=rig.root.scale.x;
+  rig.root.scale.setScalar(1);const baseline=measure(),a=actual.getSize(new T.Vector3()),b=baseline.getSize(new T.Vector3());
+  assert.equal(scale,factor);
+  for(const axis of ['x','y','z'])assert.ok(Math.abs(a[axis]/b[axis]-factor)<1e-5,species+' '+axis);
+  assert.ok(Math.abs(actual.min.y-baseline.min.y*factor)<1e-5);
+  if(radius!==null){const id=variant==='bull'?'amora':species==='cow'?'mimosa':species==='sheep'?'nuvem':'pipoca';assert.ok(Math.abs(bodyRadius(id)-radius*factor)<1e-9);assert.ok(Math.abs(herdNavigationRadius(id)-nav*factor)<1e-9)}
+ }
+ const tractor=createTractor();
+ for(const [species,kind,expected] of [['cow','bull',.72],['cow','',.72],['sheep','',.72],['chicken','',.9]]){
+  tractor.setCargo({species,kind,id:species+kind});
+  const cargo=tractor.trailer.children.find(o=>Math.abs(o.position.y-.52)<1e-8&&o.children.length===1);
+  assert.ok(cargo);assert.ok(Math.abs(cargo.children[0].scale.x-expected)<1e-9);
+ }
+});

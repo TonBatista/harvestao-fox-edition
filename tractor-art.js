@@ -1,4 +1,4 @@
-import {pastureModel} from './pasture-models.js?v=0.61.22';
+import {pastureModel} from './pasture-models.js?v=0.61.23';
 import * as T from './three.module.js';
 import {dressTractorTrailer} from './relic-cart-art.js?v=0.61.20';
 import {part,mergeParts} from './wildlife-art.js?v=0.47';
@@ -56,7 +56,7 @@ export function createTractor(){
   const species=value?.species||value?.speciesId,key=(value?.id||species||'')+(value?.sheared?':tosada':'');
   if(key===cargoKey)return;cargoKey=key;cargoCow?.dispose();cargoCow=null;cargo.clear();
   if(!['cow','sheep','chicken'].includes(species))return;
-  const art=pastureModel(species,value?.kind==='bull'?'bull':key==='pacoca'?'russet':'',true);cargoCow=art.cow;cargoCow?.setSheared?.(value?.sheared);cargoCow?.update(0);art.root.scale.setScalar(.9);cargo.add(art.root);
+  const art=pastureModel(species,value?.kind==='bull'?'bull':key==='pacoca'?'russet':'',true);cargoCow=art.cow;cargoCow?.setSheared?.(value?.sheared);cargoCow?.update(0);art.root.scale.multiplyScalar(.9);cargo.add(art.root);
  }
  return {root,cutter,trailer,setCargo,animate(distance,cutterOn,trailerDistance=distance){wheels.forEach((w,i)=>w.rotation.x+=distance/(i<2?.48:.30));trailerWheels.forEach(w=>w.rotation.x+=trailerDistance/.29);cutter.visible=cutterOn;}};
 }

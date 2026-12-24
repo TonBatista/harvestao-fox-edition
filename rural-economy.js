@@ -1,11 +1,11 @@
-import {HORSE_MANES,HORSE_COATS,horseAppearance,horseAppearanceLabel,selectHorseAppearance} from './horse-appearance.js?v=0.61.22';
+import {HORSE_MANES,HORSE_COATS,HORSE_HAIR_COLORS,HORSE_TYPES,HORSE_FEET,HARAS_PRESETS,horseAppearance,horseAppearanceLabel,selectHorseAppearance} from './horse-appearance.js?v=0.61.23';
 import {migrateFarmLayout} from './farm-customization.js?v=0.61.0';
 import {gradedProduct,tractorCondition,serviceTractor,cartCondition,serviceCart} from './player-skills.js?v=1';
 import {packedTools} from './tool-loadout.js?v=0.61.0';
 import {LIVESTOCK as ANIMALS,LIVESTOCK_PRICES,vacantAnimal,purchaseAnimal,animalStatus,treatAnimal,animalDay,woolDaysRemaining} from './animal-care.js?v=0.61.11';
 import {ITEMS,BAG_CAPACITY,migrateSeedStorage} from './simulation.js?v=0.61.0';
 const key=s=>s.year+'-'+s.season+'-'+s.day;
-export function economyState(s){s.gathered??={};let e=s.gathered['rural-economy'];if(!e||typeof e!=='object')e=s.gathered['rural-economy']={tools:{},machines:{},medicine:0,stable:false,horse:{owned:true,cart:true,cartAttached:false,x:22,z:18,angle:Math.PI,area:'farm',name:'Canela'}};e.tools??={};e.machines??={};e.horse??={owned:true,cart:true,cartAttached:false,x:22,z:18,angle:Math.PI,area:'farm',name:'Canela'};const appearance=horseAppearance(e.horse.appearance);if(e.horse.appearance?.mane!==appearance.mane||e.horse.appearance?.coat!==appearance.coat)e.horse.appearance=appearance;e.medicine=Math.max(0,Math.min(999,Number(e.medicine)||0));return e}
+export function economyState(s){s.gathered??={};let e=s.gathered['rural-economy'];if(!e||typeof e!=='object')e=s.gathered['rural-economy']={tools:{},machines:{},medicine:0,stable:false,horse:{owned:true,cart:true,cartAttached:false,x:22,z:18,angle:Math.PI,area:'farm',name:'Canela'}};e.tools??={};e.machines??={};e.horse??={owned:true,cart:true,cartAttached:false,x:22,z:18,angle:Math.PI,area:'farm',name:'Canela'};const appearance=horseAppearance(e.horse.appearance);if(Object.keys(appearance).some(k=>e.horse.appearance?.[k]!==appearance[k]))e.horse.appearance=appearance;e.medicine=Math.max(0,Math.min(999,Number(e.medicine)||0));return e}
 export function claimMower(s){
  if(s.region!=='toolroom'||economyState(s).tools.mower)return false;
  economyState(s).tools.mower=true;
@@ -37,18 +37,28 @@ export function mountRuralEconomy({state,world,open,close,result,save,hud,profil
  function agro(){const e=economyState(state);open('Agro Santa Cruz','Bento · Ferramentas para cuidar do rebanho e máquinas instaladas no quarto de ferramentas.',[['mower','Cortador de grama (também grátis no quarto de ferramentas)',250],['milker','Ordenhadeira',500],['shears','Tesoura de tosquia',600],['brush','Escova de cavalos',180],['cheese','Queijeira',1500],['mayo','Máquina de maionese',1000]].map(([id,n,p])=>({name:n+' · '+p+' G',disabled:no()||state.money<p||!!(e.tools[id]||e.machines[id]),run:action(()=>buySupply(state,id),agro)})).concat({name:'Comprar animais do cercado',run:livestock}))}
  function vet(){const e=economyState(state);open('Veterinária do Vale','Helena · Dois dias seguidos sem comida causam doença. Trate em até seis dias. O remédio cura a doença; o feno continua necessário diariamente.',[{name:'Comprar remédio · 120 G · estoque '+e.medicine,disabled:no()||state.money<120,run:action(()=>buySupply(state,'medicine'),vet)},...ANIMALS.filter(a=>{const p=animalStatus(state,a.id);return p.alive&&p.sick}).flatMap(a=>[{name:'Usar remédio em '+a.name,disabled:no()||e.medicine<1,run:action(()=>medicate(state,a.id),vet)},{name:'Atendimento de '+a.name+' · 180 G',disabled:no()||state.money<180,run:action(()=>medicate(state,a.id,true),vet)}])])}
  function machines(){open('Máquinas da fazenda','Coloque leite na queijeira ou um ovo na máquina de maionese. O produto volta à mochila ou às mãos.',[['cheese','Fazer queijo com leite'],['mayo','Fazer maionese com ovo']].map(([id,name])=>({name,disabled:no()||!economyState(state).machines[id],run:action(()=>processProduct(state,id),machines)})))}
- function horseStyling(purchase=false,draft=horseAppearance(economyState(state).horse.appearance)){
+ function horseStyling(purchase=false,draft=horseAppearance(economyState(state).horse.appearance),section='main'){
   const e=economyState(state),selected=horseAppearance(draft);
-  const show=next=>horseStyling(purchase,next);
+  const show=(next=selected,tab=section)=>horseStyling(purchase,next,tab);
   const canEdit=!no()&&!world.horseRiding;
   const apply=next=>{selectHorseAppearance(e.horse,next);world.invalidate?.();save();hud();};
-  const choose=(key,id)=>{const next={...selected,[key]:id};if(!purchase)apply(next);show(next)};
-  open(purchase?'Escolher seu cavalo':'Estilo do seu cavalo',horseAppearanceLabel(selected)+'\nCrina e pelagem são independentes. O mesmo cavalo e suas animações são preservados.',[
-   ...HORSE_MANES.map(m=>({name:(selected.mane===m.id?'✓ ':'')+'Crina '+m.name.toLowerCase(),img:'haras-crina-'+m.id+'.webp',disabled:!canEdit,run:()=>choose('mane',m.id)})),
-   ...HORSE_COATS.map(c=>({name:(selected.coat===c.id?'✓ ':'')+'Pelagem '+c.name,img:'haras-pelagem-'+c.id+'.webp',disabled:!canEdit,run:()=>choose('coat',c.id)})),
-   ...(purchase?[{name:'Comprar este cavalo · 2500 G',primary:true,disabled:!canEdit||e.horse.owned||state.money<2500,run:action(()=>{if(e.horse.owned||state.money<2500)return {changed:false,message:'Compra indisponível.'};state.money-=2500;e.horse.owned=true;e.horse.area='farm';e.horse.x=22;e.horse.z=18;e.horse.angle=Math.PI;e.horse.cartAttached=false;selectHorseAppearance(e.horse,selected);return {changed:true,message:'Seu cavalo foi enviado à fazenda.'}},haras)}]:[]),
-   {name:purchase?'Cancelar':'Voltar',run:haras}
-  ]);
+  const choose=(values)=>{const next=horseAppearance({...selected,...values});if(!purchase)apply(next);show(next)};
+  const sections=[
+   {key:'presets',name:'Combinações do Haras',img:'haras-preset-pipoca.webp'},
+   {key:'body',name:'Raça · cavalo ou pônei',img:'haras-tipo-ponei.webp',options:HORSE_TYPES,prefix:'haras-tipo-'},
+   {key:'mane',name:'Formato da crina',img:'haras-crina-ondulada.webp',options:HORSE_MANES,prefix:'haras-crina-'},
+   {key:'coat',name:'Cor e manchas da pelagem',img:'haras-pelagem-pampa.webp',options:HORSE_COATS,prefix:'haras-pelagem-'},
+   {key:'hair',name:'Cor da crina e cauda',img:'haras-cabelo-prata.webp',options:HORSE_HAIR_COLORS,prefix:'haras-cabelo-'},
+   {key:'feet',name:'Pelos nas patas',img:'haras-patas-peludas.webp',options:HORSE_FEET,prefix:'haras-patas-'}
+  ];
+  const tab=sections.find(x=>x.key===section);
+  const buttons=section==='main'?sections.map(x=>({name:x.name,img:x.img,disabled:!canEdit,run:()=>show(selected,x.key)})):section==='presets'?HARAS_PRESETS.map(p=>({name:(Object.keys(selected).every(k=>selected[k]===p[k])?'✓ ':'')+p.name+' · '+HORSE_TYPES.find(x=>x.id===p.body).name+' '+HORSE_COATS.find(x=>x.id===p.coat).name.toLowerCase()+(p.feet==='peludas'?' · patas peludas':''),img:'haras-preset-'+p.id+'.webp',disabled:!canEdit,run:()=>choose(p)})):tab.options.map(o=>({name:(selected[section]===o.id?'✓ ':'')+o.name,img:tab.prefix+o.id+'.webp',disabled:!canEdit,run:()=>choose({[section]:o.id})}));
+  if(section!=='main')buttons.unshift({name:'Voltar às opções',run:()=>show(selected,'main')});
+  else {
+   if(purchase)buttons.push({name:'Comprar este cavalo · 2500 G',primary:true,disabled:!canEdit||e.horse.owned||state.money<2500,run:action(()=>{if(e.horse.owned||state.money<2500)return {changed:false,message:'Compra indisponível.'};state.money-=2500;e.horse.owned=true;e.horse.area='farm';e.horse.x=22;e.horse.z=18;e.horse.angle=Math.PI;e.horse.cartAttached=false;selectHorseAppearance(e.horse,selected);return {changed:true,message:'Seu companheiro foi enviado à fazenda.'}},haras)});
+   buttons.push({name:purchase?'Cancelar':'Voltar',run:haras});
+  }
+  open(section==='main'?(purchase?'Escolher seu cavalo':'Estilo do seu cavalo'):tab.name,horseAppearanceLabel(selected)+' · cabelo '+HORSE_HAIR_COLORS.find(x=>x.id===selected.hair).name.toLowerCase()+'\nCombine os estilos livremente. O seu companheiro mantém os cuidados, o rig e as animações.',buttons);
  }
  function haras(){const e=economyState(state);open('Haras Boa Esperança','Seu Antônio · Cavalos, selas e cuidados. Escolha a pelagem e o penteado da crina.',[
   {name:e.horse.owned?'Seu cavalo: '+e.horse.name+' · '+horseAppearanceLabel(e.horse.appearance):'Escolher cavalo · 2500 G',primary:true,disabled:no()||world.horseRiding||(!e.horse.owned&&state.money<2500),run:()=>horseStyling(!e.horse.owned)},

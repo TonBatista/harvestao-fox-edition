@@ -5,8 +5,8 @@ import {LIVESTOCK as ANIMALS,animalAlive} from './animal-care.js?v=0.61.11';
 const ids=new Set(ANIMALS.map(a=>a.id)),record=x=>x&&typeof x==='object'&&!Array.isArray(x),byId=new Map(ANIMALS.map(a=>[a.id,a]));
 export const ANIMAL_STALLS=Object.freeze({mimosa:{x:-4.85,z:-3.08,angle:Math.PI/2},estrela:{x:-4.85,z:.07,angle:Math.PI/2},amora:{x:4.9,z:-3.1,angle:-Math.PI/2},nuvem:{x:4.37,z:.02,angle:-Math.PI/2},algodao:{x:5.65,z:.72,angle:-Math.PI*.65},pipoca:{x:-4.6,z:3.4,angle:0},pacoca:{x:-3.45,z:2.8,angle:2},canela:{x:4,z:3.15,angle:3},pitanga:{x:-5.65,z:2.45,angle:.7},aurora:{x:-4.65,z:2.62,angle:Math.PI/2},floquinho:{x:4.85,z:2.58,angle:-Math.PI/2}});
 const pasture=[[-8.7,8.8],[-8.7,6.1],[-8.7,3.4],[-8.7,1.3],[-8.7,-.3],[-8.7,-1.5],[-8.7,-2.6],[-8.7,-3.7],[-6,6],[-4,7],[-2,8]],GAP=.13,SPEED=2.45,callbacks=new WeakMap();
-export function bodyRadius(id){const species=byId.get(id)?.species||id;return species==='chicken'?.34:species==='sheep'?.65:byId.get(id)?.kind==='bull'?.96:.816}
-export function herdNavigationRadius(id){const species=byId.get(id)?.species||id;return species==='chicken'?.26:species==='sheep'?.32:byId.get(id)?.kind==='bull'?.43:.3655}
+export function bodyRadius(id){const species=byId.get(id)?.species||id;return species==='chicken'?.34:.8*(species==='sheep'?.65:byId.get(id)?.kind==='bull'?.96:.816)}
+export function herdNavigationRadius(id){const species=byId.get(id)?.species||id;return species==='chicken'?.26:.8*(species==='sheep'?.32:byId.get(id)?.kind==='bull'?.43:.3655)}
 export function setHerdWalkability(s,fn){if(typeof fn==='function')callbacks.set(s,fn);else callbacks.delete(s)}
 export function propertyKey(s,area=s.region||'farm'){if(area==='coop')area='barn';if(area==='barn'&&s.region==='homestead')return 'homestead:'+s.homesteads?.selected;if(area==='barn'&&s.region==='farm')return 'farm';if(area==='barn')return s.buildingReturn?.area==='homestead'?'homestead:'+s.buildingReturn.lotId:'farm';return area==='homestead'?'homestead:'+s.homesteads?.selected:area}
 export function outdoorLocation(s,area){return propertyKey(s,area)}
