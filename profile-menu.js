@@ -7,7 +7,7 @@ const picker=(id,label)=>'<div class="fox-picker"><label for="'+id+'">'+label+'<
 export function mountProfileMenu({state,beforeOpen=()=>{},onApply=()=>{}}){
  const dialog=document.createElement('dialog');dialog.id='profileMenu';dialog.setAttribute('aria-labelledby','profileTitle');document.body.append(dialog);
  dialog.innerHTML=`<form class="profile-form fox-atelier-form">
- <div class="profile-heading"><div><span class="profile-eyebrow">HARVESTÃO · FOX EDITION</span><h2 id="profileTitle">Seu estilo no campo</h2><p>Escolha o nome da fazenda e personalize seu companheiro.</p></div><button type="button" class="profile-close" aria-label="Fechar">×</button></div>
+ <div class="profile-heading"><div><span class="profile-eyebrow">SANTA CRUZ</span><h2 id="profileTitle">Seu estilo no campo</h2><p>Escolha o nome da fazenda e personalize seu companheiro.</p></div><button type="button" class="profile-close" aria-label="Fechar">×</button></div>
  <div class="fox-atelier-layout"><figure class="fox-preview"><div class="fox-preview-crop"><img alt="Referência do traje nas cores originais"></div><figcaption>Referência do traje</figcaption></figure>
  <div class="fox-atelier-controls"><fieldset class="fox-character"><legend>Personagem</legend><div><label><input type="radio" name="fox-character" value="male"><span>Fazendeiro</span></label><label><input type="radio" name="fox-character" value="female"><span>Fazendeira</span></label></div></fieldset><label class="fox-braids" hidden><input type="checkbox" id="fox-braids"><span>Usar tranças</span></label>
  ${picker('fox-hat','Chapéu')}${picker('fox-outfit','Roupa')}

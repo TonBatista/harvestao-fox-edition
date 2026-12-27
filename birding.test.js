@@ -111,3 +111,11 @@ test('a long photo session bounds recent history but keeps the checklist and tot
  assert.equal(s.birding.records.urutau.count, 70);
  assert.equal(getBirdingProgress(s).registered, 1);
 });
+
+test('Vila Santa Cruz is a display label, preserving older village records', async () => {
+ const {catalogPlaceLabel}=await import('./photo-ui.js?v=0.61.25');
+ const s=fresh();recordSighting(s,{...subject(),area:'village'},photo);
+ const record=listRecords(s)[0]; const before=structuredClone(record);
+ assert.equal(record.area,'village'); assert.equal(catalogPlaceLabel(record.area),'Vila Santa Cruz');
+ assert.deepEqual(record,before);
+});

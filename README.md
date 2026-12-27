@@ -1,4 +1,8 @@
-# Harvestão · Fox Edition 0.61.24
+# Santa Cruz — A vida no campo · 0.61.25
+
+Nova identidade visual e textos, sem mudanças nos saves ou na lógica da fazenda.
+
+## Atualização 0.61.24
 
 Pelagens do Haras repintadas com crinas uniformes, marcas naturais, mechas e sombras suaves; sela clássica de couro e manta com estribos, em uma malha estática agrupada. Resgate manual da posição dos animais do celeiro da fazenda individual, sem alterar os demais animais, atributos ou carga.
 
@@ -18,32 +22,32 @@ Pelagens do Haras repintadas com crinas uniformes, marcas naturais, mechas e som
 - A praça ganhou mosaico, jardins retangulares, bandeirinhas e uma capela maior. As sombras das nuvens passam devagar pelos exteriores durante o dia.
 - Em Personagens, abra a aba de roupas para escolher a Jardineira original.
 
-# Harvestão · Fox Edition 0.61.4
+# Santa Cruz 0.61.4
 
 - Um braço do rio alimenta a cachoeira e volta ao desfiladeiro. Três pontes mantêm as passagens abertas.
 - Na bifurcação a leste da serra, deixe o veículo na estrada e siga a trilha em zigue-zague até o Pico da Lua.
 
-# Harvestão · Fox Edition 0.61.3
+# Santa Cruz 0.61.3
 
 - A trilha da mina leva ao banho na cachoeira. Aproxime-se a pé pela margem de pedras e use X para descansar por cinco segundos. Y encerra o banho. O traje anterior volta automaticamente.
 - A casa da Vó Cidinha e do Vô Batista fica na margem norte do Lago dos Ipês. Procure a parabólica e o píer. Os terrenos novos do Amanhecer e dos Pinheiros ficam ao sul. As propriedades compradas antes da mudança continuam onde estavam.
 
-# Harvestão · Fox Edition 0.61.2
+# Santa Cruz 0.61.2
 
 - Postes e placas ajustados nas ruas da Vila Santa Cruz e nas trilhas. A vaca ganhou pelagem mais branca e ficou 50% maior quando livre ou na baia. Na caçamba e na carretinha, mantém o tamanho de transporte.
 
-# Harvestão · Fox Edition 0.61.1
+# Santa Cruz 0.61.1
 
 - Canela, a vaca e o carcará ganharam novos modelos animados. O jogo carrega cada modelo quando necessário e mantém o visual anterior se o arquivo não abrir. Os controles e o progresso continuam os mesmos.
 
-# Harvestão · Fox Edition 0.61.0
+# Santa Cruz 0.61.0
 
 - Vila Santa Cruz e regiões conectadas por trilhas e pontes, com iluminação noturna, haras, margens e desfiladeiro. Abra o mapa pelo botão ou com M. Os números identificam locais.
 - Trator Magnific V2 e caminhonete aberta. A garagem aparece na organização da fazenda e pode ser movida ou girada. A caminhonete fica onde foi estacionada. Use X para acessar a caçamba e Y para descer. A caçamba recebe quatro volumes ou um animal. Retire os produtos para vender na caixa.
 - Pegue gratuitamente o cortador na prateleira do quarto de ferramentas ou compre por 250 G na agropecuária. Use X perto da grama alta. A roçadeira do trator também apara a grama. Ela volta a crescer em quatro dias normais. A chuva acelera o crescimento e o quinto dia sem chuva inicia a estiagem.
 - A atualização mantém a chave de progresso. Antes da primeira gravação, o navegador guarda a cópia anterior em `harvestao-fox-edition-v2-before-valley-061`. Para reverter, feche o jogo e restaure essa cópia na chave `harvestao-fox-edition-v2` com a versão anterior. A função `restoreBeforeValley` em `fox-save-transfer.js` valida o conteúdo antes de restaurar.
 
-# Harvestão · atualização 0.55.0
+# Santa Cruz · atualização 0.55.0
 
 ### Fox Edition 0.58.7
 
@@ -56,7 +60,7 @@ Pisos com rachaduras, musgo, pedras soltas e falhas; vegetação mais variada na
 
 12 novas espécies de aves, com perfis de comportamento e fontes em BIRD-REFERENCES.md. Encontros aleatórios, limitados a quatro aves ativas por cenário. Ao ser vista na tela a menos de nove unidades, a ave ganha cinco segundos antes de começar a decolar; a contagem não reinicia ao fotografar. Aves domésticas não são afetadas.
 
-# Harvestão · atualização 0.54.0
+# Santa Cruz · atualização 0.54.0
 
 Caixa de vendas: correção da matriz estática, salto baixo de 18 cm com squash and stretch e retorno exato à posição inicial.
 
@@ -64,7 +68,7 @@ Calçadas: ondas maiores e espaçadas, pedras com trincas, lascas e musgo discre
 
 Interiores: botões ↶ / ↷ giram os móveis em passos de 15 graus; teclado Q / E. X confirma, Y cancela e restaura posição e rotação. Colisões, interações, cama e poltrona acompanham a rotação. A organização é salva no progresso existente.
 
-# Harvestão · atualização 0.53.0
+# Santa Cruz · atualização 0.53.0
 
 Mochila em fila: X guarda no fim; Y retira o próximo item. Sementes alternam a seleção sem perder os pacotes.
 
@@ -72,11 +76,11 @@ Interiores: com as mãos livres, toque em um móvel próximo e no martelo. Toque
 
 Caixa de vendas com salto, compressão e som de entrega. Árvores da praça iguais às da Montanha da Lua. Calçadas portuguesas giradas 90 graus. Menus com papel envelhecido, madeira, ícones ilustrados e corações.
 
-# Harvestão — a vida no campo
+# Santa Cruz — a vida no campo
 
 Versão 0.52.0. Fazenda em miniatura para navegador, com regiões conectadas.
 
-[Jogar no navegador](https://tonbatista.github.io/harvestao-diorama/)
+[Jogar no navegador](https://tonbatista.github.io/harvestao-fox-edition/)
 
 ## Atualização 0.52
 
@@ -126,7 +130,7 @@ Copas da praça mais preenchidas, conservando o porte e a vista do coreto. Cart�
 
 Sementes recém-plantadas são maiores e ficam acima do relevo do canteiro. É possível regar a neve sobre a área de cultivo: a máscara do mesmo quadrado fica visivelmente mais escura e volta ao normal no dia seguinte. A pá continua necessária para preparar a terra coberta.
 
-Link principal de publicação: https://tonbatista.github.io/harvestao-diorama/
+Link histórico do diorama: https://tonbatista.github.io/harvestao-diorama/ . Link oficial atual: https://tonbatista.github.io/harvestao-fox-edition/
 
 ## Praça e fachada — 0.45
 
@@ -138,7 +142,7 @@ Conferência focada de sintaxe, altura dos degraus, entrada livre e limite later
 
 ## Vila Santa Cruz e Praça São Benedito — 0.44
 
-São Bento Grande, gravação fornecida pelo criador, acompanha a roda na praia por proximidade e o salão do Grupo Alforria. O volume respeita música, silêncio, pausa e aba oculta. O emblema externo agora é circular, menor e fica ao lado da porta. O mapa aceita rolagem por toque sobre todos os seus elementos.
+Na versão histórica 0.44, uma gravação acompanhava a roda na praia e o salão do Grupo Alforria. Desde a versão 0.60.23, a trilha foi substituída por uma composição original. O volume respeita música, silêncio, pausa e aba oculta. O emblema externo agora é circular, menor e fica ao lado da porta. O mapa aceita rolagem por toque sobre todos os seus elementos.
 
 A Praça São Benedito substitui a fonte por um coreto de madeira e recebe quatro grandes árvores floridas nos canteiros centrais. Cerejeiras distribuídas pelos exteriores florescem no inverno; pétalas usam um conjunto fixo de instâncias, com menor quantidade em telas de toque. Troncos, copas e Laika são agrupados para reduzir desenhos.
 
@@ -225,7 +229,7 @@ Três vacas, duas ovelhas e três galinhas possuem nomes, fome e felicidade pers
 
 ## Mercado e quatro estações
 
-Entre no mercado pela porta na Vila Mineral ou pelo mapa. Caminhe até uma das quatro prateleiras e use B/E para escolher e comprar sementes. O preço é descontado do dinheiro e o saco entra na mochila. Pode comprar antecipadamente para guardar; só pode plantar na estação correspondente.
+Entre no mercado pela porta na Vila Santa Cruz ou pelo mapa. Caminhe até uma das quatro prateleiras e use B/E para escolher e comprar sementes. O preço é descontado do dinheiro e o saco entra na mochila. Pode comprar antecipadamente para guardar; só pode plantar na estação correspondente.
 
 - Primavera: nabo, batata, pepino e morango.
 - Verão: tomate, milho, cebola, abóbora e abacaxi.
@@ -236,7 +240,7 @@ As espécies de inverno são uma adaptação deste jogo. Cada saco semeia até n
 
 ## Explore o vale
 
-Casa mobiliada com cozinha, lareira, cama, TV ilustrada, parquet e tapetes; celeiro; Vila Mineral com sete edifícios e moradores; mercado; montanha com bosque, cachoeira em dois níveis, mina e águas termais; praia com píer, barco de pesca, farol e conchas. Use as portas/placas ou o mapa. Somente a área visitada é desenhada.
+Casa mobiliada com cozinha, lareira, cama, TV ilustrada, parquet e tapetes; celeiro; Vila Santa Cruz com sete edifícios e moradores; mercado; montanha com bosque, cachoeira em dois níveis, mina e águas termais; praia com píer, barco de pesca, farol e conchas. Use as portas/placas ou o mapa. Somente a área visitada é desenhada.
 
 O acabamento combina copas de folhas compartilhadas, relva instanciada, caminhos de pedra texturizados, fachadas de pedra e madeira, telhas com musgo, água turquesa e espuma. Detalhes estáticos são agrupados, materiais reutilizados e a resolução/sombras ajustadas para controlar o custo. Não há novos passes de pós-processamento.
 

@@ -5,7 +5,8 @@ const cameraIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-
 const bookIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5c-3-2-6-2-9-1v15c3-1 6-1 9 1 3-2 6-2 9-1V4c-3-1-6-1-9 1zM12 5v15M6 8h3M6 11h3"/><path d="M15.3 10.1c1.7-1.2 3.3-.2 2.7 1.3-.4 1-1.5 1.8-2.7 2.2-1.1-.4-2-1.3-2.2-2.2"/></svg>';
 const birdIcon='<svg viewBox="0 0 80 64" aria-hidden="true"><path d="M17 42c4-10 8-14 17-16 2-10 11-14 19-9 4 2 6 6 6 10l9 5-10 3c-2 16-24 22-35 11l-12 4z"/><path d="M30 31c10-3 19 2 19 9-11 5-18 1-19-9z"/><circle cx="51" cy="25" r="1.6"/><path d="M36 49v9m9-11 1 11m-15 0h9m2 0h9"/></svg>';
 const animalIcon='<svg viewBox="0 0 80 64" aria-hidden="true"><path d="M17 28c3-9 12-12 25-9l9 7c11-8 20 1 16 12l-7 6-4 12h-7l-1-13H32l-3 13h-7l-1-17-6-5z"/><path d="m52 24-1-9 8 6m4 4 9-7-1 12M14 30l-5 9"/><circle cx="59" cy="31" r="1.5"/></svg>';
-const places={farm:'Fazenda',house:'Casa',barn:'Celeiro',village:'Vila Mineral',mountain:'Floresta da Montanha da Lua',beach:'Praia das Conchas',market:'Mercado da vila'};
+const places={farm:'Fazenda',house:'Casa',barn:'Celeiro',village:'Vila Santa Cruz',mountain:'Floresta da Montanha da Lua',beach:'Praia das Conchas',market:'Mercado da vila'};
+export const catalogPlaceLabel=area=>places[area]||area||'Neste vale';
 const seasons=['Primavera','Verão','Outono','Inverno'];
 const PAGE_SIZE=50;
 const photoSource=value=>typeof value==='string'&&/^data:image\/(jpeg|webp|png);base64,[A-Za-z0-9+/=]+$/.test(value)?value:null;
@@ -69,7 +70,7 @@ export function mountPhotographyUI({state,world,notify=()=>{},save=()=>{},onReco
   detail.append(element('p','photo-description',species.description||'Observe esta espécie em seu habitat e registre sua presença.'));
   const metadata=element('dl','photo-detail-metadata');const row=(label,value)=>metadata.append(element('dt',null,label),element('dd',null,value));
   row('Habitat',species.habitat||'Pelo vale');
-  if(record){row('Primeiro encontro',dateLabel(record.firstSeen));row('Local do registro',places[record.area]||record.area||'Neste vale');row('Fotografias',String(record.count||1));}
+  if(record){row('Primeiro encontro',dateLabel(record.firstSeen));row('Local do registro',catalogPlaceLabel(record.area));row('Fotografias',String(record.count||1));}
   else row('Como registrar','Equipe a câmera, aproxime-se e enquadre a espécie.');
   detail.append(metadata);const fold=button('photo-detail-fold','Fechar detalhes ↑');fold.onclick=()=>{detail.hidden=true;};detail.append(fold);
  }

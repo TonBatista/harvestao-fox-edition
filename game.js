@@ -15,14 +15,14 @@ import {mountFarmEditor} from './farm-editor.js?v=0.61.0';
 import {migrateFarmLayout} from './farm-customization.js?v=0.61.0';
 import {createPortalTrigger} from './portal-trigger.js?v=0.47';
 import {migrateCultivation} from './cultivation-layout.js?v=0.61.0';
-import {mountTitleScreen} from './title-screen.js?v=0.60.22';
-import {mountCharacters} from './revisao/interface.js?v=0.61.11';
+import {mountTitleScreen} from './title-screen.js?v=0.61.25';
+import {mountCharacters} from './revisao/interface.js?v=0.61.25';
 import {refreshPilotDyes} from './revisao/resident-pilot.js?v=0.60.25';
-import {mountCooperative} from './multiplayer.js?v=0.61.0';
+import {mountCooperative} from './multiplayer.js?v=0.61.25';
 import {mountTelescopeView} from './telescope-view.js?v=0.47';
 import {mountFieldInventory} from './field-inventory-ui.js?v=0.60.18';
 import {migrateProfile} from './profile-rules.js?v=0.60.8';
-import {mountProfileMenu} from './profile-menu.js?v=0.60.22';
+import {mountProfileMenu} from './profile-menu.js?v=0.61.25';
 import {mountHudCalendar} from './hud-calendar.js?v=0.60.18';
 import {mountExpansionUI} from './expansion-ui.js?v=0.61.24';
 import {migrateHomesteads,selectLot,lotState} from './homestead-rules.js?v=0.61.11';
@@ -31,7 +31,7 @@ import {freshState,validSave,ITEMS,migrateSeedStorage,collectEgg,waterThree,hoeT
 import {LIVESTOCK as ANIMALS,migrateAnimalCare,pickHay,returnHay,useChickenSilo,feedAnimal,petAnimal,animalStatus,advanceAnimalDay} from './animal-care.js?v=0.61.11';
 import {mountSoundscape} from './soundscape.js?v=0.60.23';
 import {mountFaunaEncounters} from './fauna-sounds.js?v=0.55.0';
-import {mountPhotographyUI} from './photo-ui.js?v=0.61.12';
+import {mountPhotographyUI} from './photo-ui.js?v=0.61.25';
 import {migrateBirding} from './birding.js?v=0.61.12';
 import {mountJoystick} from './controls.js?v=0.47';
 import {mountZoomControls} from './camera-controls.js?v=0.47';
@@ -226,7 +226,7 @@ const characters=mountCharacters({state,world,save,beforeOpen(){endX(true);reset
 cooperative=mountCooperative({state,world,notify,writeLocal,refresh:refreshCooperative,beforeOpen(){endX(true);resetJoy();keys.clear();world.stop()},onProfile(){characters.open('room')}});
 document.getElementById('profileMenu').addEventListener('close',()=>{const destination=profileReturn;profileReturn='';if(destination==='characters')characters.open(charactersReturn);else if(destination==='room')cooperative.open();else if(destination==='title')titleScreen.open()});
 cooperative.menu.element.addEventListener('close',()=>{const reason=cooperative.menu.element.dataset.closeReason;if(roomsFromTitle&&reason==='back'){roomsFromTitle=false;titleScreen.open()}else if(reason==='play')roomsFromTitle=false});
-titleScreen=mountTitleScreen({build:'0.61.24',hasProgress,beforeOpen(){endX(true);resetJoy();keys.clear();world.stop()},onPlay(){if(cooperative.blocked){roomsFromTitle=true;titleScreen.close();cooperative.open();return}titleScreen.close()},onNew(){if(cooperative.role!=='solo'){notify('Encerre a sala antes de iniciar outra fazenda.');return}newFromTitle=true;titleScreen.close();open('newDialog')},onProfile(){titleScreen.close();characters.open('title')},onMultiplayer(){roomsFromTitle=true;titleScreen.close();cooperative.open()},onHelp(){helpFromTitle=true;titleScreen.close();open('welcome')}});
+titleScreen=mountTitleScreen({build:'0.61.25',hasProgress,beforeOpen(){endX(true);resetJoy();keys.clear();world.stop()},onPlay(){if(cooperative.blocked){roomsFromTitle=true;titleScreen.close();cooperative.open();return}titleScreen.close()},onNew(){if(cooperative.role!=='solo'){notify('Encerre a sala antes de iniciar outra fazenda.');return}newFromTitle=true;titleScreen.close();open('newDialog')},onProfile(){titleScreen.close();characters.open('title')},onMultiplayer(){roomsFromTitle=true;titleScreen.close();cooperative.open()},onHelp(){helpFromTitle=true;titleScreen.close();open('welcome')}});
 $('newDialog').addEventListener('close',()=>{if(newFromTitle){newFromTitle=false;titleScreen.open()}});
 $('welcome').addEventListener('close',()=>{if(helpFromTitle){helpFromTitle=false;titleScreen.open()}});
 const sleepTransition=mountSleepTransition({world,state,advance(){rest();clock=0},save,hud,audio:soundscape,beforeOpen(){endX(true);resetJoy();keys.clear();world.stop();sleeping=true}});
@@ -237,7 +237,7 @@ function frame(now){const elapsed=now-last,dt=Math.min(.05,elapsed/1000);last=no
  const point=world.nearby(),n=near(),facingTile=['farm','homestead'].includes(world.area)?frontTile(state):null,tile=!state.held&&state.tool==='hand'&&['farm','homestead'].includes(world.area)?harvestTarget(state,facingTile??null)||facingTile:facingTile,station=stationAction(state,point),returnFeed=siloReturn(point);let message=world.inTruck?'X caçamba · Y descer · direção oposta para ré':world.nearTruck()?(state.held?'X guardar · segure X para abrir a caçamba':'X caminhonete · dirigir ou carregar'):world.stumpSelection?'X colocar o toco à frente · Y cancelar':world.horseRiding?'Direção contrária para dar ré · X carroça · Y desmontar':world.driving?'X roçadeira · Y descer · H chama cachorro e cavalo':station?'X '+station.label+(state.held?'':' · toque no objeto para mover'):state.held?(returnFeed?'X guardar ração · Y devolver à caixa':point?.type==='feed'&&world.area==='coop'&&['chickenFeed','corn'].includes(state.held)?'X encher o comedouro':point?.type==='kitchenTrash'?'X descartar '+ITEMS[state.held].name:point?.type==='shipping'||n==='shipping'?'X entregar '+ITEMS[state.held].name:'X guardar '+ITEMS[state.held].name+' na mochila'):state.tool==='flashlight'?'X acende ou apaga a lanterna':state.tool==='camera'?'X fotografa · P abre o registro':point?point.label+' · X para interagir':state.tool==='water'?'Toque X para regar · Segure X para molhar três quadrados':tile?.crop?CROPS[tile.crop].name+' · '+(tile.age>=CROPS[tile.crop].days?'X colher':tile.wet?'Terra molhada':'Precisa de água'):'X usar · Y retirar da mochila';
  if(world.bathing)message='Relaxando na cachoeira · Y para sair';if(message!==context){context=message;$('context').textContent=message;$('interactLabel').textContent=world.bathing?'Sair':world.stumpSelection?'Cancelar':world.horseRiding?'Desmontar':world.driving?'Descer':returnFeed?'Devolver':state.held?'Cancelar':'Retirar';$('actionLabel').textContent=world.stumpSelection?'Colocar':world.horseRiding?'Carroça':world.inTruck||world.nearTruck()?'Picape':world.driving?'Roçadeira':station?station.label:state.held?(point?.type==='feed'&&world.area==='coop'&&['chickenFeed','corn'].includes(state.held)?'Alimentar':point?.type==='kitchenTrash'?'Descartar':point?.type==='shipping'||n==='shipping'?'Entregar':'Guardar'):state.tool==='flashlight'?'Lanterna':state.tool==='camera'?'Fotografar':['dogPet','farmPet'].includes(point?.type)&&state.tool==='hand'?'Carinho':point?.type==='portal'?'Entrar':point?.type==='horse'&&state.tool==='hand'?'Montar':point?'Interagir':state.tool==='hand'?'Pegar':'Usar'}
  }const herdTick=cooperative?.role!=='guest'&&(!isPaused||expansion.allowsHerdMotion||cooperative?.ready);if(isPaused&&herdTick)world.refreshVehicle();if(herdTick&&advanceHerd(state,dt)){if(['barn','coop'].includes(world.area))world.travel(world.area,[state.player.x,state.player.z],true);save();hud()}cooperative?.tick(dt,moving);world.update(sleeping?dt:isPaused?0:dt,moving);const visitor=world.visitorStatus;if(!isPaused&&visitor.alertSerial!==visitorAlertSerial){visitorAlertSerial=visitor.alertSerial;if(visitor.active){soundscape.bark();notify((state.companion?.name||'Caramelo')+' avistou '+(visitor.species==='fox'?'uma raposa':'um ouriço')+'! Use X perto do cachorro ou do visitante para escolher como agir.');save()}}photography.update(isPaused?0:dt);faunaEncounters.update(isPaused?0:dt);soundscape.update(isPaused?0:dt);expansion.update();hudCalendar.update();requestAnimationFrame(frame)}
-hud();if(recoveredTractor)save();requestAnimationFrame(frame);if(copiedOriginal)notify('Fazenda original carregada. O progresso daqui fica na Fox Edition.');else titleScreen.open();
+hud();if(recoveredTractor)save();requestAnimationFrame(frame);if(copiedOriginal)notify('Fazenda original carregada. O progresso daqui fica em Santa Cruz.');else titleScreen.open();
 interiorEditor=mountInteriorEditor({world,state,canvas:$('farm'),canEdit:()=>!paused()&&cooperative?.role!=='guest'&&!state.held&&!state.carryingHay,save,beforeEdit(){endX(true);resetJoy();keys.clear();world.stop()}});
 let signPress=null;$('farm').addEventListener('pointerdown',e=>{signPress={x:e.clientX,y:e.clientY,at:performance.now()}});$('farm').addEventListener('pointerup',e=>{if(paused()||!signPress||Math.hypot(e.clientX-signPress.x,e.clientY-signPress.y)>8)return;const editFurniture=e.shiftKey||performance.now()-signPress.at>=500;signPress=null;const kitchen=world.pickKitchen(e.clientX,e.clientY);if(kitchen){explore(kitchen);return}if(!editFurniture){const bed=world.pickBed(e.clientX,e.clientY);if(bed){if(world.busy)return;explore(bed);return}}if(interiorEditor.pick(e.clientX,e.clientY))return;const point=world.pickSign(e.clientX,e.clientY);if(point)explore(point)});
 

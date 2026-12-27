@@ -226,11 +226,11 @@ function download(data,name){
  const a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);
 }
 $('#download-village').onclick=()=>{
- download({version:1,residents:Object.fromEntries(RESIDENTS.map(n=>[n.id,encodeLook(residentLook(n.id,edits))]))},'harvestao-elenco.json');
+ download({version:1,residents:Object.fromEntries(RESIDENTS.map(n=>[n.id,encodeLook(residentLook(n.id,edits))]))},'santa-cruz-elenco.json');
  $('#look-status').textContent='Visuais de '+RESIDENTS.length+' moradores preparados.';
 };
 $('#download-look').onclick=()=>{
- download(encodeLook(settings),editing?'harvestao-'+editing+'.json':'harvestao-personagem.json');
+ download(encodeLook(settings),editing?'santa-cruz-'+editing+'.json':'santa-cruz-personagem.json');
  $('#look-status').textContent='Arquivo do visual preparado.';
 };
 $('#import-look').onchange=async event=>{
