@@ -1,3 +1,11 @@
+import {lots as baseLots} from './block7-data.js';
+import {plots} from './districts7.js';
+const pilot={...baseLots,...plots};
+import {frontage7} from './block7.js';
+import {veranda} from './architecture7.js';
+import {strand} from './garden-art7.js';
+import {planned,bandstand,homeSites} from './plan7.js';
+import {unsurvey} from './town-survey.js';
 import {treeBounds,occludeTreeInstances,occludeInstancedOwner} from './camera-occlusion.js?v=0.61.13';
 import {lanePoint} from './v5-layout.js?v=0.61.3';
 import {frontage} from './lot-fronts.js';
@@ -12,7 +20,7 @@ import {createInteriorRoom,group,C,table,chair,shelf,rug,vase,lantern,npc} from 
 import {addResident,NEW_RESIDENTS} from './new-residents.js?v=0.60.25';
 import {colliderContains} from './scene-collisions.js?v=0.47';
 
-export const GAZEBO=Object.freeze({x:0,z:6.18,radius:2.65,floor:.45,columnRadius:2.45,stairHalfWidth:.92,tread:.48});
+export const GAZEBO=Object.freeze({x:0,z:planned?bandstand:6.18,radius:2.65,floor:.45,columnRadius:2.45,stairHalfWidth:.92,tread:.48});
 export function gazeboFloorHeight(x,z){
  const dx=x-GAZEBO.x,dz=z-GAZEBO.z,a=GAZEBO.radius*Math.cos(Math.PI/8);
  if(Math.abs(dx)<=a&&Math.abs(dz)<=a&&(Math.abs(dx)+Math.abs(dz))<=a*Math.SQRT2)return GAZEBO.floor;
@@ -25,18 +33,47 @@ export function buildGazebo(k,state={}){
  const deck=k.mesh(F,new T.CylinderGeometry(G.radius,G.radius,.18,8),'#bea577',0,G.floor-.09,G.z,1,1,1,'wood');deck.rotation.y=Math.PI/8;
  for(let dz=-2.16;dz<=2.17;dz+=.27){const half=Math.min(a,a*Math.SQRT2-Math.abs(dz))-.05;k.box(F,'#a99169',0,G.floor+.006,G.z+dz,half*2,.014,.016,'wood')}
  for(let i=0;i<8;i++){const angle=(i+.5)*Math.PI/4,x=Math.sin(angle)*G.columnRadius,z=G.z+Math.cos(angle)*G.columnRadius;
-  k.cyl(F,'#998061',x,1.64,z,.075,2.40,'wood');k.ball(F,'#d0bb91',x,2.90,z,.13,.12,.13,'wood');k.roundSolid(x,z,.09);
+  k.cyl(F,planned?'#2f625d':'#998061',x,1.64,z,.075,2.40,'wood');k.ball(F,'#d0bb91',x,2.90,z,.13,.12,.13,'wood');k.roundSolid(x,z,.09);
+  if(planned&&i!==7){
+   const r=G.columnRadius*Math.cos(Math.PI/8),a=angle+Math.PI/8;
+   const wall=k.box(F,'#dc9a60',Math.sin(a)*r,.26,G.z+Math.cos(a)*r,1.86,.32,.19);
+   wall.rotation.y=a;
+   for(const s of [-1,0,1]){
+    const u=Math.sin(a)*r+s*.53*Math.cos(a),v=G.z+Math.cos(a)*r-s*.53*Math.sin(a);
+    for(const sign of [-1,1])k.beam(F,'#244941',[u-sign*.24*Math.cos(a),.64,v+sign*.24*Math.sin(a)],[u+sign*.24*Math.cos(a),1.23,v-sign*.24*Math.sin(a)],.023);
+   }
+  }
   if(i!==7){const next=angle+Math.PI/4,xx=Math.sin(next)*G.columnRadius,zz=G.z+Math.cos(next)*G.columnRadius;for(const y of[.95,1.30])k.beam(F,'#c5b08a',[x,y,z],[xx,y,zz],.045,'wood');for(let j=1;j<5;j++){const t=j/5;k.cyl(F,'#b69d75',x+(xx-x)*t,.98,z+(zz-z)*t,.026,.66,'wood')}k.solid((x+xx)/2,(z+zz)/2,.11,Math.hypot(xx-x,zz-z),{angle:Math.atan2(xx-x,zz-z)})}
  }
  for(let i=0;i<2;i++){const z=front+(i+.5)*G.tread,top=gazeboFloorHeight(0,z);k.box(F,i?'#b6a27f':'#c3ae85',0,top-.07,z,G.stairHalfWidth*2,.14,G.tread+.008,'wood')}
  for(const side of[-1,1]){k.beam(F,'#bca582',[side*.94,1.18,front-.18],[side*1.04,.88,front+G.tread*2],.035,'wood');k.solid(side*1.04,front+G.tread,.09,G.tread*2)}
  // Only posts and rails block movement; the deck and both treads share the walker's height function.
  const roofMat=artisanMaterial('#78836f','clay').clone();roofMat.map=roofMat.map?.clone();roofMat.bumpMap=roofMat.map;roofMat.bumpScale=.035;roofMat.transparent=true;roofMat.opacity=1;roofMat.userData={regionOwned:true};
+ if(planned){
+  // Eight copper ribs and a painted terracotta fish-scale pattern. The
+  // material remains attached to the fading roof alone.
+  const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=192;
+  const ctx=canvas.getContext('2d');
+  ctx.fillStyle='#653b32';ctx.fillRect(0,0,1024,192);
+  for(let row=0;row<12;row++)for(let i=-1;i<64;i++){
+   const x=i*16+(row%2)*8,y=row*16;
+   ctx.fillStyle=['#be643e','#ce744c','#ac5939','#d58155'][(i+1+row*7+Math.floor(5*Math.sin(i+row)+5))%4];
+   ctx.beginPath();ctx.roundRect(x+.4,y+1,15,15.5,3);ctx.fill();
+   ctx.fillStyle='#f0ab70';ctx.fillRect(x+2,y+1,11,1);
+  }
+  for(let x=0;x<1024;x+=128){
+   ctx.fillStyle='#613b2d';ctx.fillRect(x,0,7,192);ctx.fillStyle='#eeb16c';ctx.fillRect(x+1,0,3,192);
+  }
+  ctx.fillStyle='#76442b';ctx.fillRect(0,184,1024,8);
+  roofMat.map?.dispose();roofMat.map=new T.CanvasTexture(canvas);
+  roofMat.map.colorSpace=T.SRGBColorSpace;roofMat.map.anisotropy=2;
+  roofMat.bumpMap=roofMat.map;roofMat.color.set('#fff2d9');
+ }
  const roof=k.mesh(k.dynamic,new T.ConeGeometry(3.24,1.28,8),roofMat,0,3.42,G.z,1,1,1);roof.rotation.y=Math.PI/8;roof.userData.seasonalExclude=true;
  k.cyl(F,'#d5bb85',0,4.18,G.z,.075,.30,'wood');k.ball(F,'#cab27d',0,4.43,G.z,.12,.14,.12);
- let roofOpen=false;k.animate(dt=>{const p=state.player,onDeck=p&&gazeboFloorHeight(p.x,p.z)===G.floor;if(!onDeck)roofOpen=false;else if(Math.hypot(p.x-G.x,p.z-G.z)<1.2)roofOpen=true;const target=roofOpen?.5:1;roofMat.opacity+=(target-roofMat.opacity)*(1-Math.exp(-dt*7));roofMat.depthWrite=roofMat.opacity>.98});
+ let roofOpen=false;k.animate(dt=>{const p=state.player,[px,pz]=p&&k.root.userData.surveyed?unsurvey(p.x,p.z):[p?.x,p?.z],onDeck=p&&gazeboFloorHeight(px,pz)===G.floor;if(!onDeck)roofOpen=false;else if(Math.hypot(px-G.x,pz-G.z)<1.2)roofOpen=true;const target=roofOpen?.5:1;roofMat.opacity+=(target-roofMat.opacity)*(1-Math.exp(-dt*7));roofMat.depthWrite=roofMat.opacity>.98});
  for(const part of F.children)if(!existing.has(part))part.userData.cameraOcclusionExclude=true;
- k.interact({x:0,z:front+1.35,type:'info',label:'Praça São Benedito',data:{name:'Praça São Benedito',text:'Suba os degraus e aproveite o coreto da Vila Santa Cruz. As árvores floridas deixam espaço para a música, os encontros e as histórias da praça.'},radius:1.1});
+ k.interact({x:0,z:front+1.35,type:'info',label:'Praça Nicanor Sampaio Albers',data:{name:'Praça Nicanor Sampaio Albers',text:'Suba os degraus e aproveite o coreto da Vila Santa Cruz. As árvores floridas deixam espaço para a música, os encontros e as histórias da praça.'},radius:1.1});
 }
 const home=(id,names,ids=[],color='#c9c1a4')=>({id,names,ids,color});
 const groups={
@@ -60,17 +97,30 @@ function laika(k,x,z){
 }
 export function buildLaneHomes(k,state,route){
  const list=groups[[route.from,route.to].sort().join(':')]||[],lots=[];
- list.forEach((h,i)=>{const [x,z,angle=0]=route.lots?.[i]||[i%2?8.4:-8.4,-17+Math.floor(i/2)*15];
+ list.forEach((h,i)=>{
+  if(planned&&route.lots&&!route.lots[i])return;
+  const [x,z,angle=0]=route.lots?.[i]||[i%2?8.4:-8.4,-17+Math.floor(i/2)*15];
   // Clear only decorative foliage under a new homestead, preserving the main trail.
   const inside=(px,pz)=>!route.lots&&Math.abs(px-x)<3.4&&Math.abs(pz-z)<4.1;
   for(const o of [...k.fixed.children])if(inside(o.position.x,o.position.z))k.fixed.remove(o);
   for(let j=k.colliders.length-1;j>=0;j--)if(inside(k.colliders[j].x,k.colliders[j].z))k.colliders.splice(j,1);
   for(let j=k.treePositions.length-1;j>=0;j--)if(inside(k.treePositions[j].x,k.treePositions[j].z))k.treePositions.splice(j,1);
   const start=k.fixed.children.length,first=k.colliders.length;
-  const entry=angle?lanePoint(x,z,angle,2.5):[x,z+2.5];
-  const exit=angle?lanePoint(x,z,angle,3.7):[x,z+3.7];
-  k.house(x,z,4.6,3.6,h.color,i%2?'#8b7890':'#82917c');
-  if(route.lots&&h.id!=='familia')frontage(k,x,z,angle?-.5:0);
+  const lot=planned&&pilot[h.id];
+  const entry=lot?lot.door.slice():angle?lanePoint(x,z,angle,2.5):[x,z+2.5];
+  const exit=lot?lot.exit.slice():angle?lanePoint(x,z,angle,3.7):[x,z+3.7];
+  const palette=planned&&pilot[h.id]?({helena:['#e9c482','#a75432'],cecilia:['#a0cab4','#835047'],antonio:['#dfa78e','#6c8493'],bento:['#e6cf8b','#b9603e']})[h.id]??[
+    ['#eda678','#a45639'],['#8ecabd','#9c4b31'],['#efcd84','#577688'],['#d39583','#935129'],
+    ['#91bdcf','#aa5442'],['#efd08c','#8d4c3b'],['#93b591','#526878']
+   ][Object.keys(plots).indexOf(h.id)%7]:planned&&h.id==='familia'?['#f1d082','#aa5937']:null;
+  const dwelling=k.house(x,z,4.6,3.6,...(palette||[h.color,i%2?'#8b7890':'#82917c']));
+  if(palette){
+   const variant=Object.keys(plots).indexOf(h.id);
+   veranda(k,dwelling,variant<0?h.id:['tome','familia',h.id][variant%3]);
+   strand(k,x,z,[[-2.66,.03,2.95,.54],[2.34,.06,2.86,.39],[-2.87,.02,2.25,.44]]);
+  }
+  if(lot)frontage7(k,h.id);
+  else if(route.lots&&h.id!=='familia')frontage(k,x,z,angle?-.5:0);
   if(!route.lots){k.path(x,z+2.9,1.35,2.2,'#bba580');const edge=x>0?x-2.8:x+2.8;k.path((x+edge)/2,z+3.65,Math.abs(x-edge)+1.2,1.3,'#bba580');
   // A short garden path connects each door with the winding shared lane.
   const roadX=3.6*Math.sin((z+3.65)*Math.PI/28)*Math.sin(Math.PI*Math.max(0,Math.min(1,(z+33.65)/60)));
@@ -86,7 +136,7 @@ export function buildLaneHomes(k,state,route){
    for(const c of k.colliders.slice(first)){rotate(c);c.angle=(c.angle||0)+angle}
    rotate(sign);
   }
-  k.sign(sign.x,sign.z,'Casa de '+h.names);k.portal({x:entry[0],z:entry[1],to:'residentHome',label:'Casa de '+h.names,radius:1.1,autoRadius:.65,data:{homeId:h.id,returnSpawn:exit,...(h.id==='familia'?{returnArea:'lake'}:{})}});
+  k.sign(sign.x,sign.z,'Casa de '+h.names);k.portal({x:entry[0],z:entry[1],to:'residentHome',label:'Casa de '+h.names,radius:1.1,autoRadius:.65,data:{homeId:h.id,returnSpawn:exit,...(route.area?{returnArea:route.area}:h.id==='familia'?{returnArea:'lake'}:{})}});
   if(h.id==='familia'){
    const dish=group(k.fixed,x+1.05,4.35,z-.5,.22);
    k.cyl(dish,'#6d797d',0,-.82,0,.064,1.65);
@@ -109,7 +159,7 @@ export function buildLaneHomes(k,state,route){
 }
 export function buildResidentHome(state={}){
  const h=allHomes.find(h=>h.id===state.residentHome)||allHomes[0],family=h.id==='familia';
- const k=createInteriorRoom({id:'residentHome',label:'Casa de '+h.names,w:12,d:10,wall:family?'#b7c9a1':h.color,returnTo:family?'lake':state.residentHomeArea||'valleyTrail',returnSpawn:family?[-6,-16.65+3.7]:state.residentHomeDoor||[0,12]}),F=k.fixed;
+ const k=createInteriorRoom({id:'residentHome',label:'Casa de '+h.names,w:12,d:10,wall:family?'#b7c9a1':h.color,returnTo:planned&&homeSites[h.id]?'village':family?'lake':state.residentHomeArea||'valleyTrail',returnSpawn:planned&&pilot[h.id]?pilot[h.id].exit.slice():planned&&homeSites[h.id]?[homeSites[h.id][0],homeSites[h.id][1]+3.7]:family?[-6,-16.65+3.7]:state.residentHomeDoor||[0,12]}),F=k.fixed;
  rug(k,0,1.5,3.2,3.5,family?'#baa276':'#9fa88a');shelf(k,-4.5,-4.3,2.1,'books');
  const tea=table(k,1.4,.7,2.8,1.6,.8);chair(k,1.4,-.6);chair(k,1.4,2,Math.PI);vase(k,tea,0,.9,0,'#a58db1');for(const dx of[-.8,.8]){k.cyl(tea,'#ded9bd',dx,.97,.1,.11,.19);k.cyl(tea,'#72583d',dx,1.07,.1,.084,.008)}
  k.box(F,'#8f9f79',3.8,.6,-3.7,2.8,1.2,1.0,'wood');k.box(F,C.trim,3.8,1.24,-3.7,3,.12,1.15,'wood');k.solid(3.8,-3.7,3,1.15);vase(k,F,4.5,1.32,-3.7);

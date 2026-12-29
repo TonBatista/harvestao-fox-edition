@@ -1,3 +1,6 @@
+import {upgradeTown} from './plan7-save.js';
+import {planned} from './plan7.js';
+import {prepareSanta7} from './santa7-migration.js';
 import {cargoOptions,restorePickup} from './pickup.js?v=0.61.24';
 import {mountValleyMap} from './valley-map.js?v=0.61.11';
 import {playEggCooking} from './egg-cooking.js?v=0.57.3';
@@ -15,14 +18,14 @@ import {mountFarmEditor} from './farm-editor.js?v=0.61.0';
 import {migrateFarmLayout} from './farm-customization.js?v=0.61.0';
 import {createPortalTrigger} from './portal-trigger.js?v=0.47';
 import {migrateCultivation} from './cultivation-layout.js?v=0.61.0';
-import {mountTitleScreen} from './title-screen.js?v=0.61.25';
-import {mountCharacters} from './revisao/interface.js?v=0.61.25';
+import {mountTitleScreen} from './title-screen.js?v=0.62.0';
+import {mountCharacters} from './revisao/interface.js?v=0.62.0';
 import {refreshPilotDyes} from './revisao/resident-pilot.js?v=0.60.25';
-import {mountCooperative} from './multiplayer.js?v=0.61.25';
+import {mountCooperative} from './multiplayer.js?v=0.62.0';
 import {mountTelescopeView} from './telescope-view.js?v=0.47';
 import {mountFieldInventory} from './field-inventory-ui.js?v=0.60.18';
 import {migrateProfile} from './profile-rules.js?v=0.60.8';
-import {mountProfileMenu} from './profile-menu.js?v=0.61.25';
+import {mountProfileMenu} from './profile-menu.js?v=0.62.0';
 import {mountHudCalendar} from './hud-calendar.js?v=0.60.18';
 import {mountExpansionUI} from './expansion-ui.js?v=0.61.24';
 import {migrateHomesteads,selectLot,lotState} from './homestead-rules.js?v=0.61.11';
@@ -31,18 +34,20 @@ import {freshState,validSave,ITEMS,migrateSeedStorage,collectEgg,waterThree,hoeT
 import {LIVESTOCK as ANIMALS,migrateAnimalCare,pickHay,returnHay,useChickenSilo,feedAnimal,petAnimal,animalStatus,advanceAnimalDay} from './animal-care.js?v=0.61.11';
 import {mountSoundscape} from './soundscape.js?v=0.60.23';
 import {mountFaunaEncounters} from './fauna-sounds.js?v=0.55.0';
-import {mountPhotographyUI} from './photo-ui.js?v=0.61.25';
+import {mountPhotographyUI} from './photo-ui.js?v=0.62.0';
 import {migrateBirding} from './birding.js?v=0.61.12';
 import {mountJoystick} from './controls.js?v=0.47';
 import {mountZoomControls} from './camera-controls.js?v=0.47';
 import {createWorld} from './world.js?v=0.61.24';
 import {award, xpForLevel, playerLevel, skillState, canStats, CANS, stoneCount, forgeCan, forgeAxe, axeGrade, AXES, LARGE_STUMP_PRACTICE, RECIPES, canCook, cookRecipe, discardKitchenItem, maxEnergy, practiceCount, hoeChargeReady, strikeResource, WEAR_TOOLS, toolCondition, toolPrice, toolBlocked, restoreTool, wearTool, moveVehicleWear, vehicleBreakdownNotice, requestVehicleTow, tractorCondition, cartCondition} from './player-skills.js?v=5';
-import {FOX_SAVE_KEY as KEY,backupBeforeValley,openValleySave} from './fox-save-transfer.js?v=0.61.0';
+import {FOX_SAVE_KEY,backupBeforeValley,openValleySave} from './fox-save-transfer.js?v=0.61.0';
+const KEY=FOX_SAVE_KEY;
 const $=id=>document.getElementById(id);let state=freshState(),storageOK=true,hasProgress=false,copiedOriginal=false;
 let backupBlocked=false;
 try{backupBeforeValley(localStorage)}catch{backupBlocked=true}
 try{const {data,copied}=backupBlocked?{data:JSON.parse(localStorage.getItem(KEY))}:openValleySave(localStorage,validSave);if(validSave(data)){state=data;hasProgress=true;copiedOriginal=copied}}catch{backupBlocked=true}
 
+if(hasProgress&&!backupBlocked){try{(planned?upgradeTown:prepareSanta7)(state,localStorage,KEY)}catch{backupBlocked=true}}else if(!hasProgress){state.santa7=3;if(planned){state.streetPlan=7;state.coastPlan=5;state.eastPlan=6}}state.townSurvey=1;
 state.inventory??=[];migrateAnimalCare(state);migrateBirding(state);migrateHomesteads(state);migrateTransport(state);migrateProfile(state);migrateSeedStorage(state);migrateCultivation(state);migrateFarmLayout(state);
 refreshPilotDyes(state.profile);economyState(state);skillState(state);normalizeEquippedTool(state);
 const recoveredTractor=recoverTractorOnce(state);restorePickup(state);
@@ -205,7 +210,7 @@ $('action').onpointerdown=e=>{e.preventDefault();$('action').setPointerCapture?.
 $('start').onclick=()=>{helpFromTitle=false;$('welcome').close();save();notify('X pega, guarda e interage. Y cancela ou retira da mochila.')};$('saveButton').onclick=()=>{save();notify(storageOK?'Fazenda salva.':'Use Baixar progresso para salvar.')};$('helpButton').onclick=()=>{$('menu').close();open('welcome')};$('confirmSleep').onclick=()=>{if(cooperative?.role==='guest'){notify('O dono da sala cuida do descanso e da mudança de dia para os dois.');return;}$('sleepDialog').close();sleepTransition.start()};
 $('newButton').onclick=()=>{$('menu').close();open('newDialog')};$('confirmNew').onclick=()=>{if(cooperative?.role!=='solo'){notify('Encerre a sala antes de iniciar outra fazenda.');return;}if(newFromTitle){newFromTitle=false;profileReturn='title'}const fresh=freshState(false);fresh.profile={...state.profile};fresh.companion={...state.companion};Object.keys(state).forEach(k=>delete state[k]);Object.assign(state,fresh);migrateAnimalCare(state);migrateBirding(state);migrateHomesteads(state);migrateTransport(state);migrateProfile(state);migrateSeedStorage(state);migrateCultivation(state);migrateFarmLayout(state);recoverTractorOnce(state);restorePickup(state);world.refreshFarmLayout?.();refreshPilotDyes(state.profile);world.rebuild();world.travel('farm',[state.player.x,state.player.z],true);world.setAvatar(state.profile);profileMenu.refresh();fieldInventory.refresh();select('hand');$('newDialog').close();characters.open();notify('Sua nova fazenda está pronta.');save()};
 $('exportButton').onclick=()=>{const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(savedState(),null,2)],{type:'application/json'}));a.href=url;a.download='harvestao-progresso.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
-$('importSave').onchange=async e=>{if(cooperative?.role!=='solo'){notify('Encerre a sala antes de importar outra fazenda.');e.target.value='';return;}const file=e.target.files[0];if(!file)return;try{const data=JSON.parse(await file.text());if(!validSave(data))throw Error();Object.keys(state).forEach(k=>delete state[k]);Object.assign(state,data);state.inventory??=[];migrateAnimalCare(state);migrateBirding(state);migrateHomesteads(state);migrateTransport(state);migrateProfile(state);migrateSeedStorage(state);migrateCultivation(state);migrateFarmLayout(state);recoverTractorOnce(state);restorePickup(state);world.refreshFarmLayout?.();refreshPilotDyes(state.profile);world.rebuild();world.travel(state.region||'farm',[state.player.x,state.player.z],true);world.setAvatar(state.profile);profileMenu.refresh();fieldInventory.refresh();select(normalizeEquippedTool(state));save();$('menu').close();notify('Progresso importado.')}catch{notify('Este arquivo não contém um progresso válido.')}e.target.value=''};
+$('importSave').onchange=async e=>{if(cooperative?.role!=='solo'){notify('Encerre a sala antes de importar outra fazenda.');e.target.value='';return;}const file=e.target.files[0];if(!file)return;try{const data=JSON.parse(await file.text());if(!validSave(data))throw Error();(planned?upgradeTown:prepareSanta7)(data,localStorage,KEY+'-import');data.townSurvey=1;Object.keys(state).forEach(k=>delete state[k]);Object.assign(state,data);state.inventory??=[];migrateAnimalCare(state);migrateBirding(state);migrateHomesteads(state);migrateTransport(state);migrateProfile(state);migrateSeedStorage(state);migrateCultivation(state);migrateFarmLayout(state);recoverTractorOnce(state);restorePickup(state);world.refreshFarmLayout?.();refreshPilotDyes(state.profile);world.rebuild();world.travel(state.region||'farm',[state.player.x,state.player.z],true);world.setAvatar(state.profile);profileMenu.refresh();fieldInventory.refresh();select(normalizeEquippedTool(state));save();$('menu').close();notify('Progresso importado.')}catch{notify('Este arquivo não contém um progresso válido.')}e.target.value=''};
 addEventListener('keydown',e=>{if(e.target instanceof Element&&e.target.closest('input,textarea,select,[contenteditable="true"]'))return;if(['KeyY','Escape'].includes(e.code)){e.preventDefault();if(!e.repeat)cancelOrRetrieve();return}if((e.code==='Space'||e.code==='Enter')&&e.target instanceof Element&&e.target.closest('button'))return;if(['KeyX','Space','KeyE'].includes(e.code)){e.preventDefault();if(!e.repeat)beginX();return}if(paused())return;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();keys.add(e.code);if(e.repeat)return;if(e.code==='KeyQ'){const ids=usableTools(state);select(ids[(ids.indexOf(state.tool)+1)%ids.length])}if(e.code==='KeyP')photography.openAlbum();if(e.code==='KeyI')fieldInventory.openBag();if(e.code==='KeyM')$('mapButton').click();if(e.code==='KeyH')$('whistleButton').click();if(e.code.startsWith('Digit')){const digit=Number(e.code.slice(5)),id=usableTools(state)[digit===0?9:digit-1];if(id){if(id==='seed'&&!(state.bags?.[state.seed]>0)){notify('As sementes estão no baú da casa.');return}select(id)}}});
 addEventListener('keyup',e=>{keys.delete(e.code);if(['KeyX','Space','KeyE'].includes(e.code))endX()});addEventListener('blur',()=>{endX(true);keys.clear();resetJoy();world.stop();save()});document.addEventListener('visibilitychange',()=>{if(document.hidden){endX(true);keys.clear();resetJoy();world.stop();save()}});addEventListener('pagehide',save);
 
@@ -226,7 +231,7 @@ const characters=mountCharacters({state,world,save,beforeOpen(){endX(true);reset
 cooperative=mountCooperative({state,world,notify,writeLocal,refresh:refreshCooperative,beforeOpen(){endX(true);resetJoy();keys.clear();world.stop()},onProfile(){characters.open('room')}});
 document.getElementById('profileMenu').addEventListener('close',()=>{const destination=profileReturn;profileReturn='';if(destination==='characters')characters.open(charactersReturn);else if(destination==='room')cooperative.open();else if(destination==='title')titleScreen.open()});
 cooperative.menu.element.addEventListener('close',()=>{const reason=cooperative.menu.element.dataset.closeReason;if(roomsFromTitle&&reason==='back'){roomsFromTitle=false;titleScreen.open()}else if(reason==='play')roomsFromTitle=false});
-titleScreen=mountTitleScreen({build:'0.61.25',hasProgress,beforeOpen(){endX(true);resetJoy();keys.clear();world.stop()},onPlay(){if(cooperative.blocked){roomsFromTitle=true;titleScreen.close();cooperative.open();return}titleScreen.close()},onNew(){if(cooperative.role!=='solo'){notify('Encerre a sala antes de iniciar outra fazenda.');return}newFromTitle=true;titleScreen.close();open('newDialog')},onProfile(){titleScreen.close();characters.open('title')},onMultiplayer(){roomsFromTitle=true;titleScreen.close();cooperative.open()},onHelp(){helpFromTitle=true;titleScreen.close();open('welcome')}});
+titleScreen=mountTitleScreen({build:'0.62.0',hasProgress,beforeOpen(){endX(true);resetJoy();keys.clear();world.stop()},onPlay(){if(cooperative.blocked){roomsFromTitle=true;titleScreen.close();cooperative.open();return}titleScreen.close()},onNew(){if(cooperative.role!=='solo'){notify('Encerre a sala antes de iniciar outra fazenda.');return}newFromTitle=true;titleScreen.close();open('newDialog')},onProfile(){titleScreen.close();characters.open('title')},onMultiplayer(){roomsFromTitle=true;titleScreen.close();cooperative.open()},onHelp(){helpFromTitle=true;titleScreen.close();open('welcome')}});
 $('newDialog').addEventListener('close',()=>{if(newFromTitle){newFromTitle=false;titleScreen.open()}});
 $('welcome').addEventListener('close',()=>{if(helpFromTitle){helpFromTitle=false;titleScreen.open()}});
 const sleepTransition=mountSleepTransition({world,state,advance(){rest();clock=0},save,hud,audio:soundscape,beforeOpen(){endX(true);resetJoy();keys.clear();world.stop();sleeping=true}});
@@ -293,8 +298,8 @@ function showVehicleBreakdown(kind){
  if(isTractor&&world.driving)world.toggleTractor();
  if(!isTractor&&world.horseCartAttached)world.toggleHorseCart();
  const close=()=>ruralUtilityDialog.close();
- openRuralUtility('Pane '+(isTractor?'no trator':'na carroça'),(isTractor?'O ':'A ')+vehicle+' quebrou no caminho. Chame o Caio ou passe na oficina mecânica da Vila Santa Cruz.',[
-  {name:'Chamar o Caio',primary:true,run(){requestVehicleTow(state,kind);save();openRuralUtility('Caio · Oficina Mecânica','Ô, quebrou mesmo. Eu vou cuidar do resgate. Passa lá na oficina pra gente acertar o conserto.',[{name:'Pode deixar',primary:true,run:close}])}},
+ openRuralUtility('Pane '+(isTractor?'no trator':'na carroça'),(isTractor?'O ':'A ')+vehicle+' quebrou no caminho. Chame o mecânico ou passe na oficina mecânica da Vila Santa Cruz.',[
+  {name:'Chamar o mecânico',primary:true,run(){requestVehicleTow(state,kind);save();openRuralUtility('Mecânico · Oficina Mecânica','Ô, quebrou mesmo. Eu vou cuidar do resgate. Passa lá na oficina pra gente acertar o conserto.',[{name:'Pode deixar',primary:true,run:close}])}},
   {name:'Ir à oficina depois',run:close}
  ]);
  save();hud();

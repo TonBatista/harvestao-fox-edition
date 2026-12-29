@@ -1,3 +1,5 @@
+import {planned,grade} from './plan7.js';
+import {unsurvey} from './town-survey.js';
 import {serraHeight} from './serra.js';
 import {porchHeight} from './lake-bank.js?v=0.61.3';
 import {valleyHeight} from './v5-layout.js?v=0.61.11';
@@ -9,12 +11,12 @@ import {createKit} from './region-kit.js?v=0.61.0';
 import {artisanMaterial} from './art-direction.js?v=0.61.0';
 const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
 // All walkers and ground vertices sample this same continuous surface.
-function landHeight(area,x,z){if(area==='lake'&&x>2.73&&x<19.1&&z>=-4.89&&z<=-1.68)return .16;
+function landHeight(area,x,z){
  if(area==='lake')return porchHeight(x,z);
  if(area==='beach'&&x>-.58&&x<11.77&&z>3.48&&z<6.52)return .285*smooth(-.58,.17,x);
- if(area==='beach')return coastalGroundHeight(x,z);if(area==='mountain')return serraHeight(x,z);if(area==='village')return villageGroundHeight(x,z);if(area==='valleyTrail')return valleyHeight(x,z);return 0}
+ if(area==='beach')return coastalGroundHeight(x,z);if(area==='mountain')return serraHeight(x,z);if(area==='village'&&planned)return grade(z);if(area==='village')return villageGroundHeight(x,z);if(area==='valleyTrail')return valleyHeight(x,z);return 0}
 // Structural ground stays below raised walkable platforms.
-export function terrainHeight(area,x,z){return area==='village'?villageWalkHeight(x,z)+gazeboFloorHeight(x,z):landHeight(area,x,z)}
+export function terrainHeight(area,x,z){if(area==='village'&&planned)return grade(z)+gazeboFloorHeight(x,z);if(area==='village'){const [a,b]=unsurvey(x,z);return villageWalkHeight(a,b)+gazeboFloorHeight(a,b)}return landHeight(area,x,z)}
 export function applyRelief(region){
  if(region.indoors||!['mountain','village','valleyTrail'].includes(region.id)||region.root.userData.reliefApplied)return;
  region.root.userData.reliefApplied=true;region.root.updateMatrixWorld(true);
@@ -23,9 +25,23 @@ export function applyRelief(region){
  for(const o of [...region.fixed.children]){
   if(o.userData.absoluteSurface)continue;bounds.setFromObject(o);const w=bounds.max.x-bounds.min.x,d=bounds.max.z-bounds.min.z;
   if(o.userData.reliefSurface){const g=o.geometry,a=g.attributes.position;for(let i=0;i<a.count;i++)a.setY(i,a.getY(i)+landHeight(region.id,a.getX(i),a.getZ(i)));g.computeVertexNormals();g.computeBoundingSphere()}else if(o.isMesh&&bounds.max.y<.13&&w>.5&&d>.5){
-   const inv=o.matrixWorld.clone().invert(),g=new T.PlaneGeometry(w,d,Math.max(1,Math.ceil(w*2)),Math.max(1,Math.ceil(d*2)));g.rotateX(-Math.PI/2);
+   // Each grade change in town lands on an integer metre. Retain those
+   // rows but avoid sub-metre tessellation on both large grass meshes.
+   const lawn=planned&&region.id==='village'&&w>40&&d>60;
+   const inv=o.matrixWorld.clone().invert(),g=new T.PlaneGeometry(w,d,Math.max(1,Math.ceil(w*(lawn?.75:2))),Math.max(1,Math.ceil(d*(lawn?1:2))));g.rotateX(-Math.PI/2);
    const a=g.attributes.position,uv=g.attributes.uv,cx=(bounds.min.x+bounds.max.x)/2,cz=(bounds.min.z+bounds.max.z)/2,y=bounds.max.y;
    for(let i=0;i<a.count;i++){const x=a.getX(i)+cx,z=a.getZ(i)+cz;pos.set(x,y+landHeight(region.id,x,z),z).applyMatrix4(inv);a.setXYZ(i,pos.x,pos.y,pos.z);uv.setXY(i,x/1.7,z/1.7)}
+   if(lawn){
+    const tones=[],tint=new T.Color(),lo=new T.Color('#658649'),hi=new T.Color('#e7ca80');
+    for(let i=0;i<a.count;i++){
+     const x=uv.getX(i)*1.7,z=uv.getY(i)*1.7;
+     const patch=Math.sin(x*.61+Math.sin(z*.51))*.24+.18*Math.cos(z*.83-x*.36)+.15*Math.sin(x*1.87-z*.73);
+     tint.copy(lo).lerp(hi,Math.min(.85,Math.max(.07,.45+patch)));
+     tones.push(tint.r,tint.g,tint.b);
+    }
+    g.setAttribute('color',new T.Float32BufferAttribute(tones,3));
+    o.material=o.material.clone();o.material.vertexColors=true;o.material.color.set('#fafbef');o.material.userData.regionOwned=true;
+   }
    g.computeVertexNormals();g.computeBoundingSphere();if(!o.geometry.userData.shared)o.geometry.dispose();o.geometry=g;
   }else{o.position.y+=landHeight(region.id,o.position.x,o.position.z);o.updateMatrix()}
  }

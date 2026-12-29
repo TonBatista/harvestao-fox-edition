@@ -25,7 +25,7 @@ test('Iluminação da rua sul acompanha uma única vez o desnível de 1,20 m',()
 });
 test('Os oito postes da praça têm luz e base na mesma calçada',()=>{
  const noop=()=>{},dynamic=new T.Group(),poles=[];
- square({dynamic,box:noop,cyl:noop,ball:noop,beam:noop,solid:noop,plant:noop,animate:noop,roundSolid:(x,z)=>poles.push([x,z])},{},(x,z)=>pavingLift(pavement(x,z)?.kind));
+ square({dynamic,tree:noop,house:noop,sign:noop,interact:noop,box:()=>new T.Group(),cyl:noop,ball:noop,beam:noop,solid:noop,plant:noop,animate:noop,roundSolid:(x,z)=>poles.push([x,z])},{},(x,z)=>pavingLift(pavement(x,z)?.kind));
  assert.equal(poles.length,8);
  poles.forEach(([x,z],i)=>{
   assert.equal(pavement(x,z)?.kind,'walk');

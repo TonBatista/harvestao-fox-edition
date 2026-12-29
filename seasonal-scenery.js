@@ -173,7 +173,7 @@ export function createSeasonalScenery({season = 0, indoors = false} = {}) {
     uniforms.seasonSnowColor.value.set(look.snowColor);
     uniforms.seasonSnow.value = look.snow;
     uniforms.seasonEnabled.value = inside ? 0 : 1;
-    uniforms.seasonFoliageMix.value = kind === 'pine' ? .55 : vegetation ? .94 : ground ? (currentSeason === 2 ? .68 : entry.source.userData.verge ? .14 : .48) : 0;
+    uniforms.seasonFoliageMix.value = entry.source.userData.paintedSpray ? (currentSeason===2?.48:.085) : kind === 'pine' ? .55 : vegetation ? .94 : ground ? (currentSeason === 2 ? .68 : entry.source.userData.verge ? .14 : .48) : 0;
   }
 
   function decorate(source, kind) {

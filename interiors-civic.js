@@ -1,3 +1,4 @@
+import {addResident as staff} from './new-residents.js?v=0.60.25';
 import {addNewResidents} from './new-residents.js?v=0.60.25';
 import * as T from './three.module.js';
 import {createInteriorRoom,group,C,table,chair,shelf,rug,vase,lantern,npc} from './rural-room.js?v=0.60.25';
@@ -55,7 +56,7 @@ export function buildLibrary(){
  return k.finishRoom();
 }
 
-export function buildClinic(){
+export function buildClinic(state={}){
  const k=createInteriorRoom({id:'clinic',label:'Clínica da Clara',w:12,d:10,wall:'#f1f2eb',wallKind:'plain',returnTo:'village',returnSpawn:[-23.7,13.6]}),F=k.fixed;
  rug(k,1.5,2.10,3.1,2.75,'#a0af9b');
  const bed=group(F,-3.72,0,-.65);for(const sx of[-.90,.90])for(const sz of[-1.36,1.36])k.cyl(bed,'#81948b',sx,.42,sz,.06,.80);k.box(bed,C.iron,0,.68,0,2.05,.12,3.08);k.box(bed,'#e3dfc7',0,.86,0,2.0,.28,3.0,'fabric');k.box(bed,'#7ec2ca',0,1.03,.42,2.04,.095,2.12,'fabric');k.box(bed,'#efe7cf',0,1.075,-1.04,1.61,.19,.65,'fabric');for(const sx of[-.92,.92])k.beam(bed,'#8b9c92',[sx,.65,-1.51],[sx,1.45,-1.51],.045,'plain');k.beam(bed,'#8b9c92',[-.92,1.43,-1.51],[.92,1.43,-1.51],.045,'plain');k.solid(-3.72,-.65,2.15,3.15);
@@ -67,6 +68,13 @@ export function buildClinic(){
  const care=table(k,-3.73,2.18,1.72,.88,.70);for(let j=0;j<3;j++)k.box(care,'#ece2cb',-.45+j*.42,.83,.10,.30,.12,.43,'fabric');k.box(care,'#a0ad9c',.10,.85,-.23,.62,.18,.28);k.box(care,'#dedcc1',.10,.952,-.23,.14,.018,.21);k.box(care,'#dedcc1',.10,.952,-.23,.33,.018,.08);leafPrint(k,-5.85,1.55);lantern(k,-5.85,2.25,-2.3);
  // A tiny kettle breathes above a shelf of mountain herbs; just two cheap meshes move.
  const tea=table(k,-4.48,-4.25,1.72,.82,.74);k.cyl(tea,'#9f967f',0,.93,0,.19,.28);k.cyl(tea,'#b5a78b',0,1.10,0,.20,.06);k.ball(tea,'#8d846d',0,1.15,0,.045,.045,.045);const steam=[];for(let i=0;i<2;i++){const puff=k.ball(k.dynamic,'#dce0d0',-4.48+i*.08,1.32+i*.18,-4.25,.05,.12,.05);puff.castShadow=false;steam.push(puff)}k.animate((dt,time)=>steam.forEach((p,i)=>{p.position.y=1.30+((time*.13+i*.22)%.65);p.position.x=-4.48+Math.sin(time*.8+i)*.055;p.scale.set(.04,.10,.04)}));
+ staff(k,'caio',state,{indoors:true});
+ const dental=group(F,-1.27,0,-.42);
+ k.cyl(dental,'#889b96',0,.29,0,.26,.58);
+ k.box(dental,'#6ea7a1',0,.63,0,.76,.18,1.02,'fabric');
+ k.box(dental,'#6ea7a1',0,1,-.53,.72,.88,.18,'fabric').rotation.x=-.33;
+ k.box(dental,'#f1ecdb',0,1.46,-.68,.51,.26,.18,'fabric');
+ k.solid(-1.27,-.42,.78,1.32);
  const clara=npc(k,{name:'Clara',text:'Aqui até o chá tem gosto de montanha. Cuide do corpo como cuida da terra: água, alimento e descanso fazem parte de uma boa colheita.',x:.86,z:-1.90,shirt:'#f8f8ef',hair:'#8a735b',seed:1});
  k.box(clara,'#f6f6ee',0,.60,.13,.45,.59,.15);for(const side of[-1,1]){k.box(clara,'#d6e6df',side*.13,.49,.22,.12,.11,.02);const collar=k.box(clara,'#fffef5',side*.07,.86,.20,.10,.23,.025);collar.rotation.z=side*.35} info(k,-3.73,3.24,'Cuidados da fazenda','Panos limpos, ataduras e uma caixinha de primeiros socorros ficam prontos para os pequenos arranhões da rotina no campo.');
  info(k,3.85,-3.18,'Botica da Clara','Potes de camomila, erva-cidreira e folhas secas da montanha. Cada etiqueta traz a data da coleta e o nome de quem trouxe as ervas.');

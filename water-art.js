@@ -1,3 +1,4 @@
+import {surveyActive} from './survey7.js';
 import * as T from './three.module.js';
 
 // Uma textura periódica de 64 KiB compartilhada por todos os distritos.
@@ -30,9 +31,10 @@ export function waterClock(time){clock.value=time}
 // O perfil da margem é calculado por vértice, não por fragmento.
 const coastVertex=`
  vec2 q=waterPos.xz;
- float east=q.x-1.3-sin(q.y*.19)*1.05-cos(q.y*.36)*.42
-  -32.*(1.-smoothstep(-70.,-27.,q.y))+19.*smoothstep(17.,46.,q.y);
- float south=q.y-53.-5.*sin((q.x+110.)*.046)-2.*cos((q.x+110.)*.11);
+ float phase=q.y${surveyActive?'-66.*smoothstep(6.,48.,q.y)':''};
+ float east=q.x-1.3-sin(phase*.19)*1.05-cos(phase*.36)*.42
+  -32.*(1.-smoothstep(-51.,-16.,q.y))+19.*smoothstep(${surveyActive?"81.,104.":"73.,102."},q.y);
+ float south=q.y-109.-5.*sin((q.x+110.)*.046)-2.*cos((q.x+110.)*.11);
  waterUV.x=max(east,south);
 `;
 const ocean=`
@@ -69,7 +71,7 @@ const ocean=`
 const lake=`
  vec3 wave=texture2D(waterField,p*.084+vec2(-.008,.006)*t).rgb;
  vec3 bed=texture2D(waterField,p*.166+.07*wave.gb+vec2(.005,-.008)*t).rgb;
- float depth=max(0.,17.3-length(p*vec2(1.,1.25))+.37*(wave.g-.5));
+ float depth=max(0.,min(waterUV.x,waterUV.y)+.37*(wave.g-.5));
  vec3 pool=mix(vec3(.32,.57,.39),vec3(.055,.42,.39),smoothstep(.0,2.8,depth));
  pool=mix(pool,vec3(.023,.198,.275),smoothstep(1.,10.,depth));
  pool+=vec3(.22,.34,.25)*bed.r*exp(-.32*depth)+vec3(.13,.24,.25)*smoothstep(.76,.98,wave.b)*bed.g;
@@ -110,10 +112,11 @@ export function waterMaterial(k,color,mode='river'){
   s.uniforms.waterField={value:field??=ripples()};s.uniforms.waterTime=clock;
   const vars='varying vec3 waterPos; varying vec2 waterUV;\n';
   s.vertexShader=vars+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
-   waterPos=position${mode==='coast'?'-vec3(110.,0.,80.)':''};waterUV=uv;
+   waterPos=position${mode==='coast'?'-vec3(110.,0.,24.)':''};waterUV=uv;
+   ${mode==='sea'&&surveyActive?'waterPos.z+=66.;':''}
    ${programs[mode]===ocean?coastVertex:''}`);
   s.fragmentShader=vars+'uniform sampler2D waterField; uniform float waterTime;\n'+s.fragmentShader.replace('#include <color_fragment>',
-    'vec2 p=waterPos.xz; float t=waterTime;\n'+programs[mode]);
+    'vec2 p=waterPos.xz; '+(mode==='sea'&&surveyActive?'p.y-=66.;':'')+'float t=waterTime;\n'+programs[mode]);
  };
  return m;
 }

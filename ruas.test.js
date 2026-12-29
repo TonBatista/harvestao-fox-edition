@@ -143,19 +143,17 @@ test('treliça da Lua encontra a serra sem degrau e com espaço de manobra',asyn
   for(let i=0;i<8;i++)assert.ok(field.allows(chassis({x,z,angle:i*Math.PI/4})),[x,z,i].join('/'));
 });
 
-test('vão da entrada da vila sem triângulos de rua, sarjeta ou passeio',()=>{
+test('V7: rua contínua sobre a antiga vala removida, sem guarda fantasma',()=>{
  const v=buildVillage(freshState());addVillageStreets(v);
- for(const name of ['walk','road','gutter']){
-  const g=v.fixed.getObjectByName('village-'+name).geometry;
-  const a=g.attributes.position;
-  let west=false,east=false;
-  for(let i=0;i<g.index.count;i+=3){
+ const g=v.fixed.getObjectByName('village-road').geometry;
+ const a=g.attributes.position;
+ for(const z of [16.18,-12.75])for(let x=-36.8;x<-30;x+=.2){
+  let covered=false;
+  for(let i=0;i<g.index.count&&!covered;i+=3){
    const ids=[0,1,2].map(t=>g.index.getX(i+t)),xs=ids.map(j=>a.getX(j)),zs=ids.map(j=>a.getZ(j));
-   if(Math.max(...zs)<=10.2||Math.min(...zs)>=22.1)continue;
-   assert.ok(Math.max(...xs)<=-35||Math.min(...xs)>=-31,name);
-   west||=Math.max(...xs)===-35;east||=Math.min(...xs)===-31;
+   covered=x>=Math.min(...xs)&&x<=Math.max(...xs)&&z>=Math.min(...zs)&&z<=Math.max(...zs);
   }
-  assert.ok(west&&east);
+  assert.ok(covered,[x,z].join(','));
  }
 });
 

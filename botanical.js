@@ -56,7 +56,8 @@ export function leafLight(m){
 export function foliage(kind='leaf'){
  if(!materials.has(kind)){
   const m=new T.MeshStandardMaterial({vertexColors:true,roughness:.81,side:T.DoubleSide,map:kind==='grass'?null:veinMap()});
-  m.name='fox-folhagem-'+kind;m.userData.seasonSurface=kind;
+  m.name='fox-folhagem-'+kind;m.userData.seasonSurface=kind==='ramagem'?'leaf':kind;
+  if(kind==='ramagem')m.userData.paintedSpray=true;
   materials.set(kind,leafLight(m));
  }
  return materials.get(kind);
@@ -295,4 +296,43 @@ export function wildflowers(parent,points,height){
   blooms.setMatrixAt(i,matrix);
  });
  blooms.receiveShadow=true;parent.add(blooms);
+}
+
+// Branch forks and folded leaf sprays share the same deterministic skeleton.
+const sprays=new Map();
+export function streetTree(kind,light=false){
+ const key=kind+(light?5:0);
+ if(sprays.has(key))return sprays.get(key);
+ const wide=[1.18,1.02,1.25,1.04,.86][kind],tall=[1,1.12,.92,1.03,1.26][kind];
+ const flower=['#e293d1','#ffc849',null,'#ff947e',null][kind];
+ const limbs=[];
+ const shape=meshData();
+ const seed=kind*131;
+ const greens=kind===4?['#28594b','#397557','#6b9a60','#92b568']:['#21472f','#37693e','#63923c','#a1bf4c'];
+ const elbow=[.12,.92*tall,-.04];
+ limbs.push([[0,0,0],elbow,.135],[elbow,[-.07,1.87*tall,.1],.098]);
+ for(let i=0;i<8;i++){
+  const a=i*2.399+seed,t=i/8,r=(1-.48*t)*wide;
+  const y=(1.65+t*1.35)*tall;
+  const origin=[.12-.19*t,(.92+.95*t)*tall,-.04+.14*t];
+  const fork=[cos(a)*r*.74,y,sin(a)*r*.74];
+  limbs.push([origin,fork,.064-t*.032]);
+  for(const side of [-1,1]){
+   const b=a+side*.64;
+   const x=fork[0]+.36*wide*cos(b),z=fork[2]+.36*wide*sin(b),h=y+.22+.38*rand(i+seed+side);
+   limbs.push([fork,[x,h,z],.035]);
+   for(let j=0;j<15;j+=light?2:1){
+    const n=seed+i*73+side*21+j,angle=j*2.4+b+.45*rand(n),f=j/15;
+    const l=(.59+.48*rand(n+22))*(1-.29*f)*wide;
+    const col=greens[Math.min(3,Math.floor(2.8*f+rand(n+20)))];
+    shape.blade(x,h-.13+f*.33,z,angle,l,(f-.50)*.91*tall-(kind===4?.24:.03),.18,(light?.26:.16)+.076*rand(n+77),rand(n+81)*1.6-.8,col,light?2:3);
+    if(flower&&j%5===2&&rand(n+9)>.32){
+     const u=x+.74*l*cos(angle),v=z+.74*l*sin(angle);
+     for(let p=0;p<5;p++)shape.blade(u,h+.16+f*.28,v,p*1.257,.115,.09,.035,.059,.25,p===2?'#ffdf9e':flower,2);
+    }
+   }
+  }
+ }
+ const model={limbs,geometry:cached('street-canopy-'+key,()=>shape.finish())};
+ sprays.set(key,model);return model;
 }

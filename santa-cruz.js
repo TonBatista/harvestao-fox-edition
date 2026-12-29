@@ -1,9 +1,26 @@
+import {spill} from './spill-art.js';
+import {edge as easternBank} from './east-spill.js';
+const bySpill=(x,z)=>x>=-8&&x<48&&easternBank(x,z)<3;
+import {plots} from './districts7.js';
+import {districtPaving} from './district-paving.js';
+import {streets} from './block7.js';
+const expanded=Object.values(plots).filter(l=>!l.town);
+const inBlock=(x,z)=>expanded.some(l=>Math.abs(x-l.site[0])<l.half+.2&&Math.abs(z-l.site[1]-1)<4)||x>=-84.5&&x<=-51&&z>=77&&z<=110;
+import {veranda} from './architecture7.js';
+import {strand,civicVerges,blossom} from './garden-art7.js';
+import {hall,police} from './survey7.js';
+import {centralGrid,planned,remaining} from './plan7.js';
+import {parterres} from './jardim7.js';
+import {riverStage,delta,outletDist} from './outlet7.js';
+import {civicSquare} from './civic7.js';
+import {northDoors,northExit} from './santa7-migration.js';
+import {counter} from './plaza-shops.js';
 import {pavingTexture} from './village-streets.js?v=0.61.11';
 import {switchbacks,hike,decks,stream} from './serra-course.js';
 import {ruralDayPhase} from './rural-day-cycle.js?v=0.60.19';
 import {buildCanyon,bankPlants} from './river-art.js?v=0.61.11';
 import {ramp} from './canyon.js';
-import {lakeCabins} from './lake-bank.js?v=0.61.3';
+import {lakeCabins,piers} from './lake-bank.js?v=0.61.3';
 import {terrainHeight} from './valley-terrain.js?v=0.61.3';
 import {waterMaterial} from './water-art.js?v=0.61.11';
 import {waterRibbon} from './region-nature.js?v=0.61.11';
@@ -21,7 +38,8 @@ const smooth=(x)=>Math.max(0,Math.min(1,x));
 function lanes(){
  const all=paths.slice();
  all.push([[87,-1.6],[87,-6],[87,-13],[87,-21]]);
- for(const [x,z,angle] of Object.values(homes).flat()){
+ for(const [x,z,angle] of Object.entries(planned?remaining:homes).filter(([id])=>id!=='lake:mountain'&&id!=='farm:mountain').flatMap(([,v])=>v.filter(Boolean))){
+  if(planned&&(inBlock(x,z)||bySpill(x,z)))continue;
   if(angle){
    const step=lanePoint(x,z,angle,3.8);
    const [,u,v]=paths.map(p=>closest(p,...step)).sort((a,b)=>a[0]-b[0])[0];
@@ -35,7 +53,8 @@ function lanes(){
  }
  return all.flatMap((p,i)=>p.slice(1).map(([X,Z],j)=>{
   const [x,z]=p[j],a=X-x,b=Z-z;
-  return {x,z,a,b,u:X,v:Z,len:1/(a*a+b*b),width:i>=paths.length?.84:[7,0,1,15].includes(i)?2.25:[8,9,11,18,19,24,25].includes(i)?2.16:1.85}
+  const avenue=planned&&!(i===11&&z< -99)&&[0,1,2,4,5,6,7,11,12,13,14,15,16,19,20,22,23,24,25,26,27,28,31,32,33].includes(i);
+  return {x,z,a,b,u:X,v:Z,avenue,len:1/(a*a+b*b),width:avenue?2.55:i>=paths.length?.84:[7,0,1,15].includes(i)?2.25:[8,9,11,18,19,24,25].includes(i)?2.16:1.85}
  }))
 }
 function roadDist(roads,x,z){
@@ -69,6 +88,7 @@ function geometry(p,ix,uv,col){
 function tile(k,ox,oz,roads,materials){
  const p=[],uv=[],col=[],idx=[],c=new T.Color(),plant=[],shade=[],tri=[],tex=[];
  const list=roads.filter(r=>Math.min(r.x,r.u)<ox+32&&Math.max(r.x,r.u)>ox-8&&Math.min(r.z,r.v)<oz+32&&Math.max(r.z,r.v)>oz-8);
+ const stone=[],pending=[],cuts=[],avenues=list.filter(r=>r.avenue);
  const dense=ox>=24&&oz<=-96||list.length||ravine(ox+12,oz+12)<20||Math.abs(ox-70)<31&&Math.abs(oz+41)<31||ox>=96||oz>=96;
  const n=dense?48:24,step=24/n;
  const meadow=new T.Color('#9bb65b'),deep=new T.Color('#628f55'),sand=new T.Color('#f5d892'),trailSoil=new T.Color('#b67b46'),clay=new T.Color('#d6a56a'),cliff=new T.Color('#897464');
@@ -99,10 +119,14 @@ function tile(k,ox,oz,roads,materials){
   c.lerp(trailSoil,smooth((1.18+.19*q-foot)/.6));
   c.multiplyScalar(.854+q*.22);
   col.push(c.r,c.g,c.b);
+  if(avenues.length)cuts.push(Math.max(roadDist(avenues,x,z)+.55+.06*(q-.5),4.1-bank,3.3-outletDist(x,z)));
   if(i&&j&&locate(x-step/2,z-step/2)==='valleyTrail'){
-   const b=j*(n+1)+i;idx.push(b-n-2,b-1,b,b-n-2,b,b-n-1);
+   const b=j*(n+1)+i;
+   if(!avenues.length)idx.push(b-n-2,b-1,b,b-n-2,b,b-n-1);
+   else{split(b-n-2,b-1,b);split(b-n-2,b,b-n-1)}
   }
-  if(foot<1||bank<4||l!=='valleyTrail'||r<.05||q<(r<.9?.36:.86)||margin<6||ravine(x,z)<6.5)continue;
+  if(planned&&(inBlock(x,z)||bySpill(x,z)))continue;
+  if(outletDist(x,z)<3||foot<1||bank<4||l!=='valleyTrail'||r<.05||q<(r<.9?.36:.86)||margin<6||ravine(x,z)<6.5)continue;
   // Flores esparsas no mesmo lote de triângulos do capim.
   if(r<1.28&&q>.967){
    const n=plant.length/3;
@@ -116,6 +140,49 @@ function tile(k,ox,oz,roads,materials){
    plant.push(px-h,y-.072,pz-h,px+.083*Math.cos(a),y+H,pz+.081*Math.sin(a),px+h,y-.072,pz+h);
    tex.push(0,0,.5,1,1,0);shade.push(.16,.246,.045,.6,.734,.16,.16,.246,.045);tri.push(m,m+1,m+2)
   }
+ }
+ // Subdivide crossing triangles only after the regular terrain grid is
+ // complete. Both materials meet on the exact same interpolated edge.
+ function split(a,b,c){
+  const d=cuts[a],e=cuts[b],f=cuts[c];
+  if(Math.max(d,e,f)<0){stone.push(a,b,c);return}
+  if(Math.min(d,e,f)>=0){idx.push(a,b,c);return}
+  pending.push(a,b,c);
+ }
+ for(let j=0;j<pending.length;j+=3){
+  const t=pending.slice(j,j+3),rock=[],earth=[];
+  for(let i=0;i<3;i++){
+   const a=t[i],b=t[(i+1)%3];
+   (cuts[a]<0?rock:earth).push(a);
+   if((cuts[a]<0)===(cuts[b]<0))continue;
+   const h=cuts[a]/(cuts[a]-cuts[b]),next=p.length/3;
+   for(const [data,stride] of [[p,3],[uv,2],[col,3]])for(let m=0;m<stride;m++)
+    data.push((1-h)*data[a*stride+m]+h*data[b*stride+m]);
+   rock.push(next);earth.push(next);
+  }
+  for(const [poly,buffer] of [[rock,stone],[earth,idx]])
+   for(let i=2;i<poly.length;i++)buffer.push(poly[0],poly[i-1],poly[i]);
+ }
+ if(stone.length){
+  // Replace the soil triangles, keeping the same height and one surface.
+  const vertices=[],coords=[],tones=[],indices=[],index=new Map();
+  for(const i of stone){
+   if(!index.has(i)){
+    index.set(i,vertices.length/3);
+    vertices.push(p[3*i],p[3*i+1],p[3*i+2]);
+    const x=p[3*i],z=p[3*i+2],v=.92+.05*Math.sin(.72*x+.36*z)+.045*Math.sin(.93*z-.24*x);
+    const edge=1-smooth(Math.abs(cuts[i]??0)/.43);
+    tones.push(v+.06*edge,v-.035*edge,v-.13*edge);
+    coords.push((x+.07*Math.sin(z*1.23))/2.35,(z+.05*Math.cos(x*.9))/2.35);
+   }
+   indices.push(index.get(i));
+  }
+  const g=new T.BufferGeometry();
+  g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+  g.setAttribute('color',new T.Float32BufferAttribute(tones,3));
+  g.setAttribute('uv',new T.Float32BufferAttribute(coords,2));g.setIndex(indices);g.computeVertexNormals();
+  g.translate(-ox,0,-oz);
+  const mesh=new T.Mesh(g,materials.road);mesh.position.set(ox,0,oz);mesh.receiveShadow=true;k.fixed.add(mesh);
  }
  for(const [v,ix,u,C,mat] of [[p,idx,uv,col,materials.soil],[plant,tri,tex,shade,materials.grass]]){
   if(!ix.length)continue;
@@ -140,8 +207,9 @@ function boardwalk(k,from,to,z,base){
   const xx=from+.16+i*.32;k.box(f,i%4?wood:'#c89560',xx,.006,z+2.22,.302,.121,3.34,'wood');
  }
  for(let i=from;i<to;i+=2){
+  if(z<0&&Math.abs(i-(from+to)/2)<1.1)continue;
   k.cyl(f,dark,i,-.16,z+3.82,.09,1.2,'wood');k.cyl(f,'#dcc492',i,.41,z+3.82,.1,.12);
-  if(i+2<to)k.beam(f,wood,[i,.31,z+3.82],[i+2,.31,z+3.82],.039,'wood')
+  if(i+2<to&&(z>=0||Math.abs(i+1-(from+to)/2)>1.9))k.beam(f,wood,[i,.31,z+3.82],[i+2,.31,z+3.82],.039,'wood')
  }
  for(const part of f.children.slice(begin)){part.position.y+=base;part.updateMatrix()}
 }
@@ -154,22 +222,44 @@ function stiltHouse(k,x,z,entry,wall,roof,label){
   k.cyl(f,dark,x+s*2.75,-.39,z+v*2.04,.124,1.42,'wood');
   k.beam(f,wood,[x+s*2.75,-.46,z+v*2.04],[x+s*1.47,-.04,z+v*2.04],.085,'wood')
  }
- k.house(x,z,4.65,3.6,wall,roof);
+ const cabin=k.house(x,z,4.65,3.6,planned&&z<0?(x<0?'#a7dae4':'#f79372'):wall,planned&&z<0?(x<0?'#526d91':'#9e4830'):roof,null,!planned||z>=0);
+ if(planned&&z<0){
+  veranda(k,cabin,x<0?'caio':'tome');
+  strand(k,x,z,[[-3.52,-.04,2.5,.53],[3.51,-.06,2.68,.61],[-3.76,.01,1.78,.52]]);
+ }
  for(const part of f.children.slice(begin)){part.position.y+=base;part.updateMatrix()}
- k.interact({x,z:z+2.39,type:'info',radius:1.32,label,data:{name:label,text:'O som da água chega até a varanda.'}});
+ k.interact({x:x+2.1,z:z+2.39,type:'info',radius:1.32,label,data:{name:label,text:'O som da água chega até a varanda.'}});
 }
 export function addPier(k){
- for(const {x,z,wall,roof,label} of lakeCabins)stiltHouse(k,x,z,x,wall,roof,label);
- // O antigo acesso continua sendo um píer, com a mesma passagem na água.
- boardwalk(k,2.75,19.5,-5.5,.102);
- const lake=k.colliders.find(c=>c.label==='lake-water');
- lake?.passages.push({x:11.34,z:-3.3,w:17.2,d:3.15,angle:0});
+ for(const {x,z,wall,roof,label} of lakeCabins){
+  const homeId=x<0?'caio':'tome',house=northDoors[homeId];
+  stiltHouse(k,x,z,x,wall,roof,label);
+  k.portal({x,z:z+2.52,to:'residentHome',label:'Casa de '+house.name,radius:1.12,autoRadius:.55,data:{homeId,returnArea:'lake',returnSpawn:northExit(house)}});
+ }
+ for(const {x,z,w,d,h} of piers){
+  const n=Math.ceil(d/.29),step=d/n;
+  for(let i=0;i<n;i++)k.box(k.fixed,i%3?wood:'#ca995d',x,h-.065,z-d/2+(i+.5)*step,w,.13,step-.012,'wood');
+  for(const side of [-1,1])for(const t of [-.42,0,.44]){
+   const u=x+side*(w/2-.05),v=z+d*t;
+   if(x===-6&&side>0&&t<0)continue;
+   k.cyl(k.fixed,dark,u,.03,v,.085,.8,'wood');
+   k.cyl(k.fixed,'#dcc492',u,.45,v,.094,.07,'wood');
+   k.roundSolid(u,v,.09);
+  }
+ }
+ for(const [x,z] of [[-11.48,-8.3],[-3.03,-10.1],[10.95,-8.28]]){
+  const hull=new T.Group();hull.position.set(x,.1,z);hull.rotation.y=.28; k.fixed.add(hull);
+  k.ball(hull,'#315769',0,.04,0,1.46,.29,.58,'wood');k.ball(hull,'#dda363',0,.17,0,1.38,.24,.53,'wood');
+  for(const u of [-.65,0,.65])k.box(hull,'#916446',u,.41,0,.24,.075,.87,'wood');
+  k.beam(hull,wood,[-1,.52,-.5],[1,.48,.48],.041);
+ }
+
 }
 function coast(k){
  const F=k.fixed;
  // Shape the ocean along the coastline instead of covering low fields with a plane.
  const sea=waterMaterial(k,0x35adbd,'coast'),shoal=sea,deep=sea;
- for(const [start,end] of [[-160,65],[95,166]]){
+ for(const [start,end] of (planned?[[-160,9],[23,75],[105,166]]:[[-160,9],[39,166]])){
   waterRibbon(F,z=>shoreX(z)-.4,start,end,1.48,0,.018,1,shoal);
   waterRibbon(F,z=>shoreX(z)+1,start,end,4.64,0,.022,1,sea);
   waterRibbon(F,z=>shoreX(z)+5.5,start,end,84,0,.023,1,deep);
@@ -177,24 +267,16 @@ function coast(k){
  }
  for(const [off,w,m,y] of [[-.28,1.42,shoal,.017],[1,4.76,sea,.021],[5.5,57,deep,.022]]){
   const p=[],ix=[],uv=[],colors=[];
-  for(let i=0;i<=360;i++){
-   const x=-240+i,z=shoreZ(x)+off,j=2*i;
-   p.push(x,y,z,x,y,z+w);uv.push(i,0,i,1);colors.push(1,1,1,1,1,1);
-   if(i<360)ix.push(j,j+1,j+2,j+2,j+1,j+3)
+  for(let i=0;i<=264;i++){
+   const x=-144+i,z=shoreZ(x)+off,j=2*i;
+   p.push(x,y+delta(x),z,x,y+delta(x),z+w);uv.push(i,0,i,1);colors.push(1,1,1,1,1,1);
+   if(i<264)ix.push(j,j+1,j+2,j+2,j+1,j+3)
   }
   F.add(new T.Mesh(geometry(p,ix,uv,colors),m))
  }
  stiltHouse(k,115,46,104,'#f3cd93','#b46344','Varanda da Ilha');
  k.solid(111,49.93,14.1,.18);k.solid(110,46.51,9.4,.18);
- // Twin cliff faces and wooden cottage on the offshore island.
- for(let i=0;i<26;i++){
-  const t=i*tau/26;
-  k.rock(141+Math.cos(t)*8,83+Math.sin(t)*6,2.5+noise(i)*2)
- }
- k.ball(F,'#85a654',141,.2,83,8.5,.97,6.4,'moss');
- k.house(144,82,4.5,3.6,'#f3d399','#bf684b').position.y=1;
- for(const x of [135,139])k.ball(F,'#878a7c',x,1.48,83,1.25,3.9,1.78,'stone');
- k.ball(F,'#839655',137,4.75,83,3.5,1.3,1.88,'moss');k.box(F,'#9ce4df',135,2.2,84.69,.87,4.63,.165);
+
 }
 
 function routeWayfinding(k,roads){
@@ -339,25 +421,27 @@ function power(k,state,row){
 }
 export function square(k,state,lift=()=>0){
  for(const x of [-11.61,11.61])power(k,state,[-8,-3,6,11.4].map(z=>[x,z,lift(x,z)]));
- for(const x of [-6.72,6.72])for(const z of [-2.95,3.72]){
-  k.box(k.fixed,'#89a854',x,.091,z,4.35,.132,4.34,'moss');
-  for(const s of [-1,1])for(const i of [-2,-1,0,1,2]){
-   k.box(k.fixed,'#c8b592',x+s*2.22,.125,z+.86*i,.22,.24,.838,'stone');
-   k.box(k.fixed,'#d3c2a1',x+.86*i,.125,z+s*2.22,.844,.24,.22,'stone')
-  }
-  k.solid(x,z,4.48,4.48);
-  for(let j=0;j<14;j++){
-   const a=j*2.4;k.plant(x+Math.cos(a)*1.62,z+Math.sin(a)*1.54,.53,['#ecae5e','#dc7882','#f9e3bb'][j%3])
-  }
+ for(const x of [-6.72,6.72]){
+  counter(k,x,-3.21);k.solid(x,-2.95,4.48,4.48);
  }
+ parterres(k);
 }
 export function buildCrossroads(state,bake){
  const k=createKit(),F=k.fixed,D=k.dynamic;
  const map=surfaceMap(),materials={soil:new T.MeshStandardMaterial({vertexColors:true,map,roughness:1}),grass:new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide})};
  for(const m of Object.values(materials))m.userData.seasonSurface='grass';
+ if(planned)materials.road=new T.MeshStandardMaterial({map:pavingTexture("road"),vertexColors:true,roughness:.96});
+ if(planned){
+  spill(k);streets(k,valleyHeight);streets(k,valleyHeight,districtPaving);
+  // Outer verges only, outside gates and navigable corners.
+  for(const [x,z,s,species] of [[-85.78,86.4,.95,1],[-85.66,92,1.08,2],[-85.6,101,.89,4],[-77.35,110.2,.95,0],[-71.8,110.3,1.2,2],[-66.02,110.4,.95,1],[-69,82.4,.87,4]]){
+   blossom(k,x,z,s,species,valleyHeight(x,z));k.roundSolid(x,z,.18*s);
+  }
+ }
  const roads=lanes();blendEdges(k,roads,map);
- for(let ox=-240;ox<168;ox+=24)for(let oz=-168;oz<144;oz+=24)tile(k,ox,oz,roads,materials);
- for(const [route,lots] of Object.entries(homes)){
+ for(let ox=-144;ox<168;ox+=24)for(let oz=-168;oz<144;oz+=24)tile(k,ox,oz,roads,materials);
+ for(const [route,lots] of Object.entries(planned?remaining:homes)){
+  if(route==='lake:mountain'||route==='farm:mountain')continue;
   const [from,to]=route.split(':'),start=F.children.length,dstart=D.children.length;
   buildLaneHomes(k,state,{from,to,lots});
   for(const arr of [F.children.slice(start),D.children.slice(dstart)])for(const o of arr){
@@ -365,9 +449,11 @@ export function buildCrossroads(state,bake){
   }
  }
  coast(k);mountain(k);watercourse(k);farmBend(k);
+ civicSquare(k,state);
+ if(planned)for(const [x,z] of [hall,police])civicVerges(k,x,z,(a,b)=>roadDist(roads,a,b),valleyHeight);
  // Limite visível na escarpa norte e oeste, sem bloquear o leito do rio.
  const [,,west,,north]=districts.valleyTrail;
- for(const [x,z,dx,dz,n] of [[west,north,3,0,120],[west,north,0,3,92]]){
+ for(const [x,z,dx,dz,n] of [[west,north,3,0,99],[west,north,0,3,92]]){
   let previous=null;
   for(let j=0;j<=n;j++){
    const u=x+j*dx,v=z+j*dz;
@@ -379,19 +465,20 @@ export function buildCrossroads(state,bake){
   }
  }
  power(k,state,[[43,10],[53,13],[63,20],[69,30],[73,37],[85,41],[88,49]].map(([x,z])=>[x,z,valleyHeight(x,z,true)-.048]));
- const occupied=[[41,-71],[61,-71],...Object.values(homes).flat(),[-55,12.7],[-50,32.7],[95,-55]];
+ const occupied=[...(planned?[[9,-83],[32,-78],[6,-61]]:[]),[0,-79],[25,-75],[2,-60],[-16,100],[41,-71],[61,-71],...Object.values(planned?remaining:homes).flat().filter(Boolean),[-55,12.7],[-50,32.7],[95,-55]];
  // Reuse the project tree silhouettes; place small thickets off the paths.
  for(let i=0;i<363;i++){
   const r=roads[Math.floor(noise(98+i)*roads.length)],t=noise(i+577);
   const x=r.x+t*r.a+(noise(i*7+43)-.5)*32,z=r.z+t*r.b+(noise(i+803)-.5)*32;
-  if(hike(x,z).d<5||stream(x,z).d<2.6||sightlineClear(x,z)||routeCue(x,z)?.clear||sectorsNear(x,z)||roadDist(roads,x,z)<2.2||ravine(x,z)<7||x>shoreX(z)-6||z>shoreZ(x)-5||occupied.some(([u,v])=>Math.hypot(u-x,v-z)<4.9))continue;
+  if(planned&&(inBlock(x,z)||bySpill(x,z)))continue;
+  if(outletDist(x,z)<4||hike(x,z).d<5||stream(x,z).d<2.6||sightlineClear(x,z)||routeCue(x,z)?.clear||sectorsNear(x,z)||roadDist(roads,x,z)<2.2||ravine(x,z)<7||x>shoreX(z)-6||z>shoreZ(x)-5||occupied.some(([u,v])=>Math.hypot(u-x,v-z)<4.9))continue;
   if(Math.abs(x-brookX(z))<3||Math.abs(x-87)<4&&z>-23&&z<-7)continue;
   const obj=i%5?k.tree(x,z,.74+.62*noise(i*1.76)):k.rock(x,z,1.25+noise(i));
   obj.position.y+=valleyHeight(x,z);obj.updateMatrix();occupied.push([x,z])
  }
  routeWayfinding(k,roads);
  groves(k,roads,bake);
- const region=k.finish({id:'valleyTrail',label:'Caminhos de Santa Cruz',bounds:districts.valleyTrail.slice(2),spawn:[50,6.8],viewHeight:15,photoSubjects:[],indoors:false});
+ const region=k.finish({id:'valleyTrail',label:'Caminhos de Santa Cruz',bounds:districts.valleyTrail.slice(2),spawn:planned?[12,-32]:[50,6.8],viewHeight:15,photoSubjects:[],indoors:false});
  region.root.userData.reliefApplied=true;return region
 }
 function sectorsNear(x,z){for(const id in districts)if(id!=='valleyTrail'&&distance(id,x,z)<2.5)return true;return false}
@@ -402,11 +489,11 @@ function blendEdges(k,roads,map){
  const mat=new T.MeshStandardMaterial({map,vertexColors:true,transparent:true,depthWrite:false,roughness:1,side:T.DoubleSide});
  mat.userData.seasonSurface='ground';
  const joins={
-  village:[[37,6.8,3.6],[-37,-12.75,3.45],[0,94,3.75],[-12,-27,2.2],[12,-27,2.2],[-37,16.2,3.4],[37,59,1.85],[-37,36,1.9],[-37,78,2.2],[37,83,1.9]],
-  beach:[[98,65,1.62],[59,89,1.45],[107,65,1.4]],
-  lake:[[-88.5,-47,1.35],[-108,-136,1.44],[-158,-118.5,1.5],[-58,-117,1.44]],
+  village:[[37,6.8,3.6],[-37,-12.75,3.45],[0,94,3.75],[planned?centralGrid.west:-12,-27,2.2],[planned?centralGrid.east:12,-27,2.2],[-37,16.2,3.4],[37,59,1.85],[-37,36,1.9],[-37,78,2.2],[37,83,1.9]],
+  beach:planned?[[96,75,1.85],[59,89,1.85]]:[[98,9,1.62],[59,33,1.45],[107,9,1.4]],
+  lake:[[-38.5,-47,1.35],[-47.5,-47,1.35],[-58,-136,1.44],[-108,-118.5,1.5],[-8,-117,1.44]],
   farm:[[-59,36,1.67],[-107,59,1.45],[-73,77,1.45]],
-  mountain:[[87,-71,1.55]],haras:[[-74,9,2.75],[-82,-39,1.8]]
+  mountain:[[87,-71,1.55]],haras:planned?[[-75,6,2.75],[-82,-42,1.8]]:[[-74,9,2.75],[-82,-39,1.8]]
  };
  for(const id of Object.keys(joins)){
   const [ox,oz,l,r,t,b]=districts[id],sceneH=id==='mountain'?8.5:0;
@@ -422,7 +509,7 @@ function blendEdges(k,roads,map){
      if(gap<side){entrance=door;side=gap}
     }
     const [a,b0,w]=entrance,street=id==='village'&&w>3;
-    const skip=(id==='mountain'&&Math.abs(u-71)<3&&v>-80)||(id==='beach'&&u>109.8)||(id==='village'&&(Math.abs(u+33)<1.39||Math.abs(v-32.5)<1.1));
+    const skip=(id==='mountain'&&Math.abs(u-71)<3&&v>-80)||(id==='beach'&&u>109.8);
     for(let j=0;j<m;j++){
      const f=j*.5-3,x=u+dx*f,z=v+dz*f;
      const ground=f>=0?sceneH+terrainHeight(id,x-ox,z-oz):valleyHeight(x,z);
@@ -432,7 +519,8 @@ function blendEdges(k,roads,map){
      // A faixa de transição da borda não pode tampar a água nem a calçada.
      const cut=id==='village'&&x< -36.9&&((z>=-34&&z<=36&&Math.abs(x-forkX(z))<2.2)
        ||(z>13&&z<39&&closest(paths[18],x,z)[0]<2));
-     const alpha=skip||cut||(id==='village'&&x>=-37.5&&x<=-30.5&&Math.abs(z-16.18)<6.8)?0:smooth((2.88-Math.abs(f)+.57*Math.sin(i*.73)+.57*seed)*.58);
+     const aqueduct=id==="lake"&&z>-51&&Math.abs(x+43)<2.45||outletDist(x,z)<2.7;
+     const alpha=skip||cut||aqueduct?0:smooth((2.88-Math.abs(f)+.57*Math.sin(i*.73)+.57*seed)*.58);
      const verge=side-w+(street?1.18:0)*(1-factor);
      const lane=f<0?roadDist(roads,x,z):verge;
      c.copy(meadow).lerp(shade,.28+.18*Math.cos(z*.31+x*.5));
@@ -442,12 +530,12 @@ function blendEdges(k,roads,map){
      if(id==='lake'||id==='farm')c.lerp(new T.Color(side<w?'#b37c52':'#6e8743'),smooth(.28+f*.29));
      c.multiplyScalar(.86+seed*.2);
      p.push(x,h,z);uv.push(x/3,z/3);col.push(c.r,c.g,c.b,alpha);
-     if(i&&j){
+     if(i&&j&&!aqueduct){
       const q=p.length/3-1;
       if(dx===1||dz===-1)ix.push(q-m-1,q-1,q,q-m-1,q,q-m);
       else ix.push(q-m-1,q,q-1,q-m-1,q-m,q)
      }
-     if(skip||cut||j!==4||side>edgeWidth+3.6||side<edgeWidth-.1||seed<.68)continue;
+     if(skip||cut||aqueduct||j!==4||side>edgeWidth+3.6||side<edgeWidth-.1||seed<.68)continue;
      k.plant(x,z,.26+seed*.16,seed>.8?'#edd286':'#e69b76');
      const tuft=k.fixed.children.at(-1);if(tuft?.position){tuft.position.y+=h;tuft.updateMatrix()}
     }
@@ -471,8 +559,8 @@ function blendEdges(k,roads,map){
 function groves(k,roads,bake){
  const tree=createKit();
  const templates=[];
- for(let i=0;i<3;i++){
-  const p=tree.tree(13*i,2+7*i,1);p.position.set(0,0,0);
+ for(let i=0;i<5;i++){
+  const p=tree.tree(13*i,2+7*i,1,i);p.position.set(0,0,0);
   const stem=new T.Group();stem.add(p);
   const batch=bake(stem,Infinity,false);
   for(const child of batch.children)child.geometry.userData.shared=true;
@@ -481,12 +569,13 @@ function groves(k,roads,bake){
  const clusters=new Map(),matrix=new T.Matrix4(),P=new T.Vector3(),Q=new T.Quaternion(),S=new T.Vector3(),up=new T.Vector3(0,1,0);
  for(let i=0;i<5900;i++){
   const x=-230+noise(i*13.47)*388,z=-143+noise(i*12.03+54)*281;
+  if(planned&&(inBlock(x,z)||bySpill(x,z)))continue;
   const border=Math.min(...['lake','haras','farm','village','beach','mountain'].map(id=>distance(id,x,z)));
-  if(hike(x,z).d<5||stream(x,z).d<2.6||sightlineClear(x,z)||routeCue(x,z)?.clear||border<1.2||x>shoreX(z)-7||z>shoreZ(x)-6||roadDist(roads,x,z)<2.45||ravine(x,z)<8||Math.abs(x-brookX(z))<3||Math.hypot(x-113,z+110)<9)continue;
+  if(outletDist(x,z)<4||hike(x,z).d<5||stream(x,z).d<2.6||sightlineClear(x,z)||routeCue(x,z)?.clear||border<1.2||x>shoreX(z)-7||z>shoreZ(x)-6||roadDist(roads,x,z)<2.45||ravine(x,z)<8||Math.abs(x-brookX(z))<3||Math.hypot(x-113,z+110)<9)continue;
   if(Math.abs(z+71)<5&&Math.abs(Math.abs(x-51)-10)<5)continue;
   if(border>5&&Math.sin(x*.18+z*.031)+Math.cos(z*.22+x*.046)<.98)continue;
   if(k.colliders.some(c=>Math.abs(c.x-x)<(c.w||1)*.5+1.36&&Math.abs(c.z-z)<(c.d||1)*.5+1.36))continue;
-  const size=.78+noise(i+14)*.74,id=Math.floor(x/42)+'/'+Math.floor(z/42),kind=Math.abs(Math.floor(x/42+3*z/42))%3;
+  const size=.78+noise(i+14)*.74,id=Math.floor(x/42)+'/'+Math.floor(z/42),kind=Math.abs(Math.floor(x/42+3*z/42))%5;
   if(!clusters.has(id))clusters.set(id,{template:templates[kind],poses:[]});
   matrix.compose(P.set(x,valleyHeight(x,z)-.065,z),Q.setFromAxisAngle(up,i*2.397),S.set(size,size*(.87+.27*noise(i+37)),size));
   clusters.get(id).poses.push(matrix.clone());k.roundSolid(x,z,.25*size)
@@ -515,15 +604,16 @@ function farmBend(k){
 }
 function watercourse(k){
  const F=k.fixed,water=waterMaterial(k,0x57b8b4);
+
  for(const [a,b] of reaches){
   const p=[],uv=[],c=[],ix=[];
   for(let j=0;j<=(b-a)*2;j++){
-   const z=a+j*.5,x=a===-34?forkX(z):brookX(z),h=valleyHeight(x,z,false,true)-.079;
+   const z=a+j*.5,x=brookX(z),h=riverStage(z);
    for(const side of [-1,1]){
-    const u=x+side*1.54;
+    const u=x+side*(1.54+.46*Math.max(0,1-j/4));
     p.push(u,h,z);uv.push(side,z);c.push(1,1,1);
-    if(j%13===0&&!overBrook(z)&&Math.abs(z)>28)bankPlants(k,x+side*2.17,z,j+side);
-    if(j%3===0&&!overBrook(z)&&!(z>=-34&&z<=-27&&Math.abs(x+side*1.54-(a===-34?brookX(z):forkX(z)))<1.8)){
+    if(z<116&&j%13===0&&outletDist(x,z)>4&&!overBrook(z)&&Math.abs(z)>28)bankPlants(k,x+side*2.17,z,j+side);
+    if(z<116&&j%3===0&&outletDist(x,z)>4&&!overBrook(z)&&!(z>=-34&&z<=-27&&Math.abs(x+side*(1.54+.46*Math.max(0,1-j/4))-(a===-34?brookX(z):forkX(z)))<1.8)){
      const size=.37+noise(z*3+side)*.36;
      k.ball(F,j%6?'#999576':'#738e54',u,h-.016,z,size*.82,size*.49,size,'stone')
     }

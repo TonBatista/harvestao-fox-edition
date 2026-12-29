@@ -1,6 +1,6 @@
 import {fieldForProperty} from './cultivation-layout.js?v=0.61.0';
 import {createMultiplayerConnection,BUILD} from './multiplayer-connection.js?v=0.57.0';
-import {mountMultiplayerMenu} from './multiplayer-menu.js?v=0.61.25';
+import {mountMultiplayerMenu} from './multiplayer-menu.js?v=0.62.0';
 import {sharedSnapshot,applyShared,diffShared,applyTransaction,capturePersonal,applyPersonal,resetVisitorPersonal} from './cooperative-state.js?v=0.60.18';
 import {FIELD,TILE} from './simulation.js?v=0.61.0';
 import {validRemotePose} from './remote-farmer.js?v=0.58.8';

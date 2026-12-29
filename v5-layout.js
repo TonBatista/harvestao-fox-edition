@@ -1,53 +1,101 @@
+import {clearReach,sculpt} from './east-spill.js';
+import {streetsEast} from './districts7.js';
+import {axes} from './block7-data.js';
+import {centralGrid,planned,remaining,eastGap,grade} from './plan7.js';
+import {policeLevel,farmSite,studSite,ridgeSite,lakeOrigin,coastOrigin,mouth,hall,police,garden} from './survey7.js';
+import {riverStage,delta} from './outlet7.js';
 import {ridge,blockedSlope} from './serra-course.js';
 import {channel,cutBank,archDistance,ramp} from './canyon.js';
 // Distances are in the original character's metres. The coordinates inside
 // each district deliberately stay local (NPC paths, vehicles, crops and doors).
 export const districts={
- village:[0,0,-37,37,-27,94],farm:[-85,51,-22,26,-26,26],
- haras:[-74,-15,-25,25,-24,24],lake:[-108,-98,-50,50,-38,51],
- beach:[110,80,-51,17,-15,15],mountain:[77,-87,-17,17,-16,16],
- valleyTrail:[0,0,-232,159,-145,144]
+ village:[0,0,-37,37,-27,94],farm:[...(planned?farmSite:[-85,51]),-22,26,-26,26],
+ haras:[...(planned?studSite:[-74,-15]),-25,25,-24,24],lake:[...lakeOrigin,-50,50,-38,51],
+ beach:[...coastOrigin,-51,17,-15,15],mountain:[...(planned?ridgeSite:[77,-87]),-17,17,-16,16],
+ valleyTrail:[0,0,-139,159,-145,144]
 };
 export const sectors=Object.keys(districts).filter(id=>id!=='valleyTrail');
 export function distance(id,x,z){
- const [u,v,l,r,t,b]=districts[id];return Math.hypot(Math.max(0,u+l-x,x-u-r),Math.max(0,v+t-z,z-v-b))
+ const [u,v,l,r,t,b]=districts[id];
+ const cape=planned&&id==='beach'?Math.hypot(Math.max(94-x,x-127,0),Math.max(9-z,z-23,0)):Infinity;
+ return Math.min(planned&&id==="village"?eastGap(x,z):Infinity,cape,Math.hypot(Math.max(0,u+l-x,x-u-r),Math.max(0,v+t-z,z-v-b)))
 }
 export const locate=(x,z)=>sectors.find(id=>distance(id,x,z)===0)||'valleyTrail';
-export const paths=[
+const legacyPaths=[
  // Lengthwise and cross-valley loops
  [[-37,-12.75],[-46,-12.75],[-49,-8],[-51,12],[-54,16],[-59,17.8],[-70,17.8],[-74,16],[-74,9]],
  [[-54,22],[-54,36],[-59,36]],
  [[-54,36],[-54,72],[-49,81],[-42,81],[-37,78]],
- [[-107,59],[-118,45],[-117,17],[-124,-16],[-167,-50],[-167,-118.5],[-158,-118.5]],
- [[-74,16],[-110,16],[-110,-22],[-103,-43],[-88.5,-47]],
- [[-73,77],[-61,94],[-51,114.5],[-37,114.5],[0,105],[0,94]],
- [[0,105],[32,115],[43,104],[49,104],[55,104],[55,89],[59,89]],
- [[37,6.8],[50,6.8],[65,17],[74,31],[80,43],[87,53],[98,65]],
+ [[-107,59],[-118,45],[-117,17],[-124,-16],[-122,-49],[-116,-109],[-108,-118.5]],
+ [[-74,16],[-110,16],[-110,-22],[-104,-42],[-82,-42],[-82,-39]],
+ [[-73,77],[-61,94],[-51,114.5],[-37,114.5],[-16,100],[0,105],[0,94]],
+ [[0,105],[32,115],[43,104],[55,89],[55,59],[55,33],[59,33]],
+ [[37,6.8],[50,6.8],[65,5],[86,5],[98,9]],
  [[50,6.8],[60,-4],[55,-11],[40,-17],[45,-27],[61,-31],[53,-41],[87,-41],[96,-50],[80,-58],[75,-63],[87,-71]],
  [[96,-50],[108,-63],[99,-71],[112,-82],[106,-101],[113,-105],[113,-110]],
- [[87,-41],[110,-34],[110,-11],[99,-4],[69,2],[65,17]],
- [[113,-110],[113,-116],[94,-119],[76,-119],[65,-116],[58,-107],[38,-107],[23,-81],[11,-58],[0,-51],[0,-34]],
- [[-108,-136],[-50,-140],[-50,-112],[-40,-93],[-25,-93],[11,-58]],
- [[-58,-117],[-48,-96],[-49,-66],[-44,-61],[-20,-61],[0,-51]],
- [[-49,-66],[-44,-39],[-46,-12.75]],
- [[37,83],[47,83],[53,89],[55,89]],
- [[87,53],[96,44],[102,47],[102,54],[107,65]],
+ [[87,-41],[110,-34],[110,-11],[99,-4],[86,5]],
+ [[113,-110],[113,-116],[94,-119],[76,-119],[65,-116],[58,-107],[38,-107],[30,-77],[30,-54],[30,-39],[12,-32]],
+ [[-58,-136],[-6,-141],[2,-131],[2,-97],[8,-77],[12,-54],[12,-32]],
+ [[-8,-117],[2,-97]],
+ [[-38.5,-47],[-37,-42],[-37,-34],[-38,-26],[-39,-12.75]],
+ [[37,83],[47,83],[55,89]],
+ [[86,5],[103,4],[107,9]],
  // Atalhos de caminhada. A estrada da serra ainda passa pela ponte.
  [[-54,16],[-54,22]],
  [[-54,36],[-40,36],[-39.1,35.7],[-38.55,34.9],[-38.45,33],[-39.6,23],[-39.6,19],[-39.25,17.6],[-38.3,16.55],[-37,16.18]],
- [[0,-51],[30,-57],[41,-71],[61,-71],[67,-68],[75,-68],[87,-71]],
- [[-49,-66],[-51,-48],[-59,-43],[-88.5,-47]],
+ [[-37,-34],[-12,-34],[0,-34],[12,-34],[30,-39],[41,-71],[61,-71],[67,-68],[75,-68],[87,-71]],
+ [[-82,-42],[-67,-42],[-57,-42],[-52,-43],[-47.5,-47]],
  [[-117,17],[-110,16]],
- [[37,59],[82,59],[87,53]],
- [[-82,-39],[-82,-46.12]],
+ [[37,59],[55,59],[82,59],[96,54],[96,42],[98,39]],
+ [[-57,-42],[-54,-34],[-49,-12.75]],
  [[-39.6,19],[-39,11],[-38.2,-12.75]],
- [[-12,-27],[-12,-32],[-10,-34],[10,-34],[12,-32],[12,-27]]
+ [[-5,-47],[-5,-68],[8,-77]],
+ [[-5,-54],[12,-54],[30,-54]],
+ [[-12,-27],[-12,-34],[-5,-47],[12,-52],[12,-34],[12,-27]],
 ];
+// Keep bridge indices stable for terrain, old saves and road cues.
+function surveyPaths(){
+ const a=legacyPaths.slice();
+ a[0]=[...a[0].slice(0,-2),[-75,16],[-75,6]];
+ a[4]=[[-75,16],[-110,16],[-110,-22],[-104,-44],[-82,-44],[-82,-42]];
+ a[5]=[axes[1].at(-1),...a[5].slice(2)];
+ a[6]=[[0,105],[32,115],[43,104],[55,89],[55,59],[55,33],[72,31],[88,27],[93,20],[94,18]];
+ a[7]=[[37,6.8],[50,6.8],[65,5],[86,5],[94,12]];
+ a[8]=[[55,-13],[55,-16],[45,-27],[61,-31],[53,-41],[87,-41],[96,-50],[80,-58],[75,-63],[87,-71]];
+ a[11]=[...a[11].slice(0,7),[36,-93],[22,-86],[20,-71],[19,-54],[12,-32]];
+ a[12]=[[-58,-136],[-6,-141],[2,-131],[2,-97],[1,-77],[-5,-54],[-12,-34]];
+ a[13]=[[-8,-121.5],[2,-121.5]];
+ a[16]=[[86,5],[92,9],[93,16],[94,18]];
+ a[20]=[[-82,-44],[-57,-44],[-54,-47]];
+ a[22]=[[37,59],[55,59],[77,58],[92,60],[96,69],[96,75]];
+ a[23]=[[-57,-44],[-49,-37],[-46,-12.75]];
+ a[25]=[[2,-121.5],[18,-110],[36,-93]];
+ a[26]=[[1,-77],[12,-76],[20,-71],[31,-71],[41,-71]];
+ a[27]=[[-12,-27],[-12,-34],[-5,-54],[6,-55],[19,-54],[30,-54],[30,-39],[12,-34],[12,-27]];
+ a.push([[55,89],[59,89]],[[55,104],[55,89]],[[55,104],[43,104]],
+ [[92,60],[97,48],[96,33],[93,20]],
+ [[2,-97],[22,-86]],[[12,-34],[6,-55],[6,-64],[12,-76]]);
+ a[11].splice(6,2,[38,-107],[37,-105],[37,-93]);a[25]=[[2,-121.5],[18,-112],[38,-107]];
+ a[8].splice(6,2,[96,-49],[82,-49]);
+ a[9]=a[9].slice(1);
+ a[10]=[[87,-41],[110,-34],[110,-5],[117,-5]];
+ a.push([...streetsEast[4],...streetsEast[7]],[...streetsEast[6],...streetsEast[3].slice(1)],streetsEast[2],[[-73,77],...axes[0]],axes[1],streetsEast[0],streetsEast[1]);
+ // Carry both sides of the square through the village / valley seam.
+ const {west:w,east:e,north:n}=centralGrid;
+ a[19]=[[-37,n],[w,n],[e,n],[30,n],...a[19].slice(5)];
+ a[11]=[...a[11].slice(0,-1),[e,-54],[e,n]];
+ a[12]=[...a[12].slice(0,-1),[w,-54]];
+ a[27]=[[w,-27],[w,-54],[30,-54],[30,n]];
+ a[33]=[[e,-27],[e,n]];
+ a.push([[6,-54],[6,-64],[12,-76]],[[30,n],[36,n],[36,-27]]);
+ return a;
+}
+export const paths=planned?surveyPaths():legacyPaths;
 export const homes={
  'farm:village':[[-104,12],[-98,12],[-92,12],[-86,12],[-80,12],[-63.6,12,.18]],
- 'mountain:village':[[43,-4],[49,-4],[59,6],[80,13,.32]],
+ 'mountain:village':[[43,-4],[49,-4],[59,6],[77,0,.32]],
  'beach:village':[[46,55],[52,55],[58,55],[64,55],[70,55],[76,55]],
- 'lake:mountain':[[-53.7,-79,-.18]],'beach:farm':[[43,100],[49,100]],'farm:mountain':[[-115.5,-18,.27]]
+ 'lake:mountain':[[6,-88,-.18]],'beach:farm':[[43,100],[49,100]],'farm:mountain':[[-115.5,-18,.27]]
 };
 // O modelo tem a porta meio metro à esquerda do centro da fachada.
 export function lanePoint(x,z,angle,forward){
@@ -66,7 +114,8 @@ const smooth=x=>{x=clamp(x);return x*x*(3-2*x)};
 export function ravine(x,z){
  return channel(x,z)?.d??100;
 }
-export const shoreX=z=>111.3+Math.sin((z-80)*.19)*1.05+Math.cos((z-80)*.36)*.42+32*smooth((53-z)/43)-19*smooth((z-97)/29);
+const coastPhase=z=>planned?24+66*smooth((z-30)/42):24;
+export const shoreX=z=>111.3+Math.sin((z-coastPhase(z))*.19)*1.05+Math.cos((z-coastPhase(z))*.36)*.42+32*smooth((8-z)/35)-19*smooth(planned?(z-105)/23:(z-97)/29);
 export const shoreZ=x=>133+5*Math.sin(x*.046)+2*Math.cos(x*.11);
 const farmAprons=[[-59,36],[-73,77],[-107,59]];
 function valleyBase(x,z,ground=false){
@@ -87,13 +136,25 @@ function valleyBase(x,z,ground=false){
   const band=smooth((-37-x)/1.8)*smooth((x+44)/3);
   y+=(-1.2*smooth((z-19)/13)-y)*band*smooth((z-17)/3)*smooth((35-z)/4);
  }
+ for(const [u,v,w,d] of [[...hall,6,5],[...police,6,5],[...garden,7,4],[-16,100,7,3]]){const edge=Math.max(Math.abs(x-u)-w,Math.abs(z-v)-d);if(edge<3)y*=smooth(edge/3)}
  y=cutBank(y,x,z,ground);
+ if(planned){
+  // Keep the existing bridge shoulders; ease the last slope into the new streets.
+  const d=eastGap(x,z);
+  if(d<10)y+=(grade(z)-y)*(1-smooth(d/10))*smooth((89-x)/7);
+ }
+ // A praça da polícia fica no patamar externo da serra, antes da ponte.
+ if(planned){
+  const edge=Math.max(Math.abs(x-police[0])-4.6,Math.abs(z-police[1]-1)-4.2);
+  y+=(policeLevel-y)*(1-smooth(edge/6))*smooth((42-x)/5);
+ }
  return y
 }
 // Nivelar cada fileira de casas e a calçada como uma única superfície.
 // Índice por faixa de Z para evitar percorrer todos os lotes por vértice.
 const terraces=new Map();
-for(const lots of Object.values(homes)){
+for(const rowLots of Object.values(planned?remaining:homes)){
+ const lots=rowLots.filter(Boolean);
  for(const z of new Set(lots.map(p=>p[1]))){
   const row=lots.filter(p=>p[1]===z).map(p=>p[0]);
   const h=row.reduce((sum,x)=>sum+valleyBase(x,z),0)/row.length;
@@ -131,7 +192,10 @@ export function valleyHeight(x,z,ground=false,water=false){
     const h=crossing===36?-.68:crossing===-12.75?0:valleyBase(bank,crossing);
     y+=(h-y)*smooth((4.05-d)/1.37)*smooth((4.25-Math.abs(z-crossing))/1.95)
    }
-   if(ground)y-=.84*smooth((2.24-d)/.86);
+   if(ground){
+    const depth=Math.min(y-.84,riverStage(z)-.46);
+    y+=(depth-y)*smooth((2.53-d)/1.08);
+   }
    if(!ground&&!water&&crossing!=null&&Math.abs(z-crossing)<=2.3)
     y+=.40*smooth((3.24-Math.abs(x-brookX(crossing)))/2.2);
   }
@@ -148,11 +212,21 @@ export function valleyHeight(x,z,ground=false,water=false){
  const sea=Math.min(shoreX(z)-x,shoreZ(x)-z);
  y+=(16.2-y)*(1-smooth((Math.max(Math.abs(x-113),Math.abs(z+110))-4)/6));
  if(!ground&&seaDeck(x,z))return .065;
- return ridge(y*smooth((sea-1)/12)-.63*smooth((.2-sea)/1.65),x,z,ground)
+ const coast=delta(x)*smooth((z-118)/9);
+ let final=ridge(y*smooth((sea-1)/12)-.63*smooth((.2-sea)/1.65),x,z,ground)+coast;
+ if(ground&&z>115&&z<131&&Math.abs(x-forkX(z))<2.55)
+  final=Math.min(final,riverStage(z)-.55+2.9*smooth((Math.abs(x-forkX(z))-1.48)/1.07));
+ if(planned){
+  const t=smooth(Math.min(x+88,-48-x,z-77,114-z)/3);
+  final+=(.05-final)*t*t*(3-2*t);
+ }
+ if(planned&&!(ground&&z>=-47&&z< -25&&Math.abs(x-brookX(z))<2.25))final=sculpt(final,x,z,ground,distance("lake",x,z));
+ return final
 }
 export const seaDeck=(x,z)=>x>=103.8&&x<=118.2&&z>=45&&z<=50.5;
 // O vão sob o tabuleiro não é chão. O raio acompanha cada roda e cada pé.
 export function outsideWalkable(x,z,r=.23,mounted=false){
+ if(planned&&!clearReach(x,z,r))return false;
  const [,,left,right,top,bottom]=districts.valleyTrail;
  if(!Number.isFinite(x)||!Number.isFinite(z)||x<left+r||x>right-r||z<top+r||z>bottom-r)return false;
  if(blockedSlope(x,z,r,mounted)||wetBank(x,z,r))return false;
@@ -170,21 +244,17 @@ export function trailSupports(area,points){
  }
  return true;
 }
-// The upper reach meets the authors' channel at (-33,-27). The southern
-// branch skirts the lower village. Bridge intervals are shared with collision.
-export const reaches=[[-168,-27],[-34,130]];
-export function forkX(z){
- if(z< -21)return -33+6*Math.sin(-7/16)-6.16*smooth((z+34)/13);
+// One open reach from the end of the three spillways through the western crossings.
+export const reaches=[[mouth[1],130]];
+export function brookX(z){
+ if(z<=-21)return mouth[0]+1.3*smooth((z+47)/26);
  if(z< -10)return -41.7;
  if(z<24)return -41.7-4.1*smooth((z+10)/23)+.8*smooth((z-13)/11);
  return -45+2.1*Math.sin((z-24)/7)
 }
-function bankDistance(x,z){
- const d=Math.abs(x-brookX(z));
- return z>=-34&&z<=-27?Math.min(d,Math.abs(x-forkX(z))):d
-}
-export function brookX(z){return z<=-27?-33+6*Math.sin((z+27)/16):forkX(z)}
-export const bridges=[-93,-61,-12.75,36,81.0,114.5];
+export const forkX=brookX;
+const bankDistance=(x,z)=>Math.abs(x-brookX(z));
+export const bridges=[-12.75,36,81,114.5];
 export const overBrook=z=>bridges.some(v=>Math.abs(z-v)<=2.1);
 export function wetBank(x,z,r=.23){
  if(x< -52||x> -22||!reaches.some(([a,b])=>z>=a&&z<=b))return false;

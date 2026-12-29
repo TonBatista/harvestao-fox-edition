@@ -1,3 +1,4 @@
+import {surveyActive as pilotDistrict} from './survey7.js';
 import {waterClock} from './water-art.js?v=0.61.11';
 import {bathingVisual,bathPose} from './banho.js';
 import {attachTractor} from './tractor-v2.js?v=0.61.20';
@@ -35,7 +36,8 @@ import {axeGrade,rideBonus,tractorCondition,markTractorWork,tractorEfficiency,ca
 import {createHorseCart,OWNED_HORSE_SCALE} from './horse-cart.js?v=0.61.24';
 import {createCartReins} from './cart-reins.js?v=0.61.2';
 import {clearSnow} from './snow-rules.js?v=0.60.18';
-import {terrainHeight} from './valley-terrain.js?v=0.61.11';
+import {deckAt} from './waterfront.js';
+import {terrainHeight as baseHeight} from './valley-terrain.js?v=0.61.11';
 import {createActivityArt} from './valley-life.js?v=0.61.0';
 import {createFarmEntrance} from './farm-entrance.js?v=0.60.18';
 import {createFarmStructures} from './farm-structures.js?v=0.61.15';
@@ -118,7 +120,9 @@ function bake(group,cellSize=Infinity,occlusionEnabled=true){
  }
  for(const {object,matrix,record} of preservedInstances){result.add(object);object.matrix.copy(matrix);matrix.decompose(object.position,object.quaternion,object.scale);object.matrixAutoUpdate=false;if(record)record.parts.push({mesh:object,kind:'visible'});else if(object.name==='Bosque')registerGroveOcclusion(object)}result.updateMatrixWorld(true);result.matrixAutoUpdate=false;registerOcclusionBatch(result,[...occlusionRecords.values()]);return result;
 }
-export async function createWorld(canvas,state){migrateCultivation(state);migrateFarmLayout(state);await Promise.all([loadMiniatureMaterials(),preloadPublishedPets()]);const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});const maximumPixelRatio=Math.min(devicePixelRatio,matchMedia('(pointer: coarse)').matches?1.25:1.5);renderer.setPixelRatio(maximumPixelRatio);renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;let renderDirty=true,shadowElapsed=0;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;const lens=miniatureLens(renderer);
+export async function createWorld(canvas,state){
+ const terrainHeight=(area,x,z)=>area==='lake'?(deckAt(state,x,z)||baseHeight(area,x,z)):baseHeight(area,x,z);
+ migrateCultivation(state);migrateFarmLayout(state);await Promise.all([loadMiniatureMaterials(),preloadPublishedPets()]);const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});const maximumPixelRatio=Math.min(devicePixelRatio,matchMedia('(pointer: coarse)').matches?1.25:1.5);renderer.setPixelRatio(maximumPixelRatio);renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;let renderDirty=true,shadowElapsed=0;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;const lens=miniatureLens(renderer);
 const scene=new T.Scene();const flashlight=createFarmFlashlight(T,scene);let flashlightOn=true;scene.background=new T.Color('#a9b798');scene.fog=new T.FogExp2('#a9b798',.012);const camera=new T.OrthographicCamera(-10,10,10,-10,.1,210);const ambient=new T.HemisphereLight('#f5f2e8','#667657',1.18);scene.add(ambient);const sun=new T.DirectionalLight('#fff3df',3.25);sun.position.set(-10,19,9);sun.castShadow=true;const shadowSize=matchMedia('(pointer: coarse)').matches?1024:2048;sun.shadow.mapSize.set(shadowSize,shadowSize);Object.assign(sun.shadow.camera,{left:-14,right:14,top:14,bottom:-14,near:1,far:65});sun.shadow.normalBias=.025;sun.shadow.bias=-.0001;sun.shadow.radius=4;sun.shadow.blurSamples=8;scene.add(sun);scene.add(sun.target);
 const ruralNight=createRuralNightEffects(scene),ruralRain=createRuralRain(scene,{coarse:matchMedia('(pointer: coarse)').matches});
 const farmEdgeLight=new T.DirectionalLight('#c6e1ff',0);farmEdgeLight.position.set(4,6,-8);scene.add(farmEdgeLight);
@@ -146,8 +150,15 @@ const farmPathArt=new T.Group();farmPathArt.name='farm-paths-static';scene.add(f
 function syncFarmPaths(){for(const mesh of [...farmPathArt.children]){farmPathArt.remove(mesh);mesh.geometry.dispose();mesh.material.map.dispose();mesh.material.alphaMap.dispose();mesh.material.dispose()}farmPathArt.add(makeFarmLaneSurface(farmPaths(state),exterior.soil,soilMaterial,applyPastelTerrain));}
 syncFarmPaths();
 const orchardFade=makeOrchardOcclusion(),borderCopse=new T.Group();borderCopse.name='see-through-entrance-trees';scene.add(borderCopse);
-function tree(x,z,size=1){farmTrees.push({x,z,scale:size,evergreen:false});const g=makeOrchardTree(x*13+z*7);g.position.set(x,0,z);g.scale.setScalar(size);if(x>=25&&z>=-23&&z<=-5){const piece=bake(g);borderCopse.add(piece);orchardFade.attach(piece,x,z,size)}else forest.add(g);colliders.push({x,z,r:.38*size})}
-for(let i=0;i<20;i++)tree(-22+i*2.5,-27-rand(i)*1.4,1+rand(i+8)*.5);for(let i=0;i<16;i++){if(Math.abs(-25+i*3.35-8)>2.6)tree(-24-rand(i+17)*1.4,-25+i*3.35,1.05);if(Math.abs(-25+i*3.35+15)>2.6)tree(28+rand(i+9)*1.2,-25+i*3.35,.95+rand(i)*.35)}for(let i=0;i<12;i++)if(Math.abs(-21+i*4.2-12)>2.5)tree(-21+i*4.2,27.5+rand(i+712),.85+rand(i+813)*.25);
+function tree(x,z,size=1){farmTrees.push({x,z,scale:size,evergreen:false});const g=makeOrchardTree(x*13+z*7,document.documentElement?.dataset?.survey==="7");g.position.set(x,0,z);g.scale.setScalar(size);if(x>=25&&z>=-23&&z<=-5){const piece=bake(g);borderCopse.add(piece);orchardFade.attach(piece,x,z,size)}else forest.add(g);colliders.push({x,z,r:.38*size})}
+for(let i=0;i<20;i++)tree(-22+i*2.5,-27-rand(i)*1.4,1+rand(i+8)*.5);for(let i=0;i<16;i++){if(Math.abs(-25+i*3.35-8)>2.6)tree(-24-rand(i+17)*1.4,-25+i*3.35,1.05);if(Math.abs(-25+i*3.35+15)>2.6)tree(28+rand(i+9)*1.2,-25+i*3.35,.95+rand(i)*.35)}
+for(let i=0;i<12;i++){
+ const x=-21+i*4.2;
+ if(Math.abs(x-12)<=2.5)continue;
+ // Two non-harvestable perimeter trees stood on the new bend outside the gate.
+ const verge=pilotDistrict&&i===6?-2.4:pilotDistrict&&i===7?18.9:x;
+ tree(verge,27.5+rand(i+712),.85+rand(i+813)*.25);
+}
 for(const x of[-19,-15,-10,-5,1,7,13,19,24])tree(x,-25.1,.83);for(const x of[-18,-11,-4,3,20,25])tree(x,25.1,.8);for(const z of[-19,-12,-5,2,15,22])tree(-21.1,z,.78);for(const z of[-23,-8,0,8,16,23])tree(25.1,z,.78);
 // End grain follows irregular growth rings and radial hairline cracks.
 const cutMap=document.createElement('canvas');cutMap.width=cutMap.height=256;const cq=cutMap.getContext('2d');
@@ -489,7 +500,7 @@ function toggleHorse(){
   if(horseHop)return {changed:false,message:'Espere o cavalo pousar.'};
   if(driving||networkRole==='guest')return {changed:false,message:'Estacione o trator e use o cavalo da sua fazenda.'};
   const h=economyState(state).horse,collisions=horseCollision(h.x,h.z,false);
-  if(!horseCart.attached&&cartCondition(state)<=0)return {changed:false,message:'Carroça quebrada. Fale com o Caio na oficina.'};
+  if(!horseCart.attached&&cartCondition(state)<=0)return {changed:false,message:'Carroça quebrada. Fale com o mecânico na oficina.'};
   const result=horseCart.toggle(regions.active.id,horseRiding,(after,before)=>collisions.allows(after,before));
   if(result.changed){horseRecall.stop();stop();renderDirty=true;renderer.shadowMap.needsUpdate=true}
   return result;
@@ -525,7 +536,7 @@ function toggleHorse(){
   return {changed:true,name};
  }
  function toggleTractor(){if(inTruck)return togglePickup();if(horseRiding)return {changed:false,message:'Desça da carroça primeiro.'};if(stumpSelection)return {changed:false,message:'Coloque ou devolva o toco antes de usar o trator.'};if(hop)return{changed:false,message:'Espere terminar o pulinho antes de usar o trator.'};const d=tractorData();if(driving){const candidates=[[-1.25,0],[1.25,0],[0,1.6],[0,-1.6],[-2,0],[2,0],[0,2.4],[0,-2.4]];let point=null;for(const [x,z]of candidates){const a=d.angle,p=[d.x+x*Math.cos(a)+z*Math.sin(a),d.z-x*Math.sin(a)+z*Math.cos(a)];if(clearDismountPoint(p[0],p[1])){point=p;break}}if(!point)return {changed:false,message:'Afaste o trator das portas e estacione em um espaço livre para descer.'};driving=false;resetVehicleBrake();state.player.x=point[0];state.player.z=point[1];stop();renderDirty=true;renderer.shadowMap.needsUpdate=true;return {changed:true,message:'Você desceu do trator. Aproxime-se e use X para dirigir.'}}
-if(!nearTractor())return {changed:false,message:'Aproxime-se do trator estacionado na fazenda.'};if(tractorCondition(state)<=0)return {changed:false,message:'Trator quebrado. Fale com o Caio na oficina.'};if(state.held||state.carryingHay)return {changed:false,message:'Guarde o que está nas mãos antes de subir no trator.'};if(vehiclePermission()===false)return {changed:false,message:'O outro jogador está usando o trator. Espere ele descer.'};driving=true;state.player.x=d.x;state.player.z=d.z;state.player.angle=d.angle;actionTime=0;stop();resetVehicleBrake();renderDirty=true;renderer.shadowMap.needsUpdate=true;return {changed:true,message:'No trator! Direcional dirige · X liga/desliga a roçadeira · Y desce.'}}
+if(!nearTractor())return {changed:false,message:'Aproxime-se do trator estacionado na fazenda.'};if(tractorCondition(state)<=0)return {changed:false,message:'Trator quebrado. Fale com o mecânico na oficina.'};if(state.held||state.carryingHay)return {changed:false,message:'Guarde o que está nas mãos antes de subir no trator.'};if(vehiclePermission()===false)return {changed:false,message:'O outro jogador está usando o trator. Espere ele descer.'};driving=true;state.player.x=d.x;state.player.z=d.z;state.player.angle=d.angle;actionTime=0;stop();resetVehicleBrake();renderDirty=true;renderer.shadowMap.needsUpdate=true;return {changed:true,message:'No trator! Direcional dirige · X liga/desliga a roçadeira · Y desce.'}}
 function vehicleAction(){if(inTruck)return {message:"Estacione a caminhonete primeiro."};const d=tractorData();if(!driving)return {changed:false,message:'Entre no trator para usar a roçadeira.'};if(d.trailer&&!d.cutter)return {changed:false,message:'Desacople a carretinha para ligar a roçadeira.'};if(!d.cutter&&tractorCondition(state)<=0)return {changed:false,message:'A roçadeira precisa de revisão na oficina.'};d.cutter=!d.cutter;renderDirty=true;return {changed:true,message:d.cutter?'Roçadeira ligada. Passe sobre as ervas; pedras e galhos precisam de ferramentas.':'Roçadeira desligada.'}}
 function toggleTrailer(){if(inTruck)return {message:"Estacione a caminhonete primeiro."};const d=tractorData();if(!driving&&!nearTractor()&&!tractorAtBarnEntrance())return {changed:false,message:regions?.active.id==='barn'?'Estacione o trator perto do portão do celeiro para usar a carretinha por aqui.':'Aproxime-se do trator para acoplar a carretinha.'};if(d.cargo)return {changed:false,message:'Desembarque o animal no celeiro ou no pasto antes de desacoplar.'};updateTractor(0);d.trailer=!d.trailer;if(d.trailer)d.cutter=false;refreshVehicle();return {changed:true,message:d.trailer?'Carretinha acoplada. Agora escolha um animal para embarcar.':'Carretinha desacoplada e estacionada.'}}
 function updateTractor(distance){

@@ -1,3 +1,5 @@
+import {pave} from './plan7-town.js';
+import {planned,nearest} from './plan7.js';
 import {weatherStone} from './ground-weathering.js?v=0.55.0';
 import * as T from './three.module.js';
 import {addStreetDetails} from './village-street-details.js?v=0.61.2';
@@ -12,17 +14,22 @@ const streets=[
  // Contorno da capela, acesso da fazenda e travessas do bairro de serviços.
  ...[-12,12].map(x=>({axis:'z',lo:-27,hi:upper-3,a:x-2.1,b:x+2.1})),
  {axis:'x',lo:west,hi:-inner,a:lower,b:lower+6.8},
- {axis:'x',lo:west,hi:0,a:76,b:80},
- {axis:'x',lo:0,hi:east,a:57,b:61},
- {axis:'x',lo:west,hi:outer+VERGE,a:upper-6.8,b:upper},
+ {axis:'x',lo:west,hi:21,a:76,b:80},
+ {axis:'x',lo:-21,hi:21,a:89,b:92,foot:true},
+ ...[-21,21].map(x=>({axis:'z',lo:46,hi:92,a:x-1.94,b:x+1.94})),
+ {axis:'x',lo:-21,hi:21,a:44.4,b:47.5,foot:true},
+ {axis:'x',lo:-21,hi:east,a:57,b:61},
+ {axis:'x',lo:west,hi:-10,a:upper-6.8,b:upper},
+ {axis:'x',lo:10,hi:outer+VERGE,a:upper-6.8,b:upper},
  {axis:'x',lo:-outer-VERGE,hi:outer+VERGE,a:lower,b:lower+6.8},
  {axis:'z',lo:upper-6.8,hi:lower+6.8,a:-outer,b:-inner},
  {axis:'z',lo:upper-6.8,hi:lower+6.8,a:inner,b:outer},
  {axis:'x',lo:outer-.1,hi:east,a:VILLAGE_BEACH.z-3.6,b:VILLAGE_BEACH.z+3.6},
- {axis:'z',lo:lower+3.4,hi:south,a:-3.8,b:3.8}
+ {axis:'z',lo:lower+3.4,hi:44.4,a:-3.8,b:3.8},
+ {axis:'z',lo:44.4,hi:south,a:-2.25,b:2.25}
 ];
 const walks=[
- [-4.8,4.8,-26,-18],
+ [-4.8,4.8,-26,-8.5],[-10,10,-18.25,-8.5],
  [-20.4,-18.45,-20,-18.25],[1.55,3.35,-20,-18.25],[19.9,21.7,-20,-18.25],
  [-24.7,-21.9,.8,3.2],[21.9,24.8,1.8,4.2],
  [-24.65,-21.9,12.05,14.15],[21.9,24.3,12.6,14.9],
@@ -37,11 +44,17 @@ export function pavingTexture(kind){
  const ctx=canvas.getContext('2d');
  const mosaic=kind==='walk'||kind==='plaza';
  ctx.fillStyle=mosaic?'#826e50':'#666760';ctx.fillRect(0,0,canvas.width,canvas.height);
- if(mosaic){
+ if(kind==='grass'){
+  ctx.fillStyle='#92aa57';ctx.fillRect(0,0,256,256);
+  for(let i=0;i<4500;i++){
+   ctx.fillStyle=i%2?'#cbd88147':'#4c652c32';
+   ctx.fillRect(noise(i)*256,noise(i+24)*256,2,noise(i+143)*6);
+  }
+ }else if(mosaic){
   // U ao longo da caminhada. Cada faixa atravessa o passeio em V.
   // Quatro ondas por repetição e juntas de cerca de um centímetro.
   const light=['#dfbd82','#d6b476','#d3af74','#e6cb96','#cfaa68','#dfc590'];
-  const dark=['#60412e','#684730','#523927','#775238','#523628'];
+  const dark=planned?['#9b6646','#865437','#896047','#80503b','#916040']:['#60412e','#684730','#523927','#775238','#523628'];
   const tau=2*Math.PI;
   for(let j=0;j<64;j++)for(let i=-1;i<64;i++){
    const n=j*64+(i+64)%64,x=i*8+(j%2)*4,y=j*8;
@@ -63,12 +76,13 @@ export function pavingTexture(kind){
   ctx.fillStyle='#909082';ctx.fillRect(21,0,27,256);ctx.fillRect(208,0,27,256);
   ctx.fillStyle='#666b62';ctx.fillRect(51,0,154,256);
  }else{
-  const stone=['#9a9b94','#8e918d','#a5a7a0','#878d87','#969991'];
+  const stone=kind==='ochre'?['#caa574','#d3b582','#d3ac75','#c39d6e','#e0be87']:kind==='curb'?['#a97951','#ae875e','#b08b62']:planned?['#9f907b','#928470','#a9957d','#998973','#9b8776']:['#9a9b94','#8e918d','#a5a7a0','#878d87','#969991'];
+  if(planned){ctx.fillStyle=kind==='ochre'?'#b29168':'#766759';ctx.fillRect(0,0,256,256)}
   const dx=32,dz=25.6;
   for(let row=0;row<10;row++)for(let col=-1;col<8;col++){
    const n=row*8+(col+8)%8,x=col*dx+(row%2)*dx*.5,y=row*dz;
    ctx.fillStyle=stone[Math.floor(noise(n)*stone.length)];
-   ctx.beginPath();ctx.roundRect(x+1,y+1,dx-2,dz-2,5);ctx.fill();
+   ctx.beginPath();ctx.roundRect(x+1,y+1,dx-2,dz-2,planned?2+noise(n+7)*2:5);ctx.fill();
    ctx.save();ctx.clip();
    ctx.fillStyle='#ffffff32';ctx.fillRect(x+4,y+2,dx-8,1.2);
    // Occasional worn stones, rather than noise on every tile.
@@ -79,6 +93,13 @@ export function pavingTexture(kind){
    weatherStone(ctx,x,y,dx,dz,n+600);
   }
  }
+ if(planned){
+  const size=canvas.width;
+  for(let i=0;i<1850;i++){
+   ctx.fillStyle=i%2?'#f7d4971c':'#703a2115';
+   ctx.fillRect(size*noise(i+111),size*noise(i*7),1+noise(i*2)*11,.7+noise(i*13)*2);
+  }
+ }
  const map=new T.CanvasTexture(canvas);
  map.colorSpace=T.SRGBColorSpace;map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=4;
  return map;
@@ -87,6 +108,7 @@ function section(street,x,z){
  const along=street.axis==='z'?z:x,across=street.axis==='z'?x:z;
  if(along<street.lo||along>street.hi)return null;
  const distance=Math.max(street.a-across,across-street.b,0);
+ if(street.foot)return Math.abs(across-(street.a+street.b)/2)<1.25?{kind:'walk',street}:null;
  if(distance===0)return {kind:'road',street};
  if(distance<GUTTER)return {kind:'gutter',street};
  if(distance<VERGE)return {kind:'walk',street};
@@ -96,6 +118,8 @@ export function pavingLift(kind){
  return kind==='walk'?.043:kind==='gutter'?.018:kind?.029:0;
 }
 export function pavement(x,z){
+ if(planned){const {s,d}=nearest(x,z);return d<0?{kind:s.foot?'walk':'road'}:d<1.22?{kind:'walk'}:null}
+
  let best=null;
  for(const street of streets){
   const mark=section(street,x,z);
@@ -108,7 +132,7 @@ export function pavement(x,z){
 }
 export function onVillagePavement(x,z){return pavement(x,z)!==null||distanceToStream(x,z)<1.20}
 function breaks(axis){
- const values=new Set();
+ const values=new Set();if(axis==='x')for(let i=-32;i<=32;i+=2)values.add(i);
  for(const street of streets){
   if(street.axis===axis){values.add(street.lo);values.add(street.hi)}
   else for(const offset of [0,GUTTER,VERGE]){
@@ -141,6 +165,7 @@ function squareWaves(buffers){
 }
 export function addVillageStreets(region){
  if(region.id!=='village')return;
+ if(planned)return pave(region,pavingTexture);
  const buffers=Object.fromEntries(Object.keys(priority).map(kind=>[kind,{position:[],uv:[],index:[]}]));
  squareWaves(buffers);
  const xs=breaks('x'),zs=breaks('z');
@@ -150,7 +175,6 @@ export function addVillageStreets(region){
   const mark=pavement(x,z);
   if(!mark)continue;
   if(Math.abs(x)<PLAZA.width/2+SIDEWALK&&Math.abs(z-PLAZA.z)<PLAZA.depth/2+SIDEWALK)continue;
-  if(x>=-35&&x<=-31&&(Math.abs(z-16.18)<6.1||Math.abs(z+12.78)<3.4))continue;
   const {kind,street}=mark,b=buffers[kind],crosswise=street?.axis==='x';
   const strips=Math.max(1,Math.ceil((z1-z0)/.55)),base=b.position.length/3;
   for(let k=0;k<=strips;k++){

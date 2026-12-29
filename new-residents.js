@@ -11,7 +11,7 @@ export const NEW_RESIDENTS=Object.freeze([
  {id:'dandara',name:'Dandara',area:'beach',x:-33.34,z:9.35,skin:'#794c35',hair:'#302720',curly:true,cord:['#d8b64c'],text:'Sou Dandara. Meu cordão amarelo me lembra de continuar aprendendo. Aqui a gente joga junto e cuida um do outro.'},
  {id:'davi',name:'Davi',area:'beach',x:-33.34,z:6.65,skin:'#805039',hair:'#2d2823',cord:['#5477b1'],text:'Eu sou o Davi! Enquanto o mestre toca, eu acompanho o ritmo nas palmas. Traga seus amigos para conhecer a nossa roda.'},
  {id:'helena',name:'Helena',area:'village',x:5.2,z:8.5,skin:'#81543b',hair:'#403027',headwrap:'#ba7c42',shirt:'#7c936a',apron:'#c8b28b',text:'Sou Helena. Cuido dos jardins da vila. Um punhado de sementes e um pouco de paciência transformam qualquer cantinho.'},
- {id:'caio',name:'Caio',area:'lake',x:-25,z:-19,skin:'#bc865d',hair:'#403026',curly:true,hat:'#b9a16b',shirt:'#bd9856',apron:'#68765d',text:'Sou Caio, vizinho destas bandas do lago. Estou aprendendo a escolher a madeira e a preparar meu próprio terreno.'},
+ {id:'caio',name:'Caio',area:'clinic',x:-1.35,z:1.35,skin:'#bc865d',hair:'#e2ba62',glasses:true,shirt:'#fffdf5',coat:true,text:'Sou o Caio, dentista aqui na clínica da Clara. Depois do expediente, volto para minha casa à beira da represa.'},
  {id:'cecilia',name:'Cecília',area:'village',x:-6.6,z:6.4,skin:'#e3bd9c',hair:'#c4beb1',long:true,shirt:'#ab90aa',text:'Pode me chamar de dona Cecília. Guardo receitas de todas as estações. Uma visita e uma boa conversa sempre deixam o dia mais gostoso.'},
  {id:'ravi',name:'Ravi',area:'mountain',x:-8.7,z:3,skin:'#bc855e',hair:'#392a22',curly:true,shirt:'#5f8a8b',vest:'#b9a783',binoculars:true,text:'Eu sou Ravi! Vim escutar os pássaros. Caminhe devagar, preste atenção nos cantos e deixe a câmera pronta: o bosque sempre reserva uma surpresa.'},
  {id:'aurora',name:'Aurora',area:'village',x:-6.2,z:-5.6,skin:'#ecc7a6',hair:'#a66037',long:true,hat:'#c5ad73',shirt:'#ded3b7',apron:'#b88862',text:'Sou Aurora. Cuido das abelhas e das flores. Quando o pomar floresce, o vale inteiro parece trabalhar junto.'},
@@ -25,7 +25,7 @@ function rig(d){const root=new T.Group(),body=new T.Group(),arms=[],legs=[],cap=
  if(d.child)root.scale.setScalar(.73);
  part(body,'oval',shirt,0,.72,0,.24,.29,.175);part(body,'cylinder',pants,0,.43,0,.185,.22,.17);part(body,'oval',d.skin,0,1.01,0,.075,.12,.075);
  if(d.long)part(body,'oval',d.hair,0,1.14,-.09,.25,.34,.17);
- part(body,'oval',d.skin,0,1.24,.025,.235,.25,.215);part(body,'oval',d.hair,0,1.39,-.035,.245,.145,.215);
+ part(body,'oval',d.skin,0,1.24,.025,.235,.25,.215);if(!d.bald)part(body,'oval',d.hair,0,1.39,-.035,.245,.145,.215);
  if(d.curly)for(let i=0;i<12;i++){const a=i*2.4;part(body,'oval',d.hair,Math.sin(a)*.18,1.42+(i%3)*.035,Math.cos(a)*.13-.035,.082,.078,.078)}
  if(d.child)for(let i=0;i<5;i++){const t=part(body,'cone',d.hair,-.13+i*.065,1.51+(i%2)*.035,0,.065,.18,.065);t.rotation.z=-.25-i*.06}
  for(const side of[-1,1]){part(body,'oval',d.skin,side*.233,1.23,.018,.046,.066,.045);part(body,'oval','#f3ebd4',side*.082,1.25,.216,.043,.058,.015);part(body,'oval','#353329',side*.078,1.247,.232,.026,.043,.012);part(body,'oval','#fff8e7',side*.07,1.269,.243,.009,.012,.006);part(body,'oval',d.hair,side*.082,1.327,.213,.052,.012,.014)}part(body,'oval',d.skin,0,1.18,.247,.038,.033,.033);part(body,'oval','#a16c58',0,1.12,.215,.048,.009,.008);
@@ -35,6 +35,15 @@ function rig(d){const root=new T.Group(),body=new T.Group(),arms=[],legs=[],cap=
  if(d.apron){part(body,'oval',d.apron,0,.64,.155,.195,.31,.028);for(const side of[-1,1])beam(body,d.apron,[side*.13,.92,.13],[side*.13,.52,.17],.024);part(body,'oval','#a69674',0,.60,.188,.12,.08,.012)}
  if(d.vest)for(const side of[-1,1])part(body,'oval',d.vest,side*.155,.75,.11,.09,.24,.08);
  if(d.binoculars)for(const side of[-1,1]){beam(body,'#6a695c',[side*.11,.97,.13],[side*.08,.72,.23],.012);beam(body,'#485350',[side*.07,.76,.22],[side*.07,.60,.25],.045)}
+ if(d.coat){
+  part(body,'cylinder',shirt,0,.57,0,.235,.32,.18);
+  for(const side of [-1,1])beam(body,'#b3ccce',[side*.13,.92,.115],[0,.72,.18],.019);
+  for(let j=0;j<3;j++)part(body,'oval','#829ba2',0,.68-j*.105,.184,.014,.014,.014);
+ }
+ if(d.whiteBeard){
+  for(let j=-3;j<=3;j++)part(body,'oval','#f4f1e6',j*.052,1.055+.009*j*j,.158-.009*j*j,.065,.093,.064);
+  for(const side of [-1,1])part(body,'oval','#fffaf1',side*.055,1.14,.225,.065,.026,.018);
+ }
  if(d.beard){for(const side of[-1,1]){part(body,'oval','#76685f',side*.12,1.10,.182,.095,.065,.055);part(body,'oval','#a29a8e',side*.07,1.11,.224,.058,.018,.013)}part(body,'oval','#71645a',0,1.064,.168,.135,.055,.066)}
  if(d.glasses){for(const side of[-1,1]){const xx=side*.089;for(const yy of[1.205,1.29])beam(body,'#594149',[xx-.068,yy,.25],[xx+.068,yy,.25],.009);for(const edge of[-1,1])beam(body,'#594149',[xx+edge*.068,1.205,.25],[xx+edge*.068,1.29,.25],.009)}beam(body,'#594149',[-.021,1.255,.25],[.021,1.255,.25],.008)}
  if(d.scarf){part(body,'oval',d.scarf,0,.997,.02,.14,.069,.12);for(const side of[-1,1])part(body,'oval',d.scarf,side*.064,.77,.171,.065,.21,.027)}

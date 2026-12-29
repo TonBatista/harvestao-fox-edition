@@ -12,7 +12,7 @@ export function addStreetDetails(region,pavement,pavingLift){
  const sites=[];
  // Praça already has four iron lamps. Place the two southern lamps on
  // sidewalks after relief, with one shared transform for pole and bulb.
- for(const [x,z] of [[-5.45,45],[5.45,62]]){
+ for(const [x,z] of [[-5.45,43],[5.45,62]]){
   const kind=pavement(x,z)?.kind;
   if(kind!=='walk'||!safe(x,z))continue;
   const lamp=createScenicLantern(region.dynamic,{x,y:villageWalkHeight(x,z)+pavingLift(kind),z});

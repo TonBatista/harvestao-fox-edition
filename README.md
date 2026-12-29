@@ -1,4 +1,10 @@
-# Santa Cruz — A vida no campo · 0.61.25
+# Santa Cruz — A vida no campo · 0.62.0
+
+A nova Santa Cruz reúne o núcleo urbano em quadras retas ao redor da Matriz. A praça ganhou um largo maior, bancos de madeira e novas casas na vizinhança. A represa cresceu, com vertedouro a leste, três píeres na margem norte e novos bosques. O mapa acompanha a nova geografia, do bairro cívico ao farol no promontório.
+
+Em terrenos novos da represa, construir a casa inclui uma varanda sobre palafitas. Na oficina do Tomé, escolha o encaixe do píer por 180 G e 6 madeiras. Depois da compra, mudar entre os três encaixes é grátis. O terreno cultivável e o desenho das propriedades já adquiridas são preservados. Não há competições náuticas nesta versão.
+
+## Atualização 0.61.25
 
 Nova identidade visual e textos, sem mudanças nos saves ou na lógica da fazenda.
 

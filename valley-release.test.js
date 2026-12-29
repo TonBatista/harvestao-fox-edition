@@ -78,7 +78,7 @@ test('caçamba sem duplicação, carga e recarga',()=>{
 });
 test('pontes livres, bordas e resgate de trator com carretinha',()=>{
  const routes=[[70,-41,false],...crossings,...bridges.map(z=>[brookX(z),z,false])];
- assert.equal(routes.length,10);
+ assert.equal(routes.length,8);
  for(const [x,z,ns] of routes)for(const fn of [chassis,tractorFootprint])for(const q of [-1,1]){
   const pose={x,z,angle:Math.atan2(ns?0:q,ns?q:0)};
   assert.ok(trailSupports('valleyTrail',fn(pose)));
@@ -90,10 +90,10 @@ test('pontes livres, bordas e resgate de trator com carretinha',()=>{
 test('mapa projeta posição local e ancora o interior na porta',async()=>{
  const {atlasPosition}=await import('./valley-map.js');
  const state={player:{x:2,z:3}};
- assert.deepEqual(atlasPosition(state,{id:'farm'}),[157,210]);
- assert.deepEqual(atlasPosition(state,{id:'village'}),[242,159]);
- assert.deepEqual(atlasPosition(state,{id:'house',portals:[{to:'farm',spawn:[2,3]}]}),[157,210]);
- assert.deepEqual(atlasPosition(state,{id:'lake'}),[134,61]);
+ assert.deepEqual(atlasPosition(state,{id:'farm'}),[61,210]);
+ assert.deepEqual(atlasPosition(state,{id:'village'}),[146,159]);
+ assert.deepEqual(atlasPosition(state,{id:'house',portals:[{to:'farm',spawn:[2,3]}]}),[61,210]);
+ assert.deepEqual(atlasPosition(state,{id:'lake'}),[88,61]);
 });
 test('a atualização prioriza o progresso da edição oficial',async()=>{
  const {openValleySave,ORIGINAL_SAVE_KEY}=await import('./fox-save-transfer.js');

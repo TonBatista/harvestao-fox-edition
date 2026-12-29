@@ -52,6 +52,7 @@ function strata(k){
    for(const side of [-1,1])for(const [j,d] of [3.2,5.03,5.79].entries()){
     const x=p.x+side*p.nx*d,z=p.z+side*p.nz*d;
     if(Math.abs(z+41)<3.15||stream(x,z).d<2.4||archDistance(x,z)<4.4||Math.abs(x-87)<2.9&&z>-25||Math.abs(ravine(x,z)-d)>.4)continue;
+    if(x<48&&Math.abs(z+100)<4)continue;
     const size=wave(s+side+j),y=valleyHeight(x,z,true);
     o.position.set(x,y+.01,z);o.rotation.set(0,Math.atan2(-p.nz,p.nx),.08*side);
     o.scale.set(.43+size*.29,.16+.21*size,1.02+.56*size);o.updateMatrix();
@@ -71,6 +72,7 @@ export function buildCanyon(k){
   for(let i=0;i<channelLength;i+=1){
    const p=section(i),x=p.x+side*p.nx*6.58,z=p.z+side*p.nz*6.58;
    const offset=2.26+wave(i+side)*.81,u=p.x+p.nx*side*offset,v=p.z+p.nz*side*offset;
+   if(x<48&&Math.abs(z+100)<5){last=null;continue}
    if(stream(u,v).d>2.5&&archDistance(u,v)>5&&u<137){
     const size=.19+.56*wave(i*9+side),h=valleyHeight(u,v,true);
     k.ball(F,i%3?'#998274':'#bda791',u,h-.07,v,size,.56*size,.73*size,'stone');

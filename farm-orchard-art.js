@@ -1,4 +1,6 @@
+import {streetTree,foliage} from './botanical.js';
 import * as T from './three.module.js';
+const twig=new T.CylinderGeometry(.65,1,1,5,1,true);
 const up=new T.Vector3(0,1,0),TAU=Math.PI*2;
 const hash=(i,j)=>{const n=Math.sin(i*94.78+j*34.713)*54211.199;return n-Math.floor(n)};
 const variants=new Map(),barkGeo=new T.CylinderGeometry(1,1,1,12,3),ivory=new T.Color();
@@ -52,7 +54,20 @@ const leafGeometry=(()=>{
 })();
 const petalMat=new T.MeshStandardMaterial({roughness:.95,color:'#97ad69',side:T.DoubleSide});
 petalMat.userData.seasonSurface='leaf';
-export function makeOrchardTree(seed){
+export function makeOrchardTree(seed,avenue=false){
+ if(avenue){
+  const group=new T.Group();group.name='orchard-sculpt';
+  const {limbs,geometry}=streetTree(Math.floor(hash(seed,7)*5),true);
+  for(const [a,b,r] of limbs){
+   const p=new T.Vector3(...a),d=new T.Vector3(...b).sub(p);
+   const o=new T.Mesh(twig,matWood);
+   o.position.copy(p).addScaledVector(d,.5);o.scale.set(r,d.length(),r);
+   o.quaternion.setFromUnitVectors(up,d.normalize());o.castShadow=o.receiveShadow=true;group.add(o);
+  }
+  const crown=new T.Mesh(geometry,foliage('ramagem'));
+  crown.castShadow=crown.receiveShadow=true;group.add(crown);
+  return group;
+ }
  const group=new T.Group();group.name='orchard-sculpt';
  const rand=(i,j)=>hash(seed*13.77+i,j);
  const dx=(rand(1,0)-.5)*.31,dz=(rand(3,0)-.5)*.21,height=2.10+rand(2,8)*.42;

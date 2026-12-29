@@ -1,3 +1,8 @@
+import {poolLevel} from './east-spill.js';
+import {planned,exitAt} from './plan7.js';
+import {layoutTown} from './town-placement.js';
+import {survey} from './town-survey.js';
+import {checkOldParking} from './santa7-parked.js';
 import {districts,locate,sectors,distance,outsideWalkable} from './v5-layout.js?v=0.61.11';
 import {buildCrossroads} from './santa-cruz.js?v=0.61.15';
 import {decorateOtherInterior} from './interior-cartoon.js?v=0.58.8';
@@ -30,9 +35,9 @@ import {buildHouse,buildBarn} from './region-interiors.js?v=0.61.24';
 import {buildVillage} from './region-village.js?v=0.61.15';
 import {buildMountain,buildBeach} from './region-nature.js?v=0.61.11';
 import {buildMarket} from './region-market.js?v=0.60.25';
-export const DESTINATIONS=[{id:'farm',label:'Sua fazenda',description:'Cultivo amplo, construções e caminhos até as bordas',icon:'✿'},{id:'house',label:'Sua casa',description:'Cozinha, lareira, quarto e descanso',icon:'⌂'},{id:'barn',label:'Celeiro',description:'Vacas, ovelhas e cuidados',icon:'♧'},{id:'toolroom',label:'Quarto de ferramentas',description:'Prateleiras, sementes e bebidas refrescantes',icon:'⚒'},{id:'village',label:'Vila Santa Cruz',description:'Praça São Benedito, jardins, riacho e bairro do pomar',icon:'♜'},{id:'market',label:'Mercado da Vila',description:'Prateleiras e sementes das quatro estações',icon:'♧'},{id:'mountain',label:'Montanha da Lua',description:'Bosque, riacho, mina e águas termais',icon:'▲'},{id:'beach',label:'Praia das Conchas',description:'Grupo Alforria, mar, píer e praia ampliada',icon:'≈'}];
+export const DESTINATIONS=[{id:'farm',label:'Sua fazenda',description:'Cultivo amplo, construções e caminhos até as bordas',icon:'✿'},{id:'house',label:'Sua casa',description:'Cozinha, lareira, quarto e descanso',icon:'⌂'},{id:'barn',label:'Celeiro',description:'Vacas, ovelhas e cuidados',icon:'♧'},{id:'toolroom',label:'Quarto de ferramentas',description:'Prateleiras, sementes e bebidas refrescantes',icon:'⚒'},{id:'village',label:'Vila Santa Cruz',description:'Praça Nicanor Sampaio Albers, jardins, riacho e bairro do pomar',icon:'♜'},{id:'market',label:'Mercado da Vila',description:'Prateleiras e sementes das quatro estações',icon:'♧'},{id:'mountain',label:'Montanha da Lua',description:'Bosque, riacho, mina e águas termais',icon:'▲'},{id:'beach',label:'Praia das Conchas',description:'Grupo Alforria, mar, píer e praia ampliada',icon:'≈'}];
 DESTINATIONS.push({id:'coop',label:'Galinheiro',description:'Galinhas, ninhos, ovos e ração',icon:'♧',interior:true});
-DESTINATIONS.push({id:'lake',label:'Lago dos Ipês',description:'Terrenos à venda e oficina do lenhador',icon:'≈'},{id:'homestead',label:'Sua fazenda do lago',description:'Limpar, plantar e construir do zero',icon:'⌂'});
+DESTINATIONS.push({id:'lake',label:'Represa Morelli',description:'Terrenos à venda e oficina do lenhador',icon:'≈'},{id:'homestead',label:'Sua fazenda do lago',description:'Limpar, plantar e construir do zero',icon:'⌂'});
 DESTINATIONS.push(...INTERIOR_DESTINATIONS);
 DESTINATIONS.push({id:'haras',label:'Haras Boa Esperança',description:'Cavalos, pista de treino e acessórios',icon:'♘'},...SERVICES.map(a=>({id:a.id,label:a.name,description:'Lojas e serviços de Vila Santa Cruz',icon:'⌂',interior:true})),{id:'harasOffice',label:'Sede do Haras',description:'Compra, venda e acessórios de cavalos',icon:'♘',interior:true});
 const builders={coop:buildCoop,agroShop:buildAgro,vetClinic:buildVet,clothesShop:buildClothes,artSchool:buildArt,birdClub:buildBirdClub,mechanic:buildMechanic,haras:buildHaras,harasOffice:buildHarasOffice,residentHome:buildResidentHome,capoeiraHall:buildCapoeiraHall,valleyTrail:buildCrossroads,toolroom:buildToolRoom,lighthouseUpper:buildLighthouseUpper,chapel:buildChapel,library:buildLibrary,clinic:buildClinic,inn:buildInn,rosaHouse:buildRosaHouse,fisherHouse:buildFisherHouse,smithy:buildSmithy,carpenter:buildCarpenter,mine:buildMine,lighthouse:buildLighthouse,lake:buildLake,homestead:buildHomestead,market:buildMarket,house:buildHouse,barn:buildBarn,village:buildVillage,mountain:buildMountain,beach:buildBeach};
@@ -87,10 +92,18 @@ export function createRegionManager({scene,state,bake,farmRoot,farmColliders,onC
    const door=region.portals.find(p=>p.data?.homeId===state.residentHome);
    if(door)desired=door.data.returnSpawn;
   }
-  const safe=([x,z])=>localFits(region,x,z)&&(
+  const safe=([x,z])=>localFits(region,x,z)&&
+   (!planned||region.id!=='village'||locate(x,z)==='village')&&
+   (!planned||region.id!=='beach'||locate(x+districts.beach[0],z+districts.beach[1])==='beach')&&(
    region.id!=='valleyTrail'||(locate(x,z)==='valleyTrail'&&outsideWalkable(x,z)))&&
     vehicleSpawn(region,x,z,restore?state.player.angle:Math.PI/4);
   if(desired&&safe(desired))return desired;
+  if(restore&&desired?.every(Number.isFinite)){
+   for(let i=1;i<=(region.id==="lake"?88:32);i++)for(let j=0;j<8*i;j++){
+    const angle=j*Math.PI/(4*i),point=[desired[0]+i*.25*Math.cos(angle),desired[1]+i*.25*Math.sin(angle)];
+    if(safe(point))return point;
+   }
+  }
   if(safe(region.spawn))return region.spawn;
   for(let r=.5;r<7;r+=.5)for(let i=0;i<16;i++){
    const a=i*Math.PI/8,p=[region.spawn[0]+Math.sin(a)*r,region.spawn[1]+Math.cos(a)*r];
@@ -107,20 +120,27 @@ export function createRegionManager({scene,state,bake,farmRoot,farmColliders,onC
   if(next.indoors&&state.buildingReturn?.area==='homestead'){for(const p of next.portals)if(p.to==='farm'){p.to='homestead';const exit=['house','barn'].includes(id)?lotPoint(state.homesteads.lots[state.buildingReturn.lotId],id,id==='house'?-.5:0,3.45):{x:10,z:10};p.spawn=[exit.x,exit.z];}}
   else if(['house','barn','toolroom'].includes(id)){const door=farmPoint(state,id,0,4.2);for(const p of next.portals)if(p.to==='farm')p.spawn=[door.x,door.z];}
   if(id==='coop'){const door=farmPoint(state,'coop',-1.35,3.7);for(const p of next.portals)if(p.to==='farm')p.spawn=[door.x,door.z]}
-  if(id==='library')next.interactions.push({type:'tutorialBooks',x:0,z:3,radius:1.5,label:'Manuais do jogo · aprender a jogar'});if(id==='house'){const wardrobe={type:'wardrobe',x:4.35,z:-1.7,radius:1.5,label:'Abrir guarda-roupa',sign:{x:4.90,y:1.1,z:-1.7,width:1.4,height:2.2,rotation:-Math.PI/2}};next.interactions.push(wardrobe);next.signs.push(wardrobe);next.colliders.push({x:5.3,z:-1.7,w:.72,d:1.4})}if(id==='market')next.interactions.push({type:'festiveShop',x:0,z:1.5,radius:1.8,label:'Enfeites de Natal'});if(id==='mountain')next.colliders.push({x:6,z:11,r:.3});if(id==='mountain')next.interactions.push({type:'christmasPine',x:6,z:11,radius:1.8,label:'Pinheiro para o Natal'});if(id!=='valleyTrail')applyRelief(next);addVillageExpansion(next,state);addVillageServices(next);addVillageStreets(next);addHorseFacilities(next,state);if(id!=='valleyTrail')attachBirdEncounters(next,state,terrainHeight);if(id!=='farm'&&id!=='valleyTrail')addCherryScenery(next,state,terrainHeight);if(id!=='farm'){prepareInteriorFurniture(next,state);const shipping=next.fixed.getObjectByName('shipping-box');if(shipping)next.dynamic.add(shipping);decorateOtherInterior(next);const art=bake(next.fixed,id==='valleyTrail'?24:8);art.name=id+'-static';next.root.remove(next.fixed);next.fixed.clear();next.root.add(art)}
+  if(id==='library')next.interactions.push({type:'tutorialBooks',x:0,z:3,radius:1.5,label:'Manuais do jogo · aprender a jogar'});if(id==='house'){const wardrobe={type:'wardrobe',x:4.35,z:-1.7,radius:1.5,label:'Abrir guarda-roupa',sign:{x:4.90,y:1.1,z:-1.7,width:1.4,height:2.2,rotation:-Math.PI/2}};next.interactions.push(wardrobe);next.signs.push(wardrobe);next.colliders.push({x:5.3,z:-1.7,w:.72,d:1.4})}if(id==='market')next.interactions.push({type:'festiveShop',x:0,z:1.5,radius:1.8,label:'Enfeites de Natal'});if(id==='mountain')next.colliders.push({x:6,z:11,r:.3});if(id==='mountain')next.interactions.push({type:'christmasPine',x:6,z:11,radius:1.8,label:'Pinheiro para o Natal'});if(id!=='valleyTrail')applyRelief(next);addVillageExpansion(next,state);addVillageServices(next);addVillageStreets(next);addHorseFacilities(next,state);if(id!=='valleyTrail')attachBirdEncounters(next,state,terrainHeight);if(id!=='farm'&&id!=='valleyTrail')addCherryScenery(next,state,terrainHeight);if(id!=='farm'){prepareInteriorFurniture(next,state);const shipping=next.fixed.getObjectByName('shipping-box');if(shipping)next.dynamic.add(shipping);decorateOtherInterior(next);
+   if(next.indoors)for(const portal of next.portals){
+    if(portal.to==='village'&&portal.spawn)portal.spawn=planned?exitAt(id,portal.spawn):survey(...portal.spawn);
+   }
+   if(!planned)layoutTown(next);
+   const art=bake(next.fixed,id==='valleyTrail'?24:8);art.name=id+'-static';next.root.remove(next.fixed);next.fixed.clear();next.root.add(art)}
   if(districts[id]){
    next.viewHeight=15;
    next.portals=next.portals.filter(p=>!districts[p.to]);
    if(id!=='valleyTrail'){
     // Give a complete hitch clearance at a border; the destination checks
     // the solids on the other side before accepting the next footstep.
-    next.bounds=districts[id].slice(2).map((a,i)=>a+(i%2?3:-3))
+    next.bounds=districts[id].slice(2).map((a,i)=>a+(i%2?3:-3));
+    if(planned&&id==="village")next.bounds[1]=85;
+    if(planned&&id==="beach")next.bounds[2]=9-districts.beach[1]-3;
    }
   }
   return next
  }
  function ensure(id){
-  if(!pool.has(id)){const next=assemble(id);pool.set(id,next);onCache?.(next)}
+  if(!pool.has(id)){const next=assemble(id);checkOldParking(state,next);pool.set(id,next);onCache?.(next)}
   return pool.get(id)
  }
  function discard(id){
@@ -152,7 +172,7 @@ export function createRegionManager({scene,state,bake,farmRoot,farmColliders,onC
    region.root.updateMatrix();
   }
  }
- const baseLevel=id=>id==='mountain'?8.5:0;
+ const baseLevel=id=>id==='mountain'?8.5:planned&&id==='lake'?poolLevel:0;
  function fits(region,x,z,ignore=false){
   if(region!==active||!districts[region.id])return localFits(region,x,z,ignore);
   const [a,b]=districts[region.id],u=x+a,v=z+b,id=locate(u,v),[X,Z]=districts[id];
@@ -178,7 +198,7 @@ export function createRegionManager({scene,state,bake,farmRoot,farmColliders,onC
   state.plots=id==='homestead'?lotState(state).plots:state.homePlots;
   if(['house','barn','toolroom'].includes(id)){if(active.id==='homestead')state.buildingReturn={area:'homestead',lotId:active.lotId};else if(!['house','barn','toolroom'].includes(active.id))state.buildingReturn=null;}
   if(id==='coop')state.buildingReturn=null;
-  if(active.id==='homestead'&&id==='lake')discard('lake');
+  if(id==='lake'&&(active.id==='homestead'||(active.id==='lake'&&restore)))discard('lake');
   const next=districts[id]?ensure(id):assemble(id);
   const requested=spawn||(restore?[state.player.x,state.player.z]:id==='farm'&&state.farmReturn?[state.farmReturn.x,state.farmReturn.z]:null),position=safeSpawn(next,requested,restore);
   onLeave?.(active);if(active.id==='farm'&&id!=='farm'&&!restore)state.farmReturn={x:state.player.x,z:state.player.z,angle:state.player.angle};if(!districts[active.id]){scene.remove(active.root);active.dispose()}if(!districts[id])scene.add(next.root);active=next;next.portalVisit=++portalVisit;state.region=id;state.player.x=position[0];state.player.z=position[1];if(!restore)state.player.angle=id==='farm'&&state.farmReturn&&Number.isFinite(state.farmReturn.angle)?state.farmReturn.angle:Math.PI/4;state.visited=Array.from(new Set([...(Array.isArray(state.visited)?state.visited.filter(x=>DESTINATIONS.some(d=>d.id===x)):[]),id]));arrange();onChange?.(next);return next;

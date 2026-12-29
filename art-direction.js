@@ -1,3 +1,4 @@
+import {surveyActive} from './survey7.js';
 import {foliage,leafyCrown,leafLight} from './botanical.js';
 import * as T from './three.module.js';
 import {miniatureTexture} from './miniature-materials.js?v=0.58.8';
@@ -8,6 +9,13 @@ function surfaceTexture(kind){
  if(textures.has(kind))return textures.get(kind);
  const c=document.createElement('canvas');c.width=c.height=256;const q=c.getContext('2d');q.fillStyle='#d8d3c6';q.fillRect(0,0,256,256);
  for(let i=0;i<6000;i++){q.fillStyle=i%2?'#ffffff14':'#30261916';q.fillRect(random(i)*256,random(i+8000)*256,1+random(i+40)*2,1)}
+ if(kind==='ceramic7'){
+  for(let j=0;j<256;j++){
+   const light=Math.sin(j*.025)*.23;
+   q.fillStyle=light>0?'rgba(255,230,195,'+light+')':'rgba(90,43,28,'+(-light)+')';
+   q.fillRect(j,0,1,256);
+  }
+ }
  if(kind==='bridgeOak'){
   // Longas fibras e nós ao longo de cada prancha, com a junta entre as tábuas.
   q.fillStyle='#e3c9a5';q.fillRect(0,0,256,256);
@@ -35,14 +43,14 @@ const archedDoorShape=new T.Shape();archedDoorShape.moveTo(-.41,0);archedDoorSha
 const archedDoorGeometry=new T.ExtrudeGeometry(archedDoorShape,{depth:.06,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:.014,bevelThickness:.012});archedDoorGeometry.userData.shared=true;
 export function artisanMaterial(color,kind='stone'){
  const key=kind+color;if(!materials.has(key)){
-  const photograph=miniatureTexture(kind==='siding'?'wood':kind);let map=photograph||surfaceTexture(kind==='siding'?'wood':kind);const tint=new T.Color(color);
+  const photograph=surveyActive&&['limewash','ceramic7'].includes(kind)?null:miniatureTexture(kind==='siding'?'wood':kind);let map=photograph||surfaceTexture(kind==='siding'?'wood':kind);const tint=new T.Color(color);
   if(kind==='siding'){if(!textures.has('siding')){const horizontal=map.clone();horizontal.center.set(.5,.5);horizontal.rotation=Math.PI/2;textures.set('siding',horizontal)}map=textures.get('siding')}
   // The atlas already supplies the material's natural color. A light tint
   // retains the palette without multiplying dark wood and stone twice.
   if(photograph)tint.lerp(new T.Color('#fff9ee'),kind==='leaf'?.38:kind==='bark'?.38:kind==='wood'||kind==='siding'?.64:kind==='clay'?.57:.58);
   const material=new T.MeshStandardMaterial({color:tint,map,bumpMap:map,bumpScale:kind==='fabric'?.007:kind==='leaf'?.011:kind==='wood'||kind==='siding'?.026:kind==='bark'?.055:.033,roughness:kind==='clay'?.98:1});
   if(kind==='leaf')leafLight(material);
-  material.userData.seasonSurface=({leaf:'leaf',moss:'grass',clay:'roof',wood:'wood',siding:'wood',bark:'wood',stone:'stone',bridgeOak:'wood',cottageStone:'stone',earth:'soil',fabric:'fabric'})[kind]||kind;materials.set(key,material);
+  material.userData.seasonSurface=({leaf:'leaf',moss:'grass',ceramic7:'roof',clay:'roof',wood:'wood',siding:'wood',bark:'wood',stone:'stone',bridgeOak:'wood',cottageStone:'stone',earth:'soil',fabric:'fabric'})[kind]||kind;materials.set(key,material);
  }return materials.get(key);
 }
 const square=new T.Shape();square.moveTo(-.46,-.46);square.lineTo(.46,-.46);square.lineTo(.46,.46);square.lineTo(-.46,.46);square.closePath();
@@ -56,13 +64,13 @@ function add(parent,geo,material,x,y,z,sx,sy,sz){const m=new T.Mesh(geo,material
 function block(p,color,x,y,z,sx,sy,sz,kind='wood'){return add(p,softBox,artisanMaterial(color,kind),x,y,z,sx,sy,sz)}
 function round(p,color,x,y,z,sx,sy,sz,kind='stone'){return add(p,sphere,artisanMaterial(color,kind),x,y,z,sx,sy,sz)}
 
-export function cottage(x,z,w,d,color,roof){
+export function cottage(x,z,w,d,color,roof,chimney=true){
  const g=new T.Group();g.position.set(x,0,z);
- const wallBase=new T.Color(color).lerp(new T.Color('#dfdfd0'),.72),wallPalette=[-.035,0,.035].map(v=>'#'+wallBase.clone().offsetHSL(-.012,-.06,v).getHexString());
+ const wallBase=new T.Color(color).lerp(new T.Color('#dfdfd0'),surveyActive?.19:.72),wallPalette=[-.035,0,.035].map(v=>'#'+wallBase.clone().offsetHSL(-.012,-.06,v).getHexString());
  const frame='#8a6b46',door='#b89561',houseSeed=x*3.17+z*1.83;
  block(g,'#a7a18b',0,.16,0,w+.2,.32,d+.2,'stone');
  for(const side of [-1,1])for(let i=0;i<Math.ceil(d/.55);i++){const stone=block(g,i%2?'#c8c3b0':'#aaa998',side*(w/2+.04),.17,-d/2+(i+.5)*d/Math.ceil(d/.55),.15,.24,d/Math.ceil(d/.55)-.03,'stone');stone.rotation.z=(random(i+13)-.5)*.025}
- block(g,wallPalette[1],0,1.37,0,w,2.36,d,'cottageStone');
+ block(g,wallPalette[1],0,1.37,0,w,2.36,d,surveyActive&&random(houseSeed)>.16?'limewash':'cottageStone');
  for(const sx of [-1,1])for(const sz of [-1,1])block(g,frame,sx*(w/2-.035),1.37,sz*(d/2+.04),.18,2.4,.19);
  block(g,'#92724d',0,.39,d/2+.035,w,.12,.11);block(g,frame,0,2.49,d/2+.055,w+.12,.16,.16);
  for(const side of [-1,1]){block(g,frame,side*(w/2+.035),2.49,0,.14,.16,d);block(g,'#92724d',side*(w/2+.035),.39,0,.11,.12,d)}
@@ -70,12 +78,12 @@ export function cottage(x,z,w,d,color,roof){
  const half=w/2+.34,rise=1.14,angle=Math.atan2(rise,half),length=Math.hypot(half,rise),depth=d+.68;
  for(const side of [-1,1]){
   const slab=block(g,'#6e503a',side*half/2,3.12,0,length,.13,depth);slab.rotation.z=-side*angle;
-  const rows=6,cols=Math.ceil(depth/.43),roofBase=new T.Color(roof).lerp(new T.Color('#b6aa98'),.36);
-  const roofPalette=Array.from({length:6},(_,i)=>artisanMaterial('#'+roofBase.clone().offsetHSL((i%3-1)*.012,-.09,(i-2.5)*.022).getHexString(),'clay'));
+  const rows=6,cols=Math.ceil(depth/.43),roofBase=new T.Color(roof).lerp(new T.Color('#b6aa98'),surveyActive?.12:.36);
+  const roofPalette=Array.from({length:6},(_,i)=>artisanMaterial('#'+roofBase.clone().offsetHSL((i%3-1)*.012,-.09,(i-2.5)*.022).getHexString(),surveyActive?'ceramic7':'clay'));
   const mossPalette=['#829363','#9ca66b'].map(c=>artisanMaterial(c,'moss'));
   for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
    const n=row*31+col+side*173,u=(row+.5)/rows,xx=side*half*u,zz=-depth/2+(col+.5)*depth/cols+(random(n+20)-.5)*.025;
-   const moss=Math.sin(col*.76+row*.53+houseSeed)*.42+Math.cos(col*.39-row*.61+houseSeed*.4)*.35,tileMaterial=moss>.57+(side>0?.06:-.045)?mossPalette[(col+row)%2]:roofPalette[Math.floor(random(n)*roofPalette.length)];
+   const moss=Math.sin(col*.76+row*.53+houseSeed)*.42+Math.cos(col*.39-row*.61+houseSeed*.4)*.35,tileMaterial=moss>(surveyActive?.71:.57)+(side>0?.06:-.045)?mossPalette[(col+row)%2]:roofPalette[Math.floor(random(n)*roofPalette.length)];
    const tile=add(g,roofTile,tileMaterial,xx,3.69-rise*u+.06+(random(n+10)-.5)*.032,zz,length/rows*1.16,.075,depth/cols-.012);tile.rotation.z=-side*(angle+.045)+(random(n+9)-.5)*.02;tile.rotation.x=(random(n+14)-.5)*.025;
   }
   for(const sz of [-1,1]){const fascia=block(g,'#795b3c',side*half/2,3.1,sz*(depth/2+.025),length+.08,.14,.11);fascia.rotation.z=-side*angle}
@@ -105,9 +113,11 @@ export function cottage(x,z,w,d,color,roof){
  block(g,frame,w/2+.16,.91,-.15,.32,.1,1.22);
  block(g,'#82643f',wx,.97,d/2+.29,1.15,.24,.39);
  for(let i=0;i<7;i++){const xx=wx-.45+i*.15;round(g,'#5d7d45',xx,1.13,d/2+.3,.17,.15,.17,'leaf');for(let j=0;j<5;j++){const a=j*Math.PI*2/5;round(g,i%2?'#e6c97b':'#d4aebc',xx+Math.sin(a)*.045,1.26+Math.cos(a)*.045,d/2+.37,.033,.035,.025)}round(g,'#b3964e',xx,1.26,d/2+.4,.023,.023,.02)}
+ if(chimney){
  // Brick chimney, with a dark opening instead of a solid cap.
  for(let row=0;row<5;row++)for(let col=0;col<2;col++){block(g,row%2?'#a18c77':'#b09c82',w*.25+(col-.5)*.27,3.35+row*.19,-d*.2,.25,.17,.51,'stone')}
  block(g,'#746b5b',w*.25,4.22,-d*.2,.65,.14,.66,'stone');block(g,'#383b31',w*.25,4.295,-d*.2,.39,.012,.38,'stone');
+ }
  // Climbing leaves and low foundation shrubs stay within the house footprint.
  for(let i=0;i<26;i++){const y=.45+i*.075,xx=-w/2+.23+Math.sin(i*.55)*.11;const leaf=round(g,i%3?'#698052':'#8a9a66',xx,y,d/2+.14,.1,.055,.035,'leaf');leaf.rotation.z=i%2?.55:-.55}
  for(let i=0;i<8;i++)round(g,i%2?'#667b4c':'#7c915a',w/2+.03,.25,-d/2+.3+i*(d-.5)/8,.23,.25,.3,'leaf');

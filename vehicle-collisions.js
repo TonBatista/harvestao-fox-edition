@@ -1,5 +1,6 @@
 // Circle footprints against rounded obstacle boundaries. Decorations never enlarge a vehicle.
 export function contact(point,c){
+ if(c.passages&&c.w&&!c.angle&&Math.abs(point.x-c.x)>c.w/2+(point.r||0))return {depth:0,nx:0,nz:0};
  const a=c.angle||0,cs=Math.cos(a),sn=Math.sin(a),dx=point.x-c.x,dz=point.z-c.z;
  const x=dx*cs-dz*sn,z=dx*sn+dz*cs,r=point.r||0;
  if(c.passages?.some(p=>contact({...point,r:r+.02},p).depth>r*2))return {depth:0,nx:0,nz:0};

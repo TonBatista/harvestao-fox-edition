@@ -1,3 +1,5 @@
+import {workshopDoor} from './survey7.js';
+import {returnPoint} from './headland.js';
 import * as T from './three.module.js';
 import {createInteriorRoom,group,C,table,chair,shelf,rug,vase,lantern,npc} from './rural-room.js?v=0.60.25';
 
@@ -21,7 +23,7 @@ export function buildSmithy(){
 }
 
 export function buildCarpenter(){
- const k=createInteriorRoom({id:'carpenter',label:'Oficina do Tomé',w:12,d:10,wall:'#d2c3a0',returnTo:'lake',returnSpawn:[-31,-22.2]}),F=k.fixed;
+ const k=createInteriorRoom({id:'carpenter',label:'Oficina do Tomé',w:12,d:10,wall:'#d2c3a0',returnTo:'lake',returnSpawn:workshopDoor}),F=k.fixed;
  table(k,2.9,-3.4,4.35,1.45,.88);k.box(F,'#c6aa7d',2.9,.995,-3.4,4.48,.09,1.52,'wood');k.box(F,'#816b4b',4.25,.98,-2.63,.40,.48,.25,'wood');k.cyl(F,'#8b8e77',4.25,1.11,-2.43,.035,.59).rotation.z=Math.PI/2;for(let i=0;i<5;i++){k.box(F,'#c2aa7c',1.5+i*.40,1.08,-3.70,.31,.07,.42,'wood');tool(k,F,1.5+i*.55,1.87,-4.22,i%2?'saw':'hammer')}k.box(F,'#a88d60',2.8,1.81,-4.4,3.8,1.47,.10,'wood');
  // A long plank on two trestles; the sawhorse leaves the entrance lane open.
  for(const z of[-1.55,.65]){for(const sx of[-1,1])k.beam(F,'#9c8054',[-3.55+sx*.54,.06,z],[-3.55,.91,z],.075,'wood');k.beam(F,'#b49768',[-4.1,.65,z],[-3.0,.65,z],.065,'wood')}k.box(F,'#c4aa7d',-3.55,1.0,-.45,1.12,.11,3.3,'wood');k.solid(-3.55,-.45,1.4,3.5);k.box(F,'#ac8d60',-3.48,1.09,-.55,.92,.055,1.1,'wood');tool(k,F,-3.70,1.20,.28,'saw');
@@ -45,7 +47,7 @@ export function buildMine(){
 }
 
 export function buildLighthouse(){
- const k=createInteriorRoom({id:'lighthouse',label:'Farol da Maré',w:10,d:9,wall:'#d2ccb5',floor:'#9b937a',returnTo:'beach',returnSpawn:[-2.5,-9.1]}),F=k.fixed,D=k.dynamic;
+ const k=createInteriorRoom({id:'lighthouse',label:'Farol da Maré',w:10,d:9,wall:'#d2ccb5',floor:'#9b937a',returnTo:'beach',returnSpawn:returnPoint}),F=k.fixed,D=k.dynamic;
  // The tower is suggested by curved stair treads and a brass lantern gallery.
  const cx=-3.05,cz=-1.4;k.cyl(F,'#839080',cx,1.55,cz,.11,3.1);for(let i=0;i<12;i++){const a=-.55+i*.30,y=.16+i*.19,x=cx+Math.cos(a)*.78,z=cz+Math.sin(a)*.78,tread=k.box(F,i%2?'#ad9a77':'#c2ad87',x,y,z,.84,.10,.39,'wood');tread.rotation.y=-a;const rx=cx+Math.cos(a)*1.20,rz=cz+Math.sin(a)*1.20;k.cyl(F,'#7b887c',rx,y+.43,rz,.024,.82);if(i>0){const p=a-.30;k.beam(F,'#8d9b8d',[cx+Math.cos(p)*1.2,y+.78-.19,cz+Math.sin(p)*1.2],[rx,y+.78,rz],.027,'plain')}}k.roundSolid(cx,cz,1.42);
  const gallery=group(F,2.65,0,-2.95);k.cyl(gallery,'#a7a28a',0,.42,0,1.13,.84,'stone');k.cyl(gallery,'#728477',0,.91,0,1.18,.14);k.cyl(gallery,'#c2b07b',0,1.60,0,.54,1.19);for(const y of[1.10,1.30,1.50,1.70,1.90,2.10])k.cyl(gallery,y===1.10||y===2.10?'#b5a069':'#ced6bd',0,y,0,.60,.07);for(let i=0;i<8;i++){const a=i*Math.PI/4;k.beam(gallery,'#9c8e60',[Math.cos(a)*.63,1.06,Math.sin(a)*.63],[Math.cos(a)*.63,2.17,Math.sin(a)*.63],.024,'plain')}k.cyl(gallery,'#7c8d7d',0,2.23,0,.82,.12);k.ball(gallery,'#829385',0,2.38,0,.78,.16,.78);k.solid(2.65,-2.95,2.35,2.35);

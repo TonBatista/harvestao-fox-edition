@@ -5,7 +5,7 @@ export const VILLAGE_RAMP=Object.freeze({start:22.4,end:26.8,width:13.0});
 export const VILLAGE_BRIDGE=Object.freeze({x:0,start:29.5,end:35.5,width:13.0,waterZ:32.5});
 export const VILLAGE_MOUNTAIN=Object.freeze({x:-35.75,z:-12.75,arrival:[-29.65,-12.75]});
 export const VILLAGE_BEACH=Object.freeze({x:35.75,z:6.8,arrival:[32.7,6.8]});
-export const streamPoints=Object.freeze([[-33,-27],[-33,6],[-33,20],[-32,27],[-27,31],[-19,32.5],[37,32.5]]);
+export const streamPoints=Object.freeze([]);
 const clamp=x=>Math.max(0,Math.min(1,x));
 const lerp=(a,b,t)=>a+(b-a)*t;
 export function villageLandHeight(x,z){
@@ -20,7 +20,7 @@ export function villageBridgeHeight(x,z){
  if(Math.abs(x)>b.width/2||z<b.start||z>b.end)return null;
  return -1.2+.32*Math.sin(Math.PI*(z-b.start)/(b.end-b.start))**2;
 }
-export function villageWalkHeight(x,z){return villageBridgeHeight(x,z)??villageLandHeight(x,z)}
+export function villageWalkHeight(x,z){return villageLandHeight(x,z)}
 export function distanceToStream(x,z){
  let best=Infinity;
  for(let i=1;i<streamPoints.length;i++){
