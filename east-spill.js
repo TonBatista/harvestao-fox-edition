@@ -3,6 +3,19 @@
 import {channel,level} from './canyon.js';
 export const poolLevel=6,crest=7,joinX=48;
 const ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
+// The north edge of the stud lies only five metres from the reservoir.
+export const studLevel=5.04;
+// Constant tangent between two parabolic vertical curves. The verge starts
+// outside the paddock (local X 19.5) and stops at the first town pavement.
+export function run(t,p){
+ t=Math.max(0,Math.min(1,t));
+ const u=Math.min(t,1-t);
+ const rise=(u<p?u*u/(2*p):u-p/2)/(1-p);
+ return t<.5?rise:1-rise;
+}
+export const townRise=(z,extra=0)=>6*run((-z-23)/(24+extra),.06);
+export const westBlend=z=>ease((z+27)/12)*ease((22-z)/16);
+export const westDrop=x=>studLevel*run((x+55.45)/18.45,.076);
 export const reachZ=x=>-104+5*ease((x-10)/18)-1.4*ease((x-40)/8);
 export const breadth=x=>x<crest?2.42+1.58*ease((crest-x)/13):2.42+.38*Math.sin((x-crest)*.17)**2;
 const confluence=level(channel(joinX,reachZ(joinX)).s);
@@ -16,16 +29,25 @@ export function clearReach(x,z,r){
 export function sculpt(y,x,z,ground,dist){
  if(x< -137||x>51||z> -22)return y;
  // Raise the lake tile with a continuous approach on all four sides.
- if(dist<24)y+=poolLevel*(1-ease(dist/24));
+ if(dist<24)y+=(poolLevel-y)*(1-ease(dist/24));
+ // One continuous civic terrace between the lake and the east bridge.
+ // Flat at both municipal buildings, eased into the town to the south.
+ if(x>=-38&&x<47&&z< -27&&z> -136){
+  const weight=ease((x+38)/16)*(1-ease((x-37)/10))*(1-ease((x-36.6)/7.4)*ease((z+80)/6)*ease((-z-62)/6))*ease((z+136)/17);
+  const town=townRise(z,9*ease((x+8)/15));
+  const ridge=5.9*ease((x-13)/21)*ease((-z-82)/11);
+  const target=town+ridge;
+  y+=(target-y)*weight*ease((-z-27)/6);
+ }
  if(x< -8||x>49||z< -119||z> -84)return y;
  const d=edge(x,z),h=stage(x);
  // Continuous shoulders, including the reach where the former valley floor
  // was below the water line. Leave the central canyon open at the junction.
  const rise=.32*ease((x+8)/3);
  const minBank=h+rise;
- y+=Math.max(0,minBank-y)*(1-ease((d-2)/9))*ease((x+8)/2)*(1-ease((x-42)/4));
+ y+=Math.max(0,minBank-y)*(1-ease((d-2)/9))*ease((x+8)/2)*(1-ease((x-42)/4))*ease((z+119)/5)*ease((-84-z)/5);
  for(const [a,b,height,len] of spans){
-  const t=1-ease(Math.max(Math.abs(x-a)-2.55,Math.abs(z-b)-len)/5.3);
+  const t=(1-ease(Math.max(Math.abs(x-a)-2.55,Math.abs(z-b)-len)/7))*ease((z+119)/6)*ease((-84-z)/6);
   y+=(height-y)*t;
   if(!ground&&Math.abs(x-a)<2.57&&Math.abs(z-b)<len)return height;
  }

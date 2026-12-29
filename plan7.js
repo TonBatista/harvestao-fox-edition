@@ -85,8 +85,9 @@ export function nearest(x,z,car=false){
  }
  return best;
 }
+import {townRise} from './east-spill.js';
 export function grade(z){
- return .48*Math.max(0,Math.min(1,(-24-z)/3))-1.2*Math.max(0,Math.min(1,(z-31)/5));
+ return townRise(Math.max(-27,z))-1.2*Math.max(0,Math.min(1,(z-31)/5));
 }
 // World coordinates, measured at the building or its exterior entrance.
 // Local farm doors remain derived from the player's own layout at runtime.

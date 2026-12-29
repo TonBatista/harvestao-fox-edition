@@ -6,7 +6,7 @@ export function civicSquare(k,state){
  const f=k.fixed;
  for(const side of [-1,1]){
   if(surveyActive){
-   const [cx,cz]=side<0?town:police,H=side<0?0:policeLevel;
+   const [cx,cz]=side<0?town:police,H=policeLevel;
    shadow(k,cx,cz,11,8,H+.05);
    for(const t of [-1,1]){
     blossom(k,cx+t*4.46,cz-1,1.17,side<0?1:4,H);
@@ -45,12 +45,13 @@ export function civicSquare(k,state){
    k.box(f,'#f4cb73',x,3.1,z+3.86,.53,.53,.08).rotation.z=.785;
   }
   if(!surveyActive)k.sign(x-2.4,z+4.5,title);
-  if(!hall&&policeLevel)for(const o of f.children.slice(first)){
+  if(policeLevel)for(const o of f.children.slice(first)){
    o.position.y+=policeLevel;o.updateMatrix();
   }
   k.interact({x,z:z+3.6,label:title,type:'info',data:{text:hall?'Paço municipal de Santa Cruz da Conceição.':'Polícia • destacamento de Santa Cruz.'}});
  }
  for(const [x,z,title] of [[...garden,'Praça Papa João Paulo II'],[-16,100,'Praça São Benedito']]){
+  const first=f.children.length;
   for(const side of [-1,1]){
    const u=x+side*4.7;
    k.box(f,'#b9ac93',u,.13,z,3,.27,4,'stone');
@@ -60,6 +61,7 @@ export function civicSquare(k,state){
    if(surveyActive)blossom(k,u,z,1.15,side<0?0:3);else k.tree(u,z,.77);
   }
   k.sign(x-2.9,z+2.6,title);
+  if(z<0&&surveyActive)for(const o of f.children.slice(first)){o.position.y+=policeLevel;o.updateMatrix()}
   k.interact({x:x-2,z:z+2.6,type:'info',label:title,data:{text:title+' · Santa Cruz da Conceição'}});
  }
 }

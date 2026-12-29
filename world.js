@@ -3,7 +3,8 @@ import {waterClock} from './water-art.js?v=0.61.11';
 import {bathingVisual,bathPose} from './banho.js';
 import {attachTractor} from './tractor-v2.js?v=0.61.20';
 import {truck,chassis,pickupArt} from './pickup.js?v=0.61.24';
-import {districts,locate,trailSupports} from './v5-layout.js?v=0.61.11';
+import {supportPose} from './chassis-grade.js?v=0.62.1';
+import {districtDatum,districts,locate,trailSupports,tyreSurface} from './v5-layout.js?v=0.61.11';
 import {RUN_CYCLE_DISTANCE,RUN_DEAD_ZONE,playerRunSpeed,playerRunMotion} from './farmer-ton/run-control.js?v=0605';
 import {poseSaddleLeg,SADDLE_RIDER_LIFT} from './farmer-ton/rider-saddle-pose.js?v=1';
 import {sampleStride,runSuspension,sampleArmSwing} from './farmer-ton/avatar-motion.js?v=0606';
@@ -539,16 +540,30 @@ function toggleHorse(){
 if(!nearTractor())return {changed:false,message:'Aproxime-se do trator estacionado na fazenda.'};if(tractorCondition(state)<=0)return {changed:false,message:'Trator quebrado. Fale com o mecânico na oficina.'};if(state.held||state.carryingHay)return {changed:false,message:'Guarde o que está nas mãos antes de subir no trator.'};if(vehiclePermission()===false)return {changed:false,message:'O outro jogador está usando o trator. Espere ele descer.'};driving=true;state.player.x=d.x;state.player.z=d.z;state.player.angle=d.angle;actionTime=0;stop();resetVehicleBrake();renderDirty=true;renderer.shadowMap.needsUpdate=true;return {changed:true,message:'No trator! Direcional dirige · X liga/desliga a roçadeira · Y desce.'}}
 function vehicleAction(){if(inTruck)return {message:"Estacione a caminhonete primeiro."};const d=tractorData();if(!driving)return {changed:false,message:'Entre no trator para usar a roçadeira.'};if(d.trailer&&!d.cutter)return {changed:false,message:'Desacople a carretinha para ligar a roçadeira.'};if(!d.cutter&&tractorCondition(state)<=0)return {changed:false,message:'A roçadeira precisa de revisão na oficina.'};d.cutter=!d.cutter;renderDirty=true;return {changed:true,message:d.cutter?'Roçadeira ligada. Passe sobre as ervas; pedras e galhos precisam de ferramentas.':'Roçadeira desligada.'}}
 function toggleTrailer(){if(inTruck)return {message:"Estacione a caminhonete primeiro."};const d=tractorData();if(!driving&&!nearTractor()&&!tractorAtBarnEntrance())return {changed:false,message:regions?.active.id==='barn'?'Estacione o trator perto do portão do celeiro para usar a carretinha por aqui.':'Aproxime-se do trator para acoplar a carretinha.'};if(d.cargo)return {changed:false,message:'Desembarque o animal no celeiro ou no pasto antes de desacoplar.'};updateTractor(0);d.trailer=!d.trailer;if(d.trailer)d.cutter=false;refreshVehicle();return {changed:true,message:d.trailer?'Carretinha acoplada. Agora escolha um animal para embarcar.':'Carretinha desacoplada e estacionada.'}}
+// Samples can belong to another root for several frames at a crossing.
+function seatChassis(root,area,x,z,yaw,front,rear,halfTrack,hitch=null){
+ const origin=districts[area];
+ function sample(u,v){
+  if(!origin)return terrainHeight(area,u,v);
+  const X=u+origin[0],Z=v+origin[1],id=locate(X,Z),[a,b]=districts[id];
+  return terrainHeight(id,X-a,Z-b)+districtDatum(id)-districtDatum(area)+tyreSurface(X,Z);
+ }
+ const {y,pitch,roll}=supportPose(sample,x,z,yaw,front,rear,halfTrack,hitch);
+ root.position.set(x,y,z);root.rotation.set(pitch,yaw,roll,'YXZ');
+}
 function updateTractor(distance){
  const p=truck(state);
  pickup.root.visible=parkedHere();
  if(pickup.root.visible){
-  pickup.root.position.set(p.x,terrainHeight(p.area,p.x,p.z),p.z);pickup.root.rotation.y=p.angle;
+  seatChassis(pickup.root,p.area,p.x,p.z,p.angle,1.34,-1.28,.68);
   pickup.update({...p,sheared:p.animal?woolDaysRemaining(state,p.animal)>0:false},inTruck?distance*Math.sign(velocity.x*Math.sin(p.angle)+velocity.z*Math.cos(p.angle)):0,inTruck?steer:0);
  }
  if(inTruck)distance=0;
- const d=tractorData();if(driving&&!inTruck){d.x=state.player.x;d.z=state.player.z;d.angle=state.player.angle;d.area=regions?.active.id||'farm';d.lotId=d.area==='homestead'?state.homesteads?.selected:null}tractor.root.visible=d.area===(regions?.active.id||'farm')&&(d.area!=='homestead'||d.lotId===state.homesteads?.selected);tractor.root.position.set(d.x,terrainHeight(d.area,d.x,d.z),d.z);tractor.root.rotation.y=d.angle;
- if(tractor.trailer.parent!==scene)scene.add(tractor.trailer);let trailerDistance=0;if(d.trailer){const reset=!lastTrailerAttached||d.trailerArea!==d.area||d.trailerLot!==d.lotId,p=solveTrailer(d,{x:d.trailerX,z:d.trailerZ,angle:d.trailerAngle},reset);d.trailerX=p.x;d.trailerZ=p.z;d.trailerAngle=p.angle;d.trailerArea=d.area;d.trailerLot=d.lotId;trailerDistance=(reset?0:trailerWheelTravel)+(p.wheelTravel||0);tractor.trailer.visible=tractor.root.visible}else{if(!Number.isFinite(d.trailerX))d.trailerX=11.6;if(!Number.isFinite(d.trailerZ))d.trailerZ=7.8;if(!Number.isFinite(d.trailerAngle))d.trailerAngle=Math.PI;tractor.trailer.visible=(d.trailerArea||'farm')===(regions?.active.id||'farm')&&(d.trailerArea!=='homestead'||d.trailerLot===state.homesteads?.selected)}trailerWheelTravel=0;tractor.trailer.position.set(d.trailerX,terrainHeight(d.trailer?d.area:d.trailerArea,d.trailerX,d.trailerZ),d.trailerZ);tractor.trailer.rotation.y=d.trailerAngle;lastTrailerAttached=d.trailer;const rolling=driving&&!inTruck?distance*Math.sign(velocity.x*Math.sin(d.angle)+velocity.z*Math.cos(d.angle)):0;
+ const d=tractorData();if(driving&&!inTruck){d.x=state.player.x;d.z=state.player.z;d.angle=state.player.angle;d.area=regions?.active.id||'farm';d.lotId=d.area==='homestead'?state.homesteads?.selected:null}tractor.root.visible=d.area===(regions?.active.id||'farm')&&(d.area!=='homestead'||d.lotId===state.homesteads?.selected);if(tractor.root.visible)seatChassis(tractor.root,d.area,d.x,d.z,d.angle,.945,-.62,[.515,.596]);
+ if(tractor.trailer.parent!==scene)scene.add(tractor.trailer);let trailerDistance=0;if(d.trailer){const reset=!lastTrailerAttached||d.trailerArea!==d.area||d.trailerLot!==d.lotId,p=solveTrailer(d,{x:d.trailerX,z:d.trailerZ,angle:d.trailerAngle},reset);d.trailerX=p.x;d.trailerZ=p.z;d.trailerAngle=p.angle;d.trailerArea=d.area;d.trailerLot=d.lotId;trailerDistance=(reset?0:trailerWheelTravel)+(p.wheelTravel||0);tractor.trailer.visible=tractor.root.visible}else{if(!Number.isFinite(d.trailerX))d.trailerX=11.6;if(!Number.isFinite(d.trailerZ))d.trailerZ=7.8;if(!Number.isFinite(d.trailerAngle))d.trailerAngle=Math.PI;tractor.trailer.visible=(d.trailerArea||'farm')===(regions?.active.id||'farm')&&(d.trailerArea!=='homestead'||d.trailerLot===state.homesteads?.selected)}trailerWheelTravel=0;if(tractor.trailer.visible){
+ const hitch=d.trailer?tractor.root.position.y+1.23*Math.sin(tractor.root.rotation.x):null;
+ seatChassis(tractor.trailer,d.trailer?d.area:d.trailerArea,d.trailerX,d.trailerZ,d.trailerAngle,.15,-.25,.74,hitch);
+}lastTrailerAttached=d.trailer;const rolling=driving&&!inTruck?distance*Math.sign(velocity.x*Math.sin(d.angle)+velocity.z*Math.cos(d.angle)):0;
  tractor.animate(rolling,d.cutter,trailerDistance);
  tractor.v2?.drive(rolling,driving&&!inTruck?steer:0);if(networkRole!=='guest'&&tractor.root.visible&&(driving&&!inTruck||state.coopDriver))activityArt.controls.crush(d.x,d.z,d.angle);
  const animal=ANIMALS.find(a=>a.id===d.cargo),sheared=animal?.species==='sheep'&&woolDaysRemaining(state,d.cargo)>0,cargoStamp=(d.cargo||'')+(sheared?':tosada':'');if(lastVehicleCargo!==cargoStamp){tractor.setCargo(animal?{...animal,sheared}:(d.cargo?{species:'cow'}:null));lastVehicleCargo=cargoStamp}if(driving&&!inTruck&&d.cutter&&!d.trailer&&regions?.isFarm&&distance>0&&tractorCondition(state)>0){
@@ -575,6 +590,7 @@ function stop(){if(driving&&speed>.15)markVehicleBrake();velocity.set(0,0,0);spe
   const nearby=(c)=>Math.abs(c.x-x)<5+Math.max(c.r||0,c.w||0,c.d||0,c.rx||0,c.rz||0)
     &&Math.abs(c.z-z)<5+Math.max(c.r||0,c.w||0,c.d||0,c.rx||0,c.rz||0);
   const solids=regions.active.colliders.filter(c=>c!==ignore&&(tractorMode?!(c.jumpable&&c.height<=.50)&&!c.stumpId:!c.jumpable||c.height>.25||c.stumpId)&&nearby(c));
+  if(tractorMode&&districts[area])regions.adjacentSolids(x,z,solids);
   for(const c of activityArt.colliders)if(c.kind!=='snow'&&nearby(c))solids.push(c);
   for(const c of transportedHerd.colliders||[])if(nearby(c))solids.push(c);
   const d=tractorData();
@@ -593,7 +609,11 @@ function stop(){if(driving&&speed>.15)markVehicleBrake();velocity.set(0,0,0);spe
     return false;
    });
   }
-  const field=collisionField(solids,b);
+  // The trailer tail extends 3.68 m behind the driver. A 3 m tile
+  // margin creates a phantom wall when reversing over a seam.
+  const bounds=tractorMode&&districts[area]&&area!=='valleyTrail'
+   ?[b[0]-1.25,b[1]+1.25,b[2]-1.25,b[3]+1.25]:b;
+  const field=collisionField(solids,bounds);
   if(!tractorMode&&area!=='valleyTrail')return field;
   return {...field,allows(points,...args){
    return trailSupports(area,points)&&field.allows(points,...args);
@@ -778,9 +798,11 @@ const cropArm=i===1?-1.42:-.94;
    :carryingProduct?cropArm:stumpSelection?-1.12:state.tool==='camera'?Math.min(-.82,arm):arm;
  const idleArm=!state.held&&!state.carryingHay&&actionTime<=0?1-T.MathUtils.smoothstep(motion,0,1):0;
  arms[i].rotation.z=(i===0?1:-1)*.054+(i===0?-.083:.036)*idleArm; if(hop){const tuck=Math.sin(hop.progress*Math.PI);legs[i].rotation.x=-.34*tuck;knees[i].rotation.x=.78*tuck;feet[i].rotation.x=-.44*tuck;arms[i].rotation.x=-.42*tuck;arms[i].rotation.z=(i===0?1:-1)*(.06+.14*tuck)}}
-if(hammockTime>0){const pose=farmObject(state,'hammock');farmer.position.set(pose.x,.92,pose.z);farmer.rotation.set(0,pose.angle,-Math.PI/2);body.position.y=0;body.rotation.x=0;for(let i=0;i<2;i++){legs[i].rotation.x=-.10;knees[i].rotation.x=.22;feet[i].rotation.x=-.12;arms[i].rotation.x=-.65;arms[i].rotation.z=(i===0?1:-1)*.13}playerShadow.material.opacity=0;}else{farmer.rotation.z=0;farmer.rotation.x=0;}if(horseRiding){const h=economyState(state).horse,p=horseCart.driverPose;farmer.position.set(p.x,p.y+terrainHeight(h.area,p.x,p.z)+(horseCart.attached?0:SADDLE_RIDER_LIFT),p.z);farmer.rotation.y=p.angle;equipment.visible=false}if(inTruck){
- const a=state.player.angle,{x,y,z}=pickup.cab?.seat??{x:.27,y:.41,z:.31};
- farmer.position.set(state.player.x+z*Math.sin(a)+x*Math.cos(a),terrainHeight(regions.active.id,state.player.x,state.player.z)+y,state.player.z+z*Math.cos(a)-x*Math.sin(a));equipment.visible=false;
+if(hammockTime>0){const pose=farmObject(state,'hammock');farmer.position.set(pose.x,.92,pose.z);farmer.rotation.set(0,pose.angle,-Math.PI/2);body.position.y=0;body.rotation.x=0;for(let i=0;i<2;i++){legs[i].rotation.x=-.10;knees[i].rotation.x=.22;feet[i].rotation.x=-.12;arms[i].rotation.x=-.65;arms[i].rotation.z=(i===0?1:-1)*.13}playerShadow.material.opacity=0;}else{farmer.rotation.z=0;farmer.rotation.x=0;}if(horseRiding){const h=economyState(state).horse,p=horseCart.driverPose;farmer.position.set(p.x,p.y+terrainHeight(h.area,p.x,p.z)+(horseCart.attached?0:SADDLE_RIDER_LIFT),p.z);farmer.rotation.y=p.angle;equipment.visible=false}if(driving){
+ const rig=inTruck?pickup.root:tractor.root;
+ const seat=inTruck?(pickup.cab?.seat??{x:.27,y:.41,z:.31}):tractor.v2?{x:0,y:.642,z:-.62}:{x:0,y:.52,z:-.50};
+ farmer.position.copy(seat).applyQuaternion(rig.quaternion).add(rig.position);
+ farmer.rotation.order='YXZ';farmer.quaternion.copy(rig.quaternion);equipment.visible=false;
 }if(driving||horseRiding){body.position.y=0;const saddle=horseRiding&&!horseCart.attached,wagon=horseRiding&&horseCart.attached;body.rotation.x=saddle?(horseCart.driverPose.pitch||0)*.44+(moving&&!horseReverse ? .075 : 0):0;for(let i=0;i<2;i++){if(saddle)poseSaddleLeg(legs[i],knees[i],feet[i],i?1:-1);else if(driving&&!inTruck&&tractor.v2){legs[i].rotation.set(-1.13,0,(i?1:-1)*.34);knees[i].rotation.set(.54,0,0);feet[i].rotation.set(.59,0,0)}else{legs[i].rotation.set(-1.25,0,0);knees[i].rotation.set(1.45,0,0);feet[i].rotation.set(-.20,0,0);}arms[i].rotation.x=saddle?-.74+Math.sin(t*4+i*.24)*.065:wagon?-1.19+Math.sin(t*4+i*.28)*.025:-.95;arms[i].rotation.z=(i===0?1:-1)*(wagon?.17:-.07)}}
 // Feed the sleep joints into the skinning pass, not the proxy after it.
 flashlight.update({on:flashlightOn&&state.tool==='flashlight'&&!state.held&&!state.carryingHay&&!driving&&!horseRiding&&!sleepScene&&!hammockTime,x:state.player.x,z:state.player.z,angle:state.player.angle,minutes:state.minutes,area:regions?.active.id,indoors:regions?.indoors,height:strideGround});

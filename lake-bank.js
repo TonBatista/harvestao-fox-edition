@@ -16,6 +16,6 @@ export const decks=[
 ];
 export function porchHeight(x,z){
  for(const p of decks)if(Math.abs(x-p.x)<=p.w/2&&Math.abs(z-p.z)<=p.d/2)return p.h;
- if(Math.abs(x-15)<=2.65&&(Math.abs(z-20.5)<2.14||Math.abs(z-46.5)<2.14))return .053;
+ if(Math.abs(x-15)<=2.65&&(Math.abs(z-20.5)<2.14||Math.abs(z-47.4)<3.04))return .053;
  return 0;
 }

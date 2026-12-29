@@ -1,4 +1,4 @@
-import {clearReach,sculpt} from './east-spill.js';
+import {clearReach,sculpt,poolLevel,studLevel,westBlend,westDrop,townRise,run} from './east-spill.js';
 import {streetsEast} from './districts7.js';
 import {axes} from './block7-data.js';
 import {centralGrid,planned,remaining,eastGap,grade} from './plan7.js';
@@ -14,6 +14,7 @@ export const districts={
  beach:[...coastOrigin,-51,17,-15,15],mountain:[...(planned?ridgeSite:[77,-87]),-17,17,-16,16],
  valleyTrail:[0,0,-139,159,-145,144]
 };
+export const districtDatum=id=>id==='mountain'?8.5:planned&&id==='lake'?poolLevel:planned&&id==='haras'?studLevel:0;
 export const sectors=Object.keys(districts).filter(id=>id!=='valleyTrail');
 export function distance(id,x,z){
  const [u,v,l,r,t,b]=districts[id];
@@ -158,7 +159,7 @@ for(const rowLots of Object.values(planned?remaining:homes)){
  for(const z of new Set(lots.map(p=>p[1]))){
   const row=lots.filter(p=>p[1]===z).map(p=>p[0]);
   const h=row.reduce((sum,x)=>sum+valleyBase(x,z),0)/row.length;
-  for(let i=z-5;i<=z+7;i++){
+  for(let i=Math.floor(z)-5;i<=z+7;i++){
    if(!terraces.has(i))terraces.set(i,[]);
    for(const x of row)terraces.get(i).push({x,z,h});
   }
@@ -197,7 +198,7 @@ export function valleyHeight(x,z,ground=false,water=false){
     y+=(depth-y)*smooth((2.53-d)/1.08);
    }
    if(!ground&&!water&&crossing!=null&&Math.abs(z-crossing)<=2.3)
-    y+=.40*smooth((3.24-Math.abs(x-brookX(crossing)))/2.2);
+    y+=(planned?(crossing===-12.75?0:.24):.40)*smooth((3.24-Math.abs(x-brookX(crossing)))/2.2);
   }
  }
  // A treliça está a 9 m, o piso da Serra a 8,5. A transição termina
@@ -221,6 +222,96 @@ export function valleyHeight(x,z,ground=false,water=false){
   final+=(.05-final)*t*t*(3-2*t);
  }
  if(planned&&!(ground&&z>=-47&&z< -25&&Math.abs(x-brookX(z))<2.25))final=sculpt(final,x,z,ground,distance("lake",x,z));
+ // The switchback stream shapes the bed, not the already built deck.
+ if(!ground&&Math.abs(z+41)<1.73&&Math.abs(x-70)<6.81)return 4.8;
+ // Match both ends of short approaches. Cap the blend at neighbouring
+ // districts so the shelf cannot raise the farm, town or the stream bed.
+ if(planned&&x< -30&&z<27){
+  const stud=distance('haras',x,z);
+  if(stud<22){
+   const gap=Math.min(22,stud+distance('lake',x,z),stud+distance('farm',x,z),
+    stud+distance('village',x,z),stud+Math.max(0,-37-x));
+   const d=Math.abs(x-brookX(z));
+   // No shelf across the river bed, even under the western bridge.
+   const clear=ground&&z>=-47?smooth((d-1.56)/1.02):1;
+   const t=clamp(stud/gap);
+   // A long constant grade with eased ends on the western timber span.
+   const ramp=smooth((z+21)/4)*smooth((-6-z)/4)*smooth((x+54)/4);
+   final+=(studLevel-final)*(1-smooth(t)+.47*ramp*(smooth(t)-t))*clear;
+  }
+ }
+ // Blend the upper mine approach before the tight bend. Do not touch
+ // the switchback footpath, stream, or the mine platform.
+ if(planned&&x>101&&x<115&&z<-86&&z>-111){
+  const weight=smooth((x-101)/4)*smooth((115-x)/4)*smooth((-z-86)/6)*smooth((z+111)/6);
+  const aim=8.6+7.6*smooth((-z-85)/23);
+  final+=(aim-final)*weight;
+ }
+ // Join the residual shoulders to district-local lawns after every cut.
+ // The river walls, spillways and the cliff below the cape retain their beds.
+ if(planned){
+  if(x>=-41&&x<6&&z>=-56&&z<=-21){
+   const u=smooth((x+41)/3)*smooth((6-x)/14)*smooth((z+56)/9);
+   const road=townRise(z);
+   final+=(road-final)*u*smooth((-21-z)/2);
+  }
+  if(x>=-42&&x<=40&&z>=-35&&z<48){
+   const d=distance('village',x,z);
+   const edge=Math.min(4,Math.max(.5,-37-brookX(z)-3.43));
+   const width=edge+(7-edge)*smooth((-21-z)/2);
+   const shoulder=smooth((-21-z)/2);
+   if(d<width)final+=((z< -27?townRise(z):grade(z))-final)*(1-smooth((d-shoulder)/(width-shoulder)));
+  }
+  // Continue the same cross-section through the district boundary.
+  if(x> -62&&x<=-37&&z> -37&&z<22){
+   const dry=ground?smooth((Math.abs(x-brookX(z))-1.56)/1.02):1;
+   final+=(studLevel-westDrop(x)-final)*westBlend(z)*smooth((x+62)/6)*dry*
+    (1-smooth((x+40)/1.2)*smooth((-17-z)/5));
+  }
+  if(z>=-47&&z<=-42&&x>=-105&&x<=-48){
+   const t=run((-42-z)/5,.18);
+   final+=(studLevel+(poolLevel-studLevel)*t-final)*smooth((-48-x)/4)*smooth((x+105)/5);
+  }
+  // Timber spans over the southern brook: carry a single profile through
+  // the approaches and deck. Leave the bed and water shader untouched.
+  if(x>=-57&&x<=-37&&!water&&(Math.abs(z-36)<6||Math.abs(z-81)<6)){
+   const south=z>60,axis=south?81:36,dx=x-brookX(axis);
+   const a=south?.05:-.68*smooth((x+55)/5);
+   const span=a+(-.46-a)*smooth((dx+7)/6)+(grade(z)+.46)*smooth((dx-1)/4.9);
+   const dry=ground?smooth((Math.abs(x-brookX(z))-1.55)/1.03):1;
+   const end=smooth((dx+13)/2)*smooth((6-Math.abs(z-axis))/3.7);
+   final+=(span-final)*dry*end;
+  }
+  // Begin climbing before the truss abutment, south of the police
+  // station. The last metre on either side is outside the canyon cut.
+  if(x>29&&x<=44&&z> -76&&z< -53){
+   // Preserve the police forecourt north of the junction. Share the
+   // climb with the diagonal approach from town on its southern side.
+   const north=smooth((z+73.5+2.5*smooth((x-36.6)/5))/1.5);
+   const south=smooth((z+71)/3);
+   const corridor=smooth((44-x-(z+71)*.297)/1.85)*smooth((-53-z)/3);
+   const grade=6+3*run((x-30)/14,.12)*run((-54-z)/15,.14);
+   final+=(grade-final)*smooth(x-29)*north*(1-south+south*corridor);
+  }
+  if(x>=58&&x<=60&&Math.abs(z+71)<4){
+   final+=(9-.5*run((x-58)/2,.066)-final)*smooth((4-Math.abs(z+71))/1.6);
+  }
+  // Two short mountain approaches, outside the water and switchbacks.
+  if(x>64&&x<=81&&Math.abs(z+119)<5){
+   const ramp=15.42+2.68*run((x-68)/13,.17);
+   final+=(ramp-final)*smooth((x-64)/4)*smooth((5-Math.abs(z+119))/2.5);
+  }
+  if(x>=84&&x<99&&Math.abs(z+41)<5){
+   const ramp=4.8+2.24*run((x-85)/10,.14);
+   final+=(ramp-final)*smooth((99-x)/4)*smooth((5-Math.abs(z+41))/2.5);
+  }
+  if(z>67&&z<83&&x>51&&x<=110){
+   final*=smooth(distance('beach',x,z)/8);
+  }
+  if(z>-76&&z< -66&&x>73&&x<100){
+   final+=(8.5-final)*smooth((x-73)/4)*smooth((100-x)/6)*(1-smooth(Math.abs(z+71)/5));
+  }
+ }
  return final
 }
 export const seaDeck=(x,z)=>x>=103.8&&x<=118.2&&z>=45&&z<=50.5;
@@ -255,6 +346,20 @@ export function brookX(z){
 export const forkX=brookX;
 const bankDistance=(x,z)=>Math.abs(x-brookX(z));
 export const bridges=[-12.75,36,81,114.5];
+// The physics datum omits the tile recess and the wearing course of
+// the wooden planks. Blend their actual contact planes across the aprons.
+export function tyreSurface(x,z){
+ if(!planned)return 0;
+ if(x>=-41&&x<=-32&&z>=-47&&z<=-27){
+  return -.048*smooth((x+41)/2)*smooth((-32-x)/4)*smooth((z+47)/3)*smooth((-27-z)/3);
+ }
+ if(x>=-50&&x<=-37&&Math.abs(z+12.75)<3){
+  const deck=smooth((4.3-Math.abs(x-brookX(-12.75)))/1.25);
+  const land=smooth((x+50)/2)*smooth((-37-x)/2);
+  return (.021*deck-.048*(1-deck)*land)*smooth((3-Math.abs(z+12.75))/.8);
+ }
+ return 0;
+}
 export const overBrook=z=>bridges.some(v=>Math.abs(z-v)<=2.1);
 export function wetBank(x,z,r=.23){
  if(x< -52||x> -22||!reaches.some(([a,b])=>z>=a&&z<=b))return false;

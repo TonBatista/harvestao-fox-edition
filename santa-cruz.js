@@ -27,7 +27,7 @@ import {waterRibbon} from './region-nature.js?v=0.61.11';
 import * as T from './three.module.js';
 import {createKit} from './region-kit.js?v=0.60.22';
 import {buildLaneHomes} from './rural-village.js?v=0.61.3';
-import {lanePoint,reaches,forkX,brookX,bridges,overBrook,districts,locate,distance,paths,homes,closest,valleyHeight,shoreX,shoreZ,ravine} from './v5-layout.js?v=0.61.11';
+import {districtDatum,lanePoint,reaches,forkX,brookX,bridges,overBrook,districts,locate,distance,paths,homes,closest,valleyHeight,shoreX,shoreZ,ravine} from './v5-layout.js?v=0.61.11';
 
 import {routeCue,sightlineClear} from './fox-route-cues.js';
 const routeTints=new Map(['#e7c996','#aeaa91'].map(x=>[x,new T.Color(x)]));
@@ -360,7 +360,7 @@ function summit(k){
 }
 function mountain(k){
  const F=k.fixed;
- for(let j=0;j<38;j++){
+ for(let j=-1;j<39;j++){
   const x=63.525+.35*j;
   k.box(F,j%4?wood:'#bd8b57',x,4.731+.019*noise(j),-41,.333,.182,3.44,'bridgeOak');
  }
@@ -496,7 +496,7 @@ function blendEdges(k,roads,map){
   mountain:[[87,-71,1.55]],haras:planned?[[-75,6,2.75],[-82,-42,1.8]]:[[-74,9,2.75],[-82,-39,1.8]]
  };
  for(const id of Object.keys(joins)){
-  const [ox,oz,l,r,t,b]=districts[id],sceneH=id==='mountain'?8.5:0;
+  const [ox,oz,l,r,t,b]=districts[id],sceneH=districtDatum(id);
   const meadow=new T.Color('#95b55e'),shade=new T.Color('#648f54'),sand=new T.Color('#ecd79f'),dust=new T.Color('#dfb776');
   const c=new T.Color(),p=[],uv=[],col=[],ix=[];
   for(const [X,Z,A,B,dx,dz] of [[l,t,l,b,1,0],[r,t,r,b,-1,0],[l,t,r,t,0,1],[l,b,r,b,0,-1]]){

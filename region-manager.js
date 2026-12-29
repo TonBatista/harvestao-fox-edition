@@ -1,4 +1,4 @@
-import {poolLevel} from './east-spill.js';
+import {districtDatum} from './v5-layout.js';
 import {planned,exitAt} from './plan7.js';
 import {layoutTown} from './town-placement.js';
 import {survey} from './town-survey.js';
@@ -172,12 +172,31 @@ export function createRegionManager({scene,state,bake,farmRoot,farmColliders,onC
    region.root.updateMatrix();
   }
  }
- const baseLevel=id=>id==='mountain'?8.5:planned&&id==='lake'?poolLevel:0;
+ const baseLevel=districtDatum;
  function fits(region,x,z,ignore=false){
   if(region!==active||!districts[region.id])return localFits(region,x,z,ignore);
   const [a,b]=districts[region.id],u=x+a,v=z+b,id=locate(u,v),[X,Z]=districts[id];
   if(id==='valleyTrail'&&!outsideWalkable(u,v))return false;
   return localFits(ensure(id),u-X,v-Z,ignore)
+ }
+ // Keep the nose and drawbar in contact with real solids on both sides
+ // of a seam. Never extend a neighbouring tile's rectangular bounds.
+ function adjacentSolids(x,z,out){
+  const [a,b,l,r,t,d]=districts[active.id];
+  if(active.id!=='valleyTrail'&&Math.min(x-l,r-x,z-t,d-z)>4.4)return;
+  for(const [id,area] of pool){
+   if(id===active.id||!districts[id]||!area.root.visible||distance(id,x+a,z+b)>4.4)continue;
+   const dx=districts[id][0]-a,dz=districts[id][1]-b;
+   for(const c of area.colliders){
+    if(c.stumpId||c.jumpable&&c.height<=.5)continue;
+    const u=c.x+dx,v=c.z+dz;
+    const range=4.4+Math.max(c.r||0,c.w||0,c.d||0,c.rx||0,c.rz||0);
+    if(Math.abs(u-x)>range||Math.abs(v-z)>range)continue;
+    const shifted={...c,x:u,z:v};
+    if(c.passages)shifted.passages=c.passages.map(p=>({...p,x:p.x+dx,z:p.z+dz}));
+    out.push(shifted);
+   }
+  }
  }
  function cross(){
   if(!districts[active.id])return;
@@ -210,5 +229,5 @@ export function createRegionManager({scene,state,bake,farmRoot,farmColliders,onC
   const p=state.player;p.x=50;p.z=6.8
  }
  state.vilaAtlas=1;travel(saved||'farm',undefined,true);
- return {cross,arrange,travel,refreshFarmLayout,nearby,fits,get active(){return active},get destinations(){return DESTINATIONS},get isFarm(){return active.id==='farm'},get indoors(){return !!active.indoors},update(dt,time){if(districts[active.id])arrange();active.update(dt,time)}};
+ return {adjacentSolids,cross,arrange,travel,refreshFarmLayout,nearby,fits,get active(){return active},get destinations(){return DESTINATIONS},get isFarm(){return active.id==='farm'},get indoors(){return !!active.indoors},update(dt,time){if(districts[active.id])arrange();active.update(dt,time)}};
 }

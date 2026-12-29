@@ -2,7 +2,7 @@ import {planned,grade} from './plan7.js';
 import {unsurvey} from './town-survey.js';
 import {serraHeight} from './serra.js';
 import {porchHeight} from './lake-bank.js?v=0.61.3';
-import {valleyHeight} from './v5-layout.js?v=0.61.11';
+import {valleyHeight,districts as gradeDistricts} from './v5-layout.js?v=0.61.11';
 import {villageGroundHeight,villageWalkHeight} from './village-layout.js?v=0.50';
 import {buildLaneHomes,gazeboFloorHeight} from './rural-village.js?v=0.61.3';
 import {coastalGroundHeight} from './coastal-layout.js?v=0.47';
@@ -14,16 +14,20 @@ const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3
 function landHeight(area,x,z){
  if(area==='lake')return porchHeight(x,z);
  if(area==='beach'&&x>-.58&&x<11.77&&z>3.48&&z<6.52)return .285*smooth(-.58,.17,x);
+ if(planned&&area==='haras')return -westDrop(x+gradeDistricts.haras[0])*westBlend(z+gradeDistricts.haras[1]);
  if(area==='beach')return coastalGroundHeight(x,z);if(area==='mountain')return serraHeight(x,z);if(area==='village'&&planned)return grade(z);if(area==='village')return villageGroundHeight(x,z);if(area==='valleyTrail')return valleyHeight(x,z);return 0}
 // Structural ground stays below raised walkable platforms.
 export function terrainHeight(area,x,z){if(area==='village'&&planned)return grade(z)+gazeboFloorHeight(x,z);if(area==='village'){const [a,b]=unsurvey(x,z);return villageWalkHeight(a,b)+gazeboFloorHeight(a,b)}return landHeight(area,x,z)}
+import {westBlend,westDrop} from './east-spill.js';
 export function applyRelief(region){
- if(region.indoors||!['mountain','village','valleyTrail'].includes(region.id)||region.root.userData.reliefApplied)return;
+ if(region.indoors||(!(planned&&region.id==='haras')&&!['mountain','village','valleyTrail'].includes(region.id))||region.root.userData.reliefApplied)return;
  region.root.userData.reliefApplied=true;region.root.updateMatrixWorld(true);
  const bounds=new T.Box3(),pos=new T.Vector3(),matrix=new T.Matrix4();
  // Work before batching: terrain is tessellated; furniture, houses and trees stay rigid.
  for(const o of [...region.fixed.children]){
-  if(o.userData.absoluteSurface)continue;bounds.setFromObject(o);const w=bounds.max.x-bounds.min.x,d=bounds.max.z-bounds.min.z;
+  if(o.userData.absoluteSurface)continue;
+  if(region.id==='haras'&&o.position.x<19.5&&o.geometry?.parameters?.width!==50)continue;
+  bounds.setFromObject(o);const w=bounds.max.x-bounds.min.x,d=bounds.max.z-bounds.min.z;
   if(o.userData.reliefSurface){const g=o.geometry,a=g.attributes.position;for(let i=0;i<a.count;i++)a.setY(i,a.getY(i)+landHeight(region.id,a.getX(i),a.getZ(i)));g.computeVertexNormals();g.computeBoundingSphere()}else if(o.isMesh&&bounds.max.y<.13&&w>.5&&d>.5){
    // Each grade change in town lands on an integer metre. Retain those
    // rows but avoid sub-metre tessellation on both large grass meshes.
@@ -43,7 +47,12 @@ export function applyRelief(region){
     o.material=o.material.clone();o.material.vertexColors=true;o.material.color.set('#fafbef');o.material.userData.regionOwned=true;
    }
    g.computeVertexNormals();g.computeBoundingSphere();if(!o.geometry.userData.shared)o.geometry.dispose();o.geometry=g;
-  }else{o.position.y+=landHeight(region.id,o.position.x,o.position.z);o.updateMatrix()}
+  }else{
+   if(region.id==='haras'&&d>2.9&&d<3.1&&w<.15){
+    const dy=landHeight('haras',22,o.position.z+1.5)-landHeight('haras',22,o.position.z-1.5);
+    o.rotation.x=-Math.atan(dy/3);o.scale.z*=Math.hypot(1,dy/3);
+   }
+   o.position.y+=landHeight(region.id,o.position.x,o.position.z);o.updateMatrix()}
  }
  for(const p of region.signs||[])if(p.sign)p.sign.y+=landHeight(region.id,p.sign.x,p.sign.z);
  const last=new WeakMap();

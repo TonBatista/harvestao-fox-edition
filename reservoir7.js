@@ -27,7 +27,7 @@ export function carve(k,ground){
  for(const x of [13,17])k.box(f,stone,x,.11,planned?10.32:7.9,.31,.4,planned?1.15:5.9,"stone");
  for(const x of [12.97,17.03]){
   k.box(f,stone,x,-.77,15,.34,1.6,9,'stone');
-  for(let i=0;i<15;i++)k.ball(f,i%2?'#968f7e':'#807b6d',x,-.31,7.6+i*.81,.37,.65,.5,'stone');
+  for(let i=0;i<15;i++)if(7.6+i*.81<17.65)k.ball(f,i%2?'#968f7e':'#807b6d',x,-.31,7.6+i*.81,.37,.65,.5,'stone');
  }
  if(!planned){
  k.box(f,stone,15,-.58,10.82,4.4,1.37,1,'stone');
@@ -49,14 +49,14 @@ export function carve(k,ground){
   k.box(f,stone,x,-.87,35.15,.34,1.8,31.7,'stone');
   for(let j=0;j<33;j++){
    const z=19.6+j*.97;
-   if(Math.abs(z-20.5)<2.4||Math.abs(z-46.5)<2.4)continue;
+   if(Math.abs(z-20.5)<2.95||Math.abs(z-47.4)<3.8)continue;
    k.ball(f,j%2?'#897e71':'#ad9e84',x,-.34,z,.47,.63,.68,'stone');
    if(j%2)k.plant(x+(x<15?-.64:.64),z,.76,'#7c9752');
   }
  }
- for(const z of [20.5,46.5]){
-  for(let i=-11;i<=11;i++)k.box(f,i%3?'#986940':'#bd8f5a',15+i*.23,-.037,z,.225,.18,4.3,'wood');
-  for(const v of [-2.13,2.13]){
+ for(const [z,half] of [[20.5,2.13],[47.4,3.03]]){
+  for(let i=-11;i<=11;i++)k.box(f,i%3?'#986940':'#bd8f5a',15+i*.23,-.037,z,.225,.18,half*2+.04,'wood');
+  for(const v of [-half,half]){
    k.box(f,stone,15,-.29,z+v,5.5,.48,.18,'stone');
    for(let i=-2;i<=2;i++)k.cyl(f,'#704a36',15+i*1.25,.31,z+v,.08,.7,'wood');
    k.beam(f,'#76513c',[12.5,.62,z+v],[17.5,.62,z+v],.06,'wood');
@@ -66,7 +66,7 @@ export function carve(k,ground){
  if(planned){
   for(const side of [-1,1])for(let j=0;j<18;j++){
    const z=6+j*.72,x=15+side*(2.21+.18*Math.sin(j*3));
-   if(z>18)continue;
+   if(z>17.65)continue;
    k.ball(f,j%3?'#90785d':'#bda47d',x,-.07,z,.37,.24+.21*Math.sin(j)**2,.52,'stone');
    if(j%2===0)k.plant(x+.38*side,z,.65,'#789447');
   }
@@ -81,7 +81,7 @@ export function carve(k,ground){
   k.box(f,'#7dcecf',x,.124,10.89,1.06,.04,1);
   for(let j=0;j<5;j++)k.ball(f,foam,x-.45+j*.22,-1.02,11.72+.17*Math.sin(j),.32,.2,.49);
  }
- for(const [a,b] of [[10.1,18.37],[22.63,44.37],[48.63,51]])k.solid(15,(a+b)/2,4.14,b-a);
+ for(const [a,b] of [[10.1,18.37],[22.63,44.37],[50.43,51]])k.solid(15,(a+b)/2,4.14,b-a);
  for(const x of [12.8,17.2])for(let j=0;j<5;j++){
   const z=8.4+j*2;k.cyl(f,'#78614a',x,.41,z,.064,.9,'wood');
   if(j)k.beam(f,'#8a7659',[x,.73,z-2],[x,.73,z],.05,'wood');

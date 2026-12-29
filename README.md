@@ -1,4 +1,10 @@
-# Santa Cruz — A vida no campo · 0.62.0
+# Santa Cruz — A vida no campo · 0.62.1
+
+## Correções da 0.62.1
+
+A orla, o Haras e os acessos da Serra compartilham cotas contínuas. A caminhonete, o trator e a carretinha acompanham o relevo. As pontes internas da Morelli ganharam acessos livres, inclusive para manobras com carga. A atualização preserva a chave e o formato do save.
+
+## Atualização 0.62.0
 
 A nova Santa Cruz reúne o núcleo urbano em quadras retas ao redor da Matriz. A praça ganhou um largo maior, bancos de madeira e novas casas na vizinhança. A represa cresceu, com vertedouro a leste, três píeres na margem norte e novos bosques. O mapa acompanha a nova geografia, do bairro cívico ao farol no promontório.
 

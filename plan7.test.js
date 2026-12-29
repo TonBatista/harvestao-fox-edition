@@ -375,3 +375,21 @@ test('Orla: compra, palafitas, encaixes, água livre e transferência sem perda'
  assert.equal(placePier(old,0).changed,false);
  buildLake(old);assert.equal(JSON.stringify(old.homesteads),before);
 });
+
+test('Morelli: approaches extend beyond both deck ends, including hitched trailer',async()=>{
+ const {buildLake}=await import('./region-homesteads.js');
+ const {chassis}=await import('./pickup.js');
+ const {collisionField,tractorFootprint}=await import('./vehicle-collisions.js');
+ const {solveTrailer}=await import('./trailer-physics.js');
+ const scene=buildLake(freshState()),field=collisionField(scene.colliders,scene.bounds);
+ for(const z of [20.5,48.72])for(const sign of [-1,1]){
+  for(let i=0;i<=160;i++){
+   const pose={x:15+sign*(i/10-8),z,angle:sign*Math.PI/2};
+   for(const contacts of [chassis(pose),tractorFootprint(pose,solveTrailer(pose,{},true))]){
+    assert.ok(field.allows(contacts),JSON.stringify(pose));
+   }
+  }
+ }
+ for(const z of [30,40,50.9])assert.ok(!field.allows(chassis({x:15,z,angle:Math.PI/2})));
+ assert.ok(!field.allows(chassis({x:7,z:47,angle:0})));
+});
