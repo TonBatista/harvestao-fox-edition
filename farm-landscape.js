@@ -28,17 +28,20 @@ export function shoreTrack(k,x,z,width,depth){
   const u=alongX?pos.getX(i):pos.getZ(i),v=alongX?pos.getZ(i):pos.getX(i);
   const edge=Math.abs(2*v/span),end=Math.abs(2*u/length);
   const bend=Math.min(.38,length*.045)*Math.sin(.53*u+seed)*(1-end*end);
-  const rough=.13*Math.sin(2.3*u+seed+v)+.09*(rand(i+seed)-.5);
+  const rough=.075*Math.sin(1.7*u+seed+v)+.036*(rand(i+seed)-.5);
   const road=surveyActive&&span>=3.45;
   const across=v*(1-(road?.06:.34)*end**12)+bend*(road?.45:1)+rough*edge;
   const tip=u+Math.sign(u)*end**10*(.28-.58*edge**2);
   const fade=road?Math.max(edge**6,.36*end**12):Math.max(edge**4,end**12);
-  pos.setXYZ(i,alongX?tip:across,-.075*fade+.003*Math.sin(seed+u),alongX?across:tip);
-  tone.set(surveyActive?'#f1d7a6':'#dfc29a').lerp(stone,rand(i+51)*.48).lerp(grass,fade*.94);
+  pos.setXYZ(i,alongX?tip:across,-.068*fade+.001*Math.sin(seed+u),alongX?across:tip);
+  // Shared ground coordinates keep stone joints registered where two
+  // drives cross. The farm uses a separate soil map.
+  if(surveyActive)geo.attributes.uv.setXY(i,(pos.getX(i)+x)/2.3,(pos.getZ(i)+z)/2.3);
+  tone.set(surveyActive?'#e4d3b4':'#dfc29a').lerp(stone,rand(i+51)*.48).lerp(grass,fade*.94);
   colors.push(tone.r,tone.g,tone.b);
  }
  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals();
- const map=atlas(surveyActive?'stone':'earth',6);if(map)map.repeat.set(width/2.3,depth/2.3);
+ const map=atlas(surveyActive?'stone':'earth',6);if(map)map.repeat.set(surveyActive?1:width/2.3,surveyActive?1:depth/2.3);
  const mat=owned({map,vertexColors:true,roughness:1});
  mat.userData.noShadow=true;mat.userData.seasonSurface='path';
  add(k,geo,mat,x,alongX?.043:.036,z).name='worn-earth-track';

@@ -43,7 +43,7 @@ export function pavingTexture(kind){
  canvas.width=canvas.height=kind==='walk'||kind==='plaza'?512:256;
  const ctx=canvas.getContext('2d');
  const mosaic=kind==='walk'||kind==='plaza';
- ctx.fillStyle=mosaic?'#826e50':'#666760';ctx.fillRect(0,0,canvas.width,canvas.height);
+ ctx.fillStyle=mosaic?'#81735c':'#666760';ctx.fillRect(0,0,canvas.width,canvas.height);
  if(kind==='grass'){
   ctx.fillStyle='#92aa57';ctx.fillRect(0,0,256,256);
   for(let i=0;i<4500;i++){
@@ -53,31 +53,31 @@ export function pavingTexture(kind){
  }else if(mosaic){
   // U ao longo da caminhada. Cada faixa atravessa o passeio em V.
   // Quatro ondas por repetição e juntas de cerca de um centímetro.
-  const light=['#dfbd82','#d6b476','#d3af74','#e6cb96','#cfaa68','#dfc590'];
-  const dark=planned?['#9b6646','#865437','#896047','#80503b','#916040']:['#60412e','#684730','#523927','#775238','#523628'];
+  const light=['#d8be90','#cfb584','#ccb082','#e0cba2','#c8ab77','#dac59c'];
+  const dark=planned?['#91684f','#7d563f','#82624e','#775242','#886249']:['#5a4233','#624836','#4d3a2c','#70533f','#4d372c'];
   const tau=2*Math.PI;
   for(let j=0;j<64;j++)for(let i=-1;i<64;i++){
    const n=j*64+(i+64)%64,x=i*8+(j%2)*4,y=j*8;
    const phase=4*(x+4)/512-.23*Math.sin(tau*2*(y+4)/512);
    const colors=phase-Math.floor(phase)<.5?dark:light;
    const hole=Math.min(Math.hypot(x-93,y-182)*.75,Math.hypot(x-380,y-341),Math.hypot(x-258,y-49)*1.55)<10+noise(n+33)*9;
-   ctx.fillStyle=hole?(noise(n)>.5?'#916637':'#805736'):colors[Math.floor(noise(n)*colors.length)];
+   ctx.fillStyle=hole?(noise(n)>.5?'#896743':'#78583f'):colors[Math.floor(noise(n)*colors.length)];
    const gap=k=>.29+noise(n*13+k)*.75;
    ctx.beginPath();ctx.moveTo(x+gap(1),y+gap(2));ctx.lineTo(x+8-gap(3),y+gap(4));
    ctx.lineTo(x+8-gap(5),y+8-gap(6));ctx.lineTo(x+gap(7),y+8-gap(8));ctx.closePath();ctx.fill();
    if(noise(n+988)>(hole?.82:.996)){
-    ctx.strokeStyle=noise(n+117)>.5?'#687637':'#4b582d';ctx.lineWidth=1.2;
+    ctx.strokeStyle=noise(n+117)>.5?'#697443':'#4d5735';ctx.lineWidth=1.2;
     ctx.beginPath();for(let t=-1;t<=1;t++){ctx.moveTo(x,y+6);ctx.lineTo(x+t*3,y+1+Math.abs(t)*2)}ctx.stroke()
    }
   }
  }else if(kind==='gutter'){
-  ctx.fillStyle='#555a55';ctx.fillRect(0,0,256,256);
-  ctx.fillStyle='#777c72';ctx.fillRect(12,0,232,256);
-  ctx.fillStyle='#909082';ctx.fillRect(21,0,27,256);ctx.fillRect(208,0,27,256);
-  ctx.fillStyle='#666b62';ctx.fillRect(51,0,154,256);
+  ctx.fillStyle='#565a56';ctx.fillRect(0,0,256,256);
+  ctx.fillStyle='#787c74';ctx.fillRect(12,0,232,256);
+  ctx.fillStyle='#909085';ctx.fillRect(21,0,27,256);ctx.fillRect(208,0,27,256);
+  ctx.fillStyle='#676b64';ctx.fillRect(51,0,154,256);
  }else{
-  const stone=kind==='ochre'?['#caa574','#d3b582','#d3ac75','#c39d6e','#e0be87']:kind==='curb'?['#a97951','#ae875e','#b08b62']:planned?['#9f907b','#928470','#a9957d','#998973','#9b8776']:['#9a9b94','#8e918d','#a5a7a0','#878d87','#969991'];
-  if(planned){ctx.fillStyle=kind==='ochre'?'#b29168':'#766759';ctx.fillRect(0,0,256,256)}
+  const stone=kind==='ochre'?['#c3a680','#cdb68e','#cbad82','#bc9e79','#d9bf94']:kind==='curb'?['#a07b5b','#a78868','#a98c6c']:planned?['#9c9080','#8f8475','#a59683','#968978','#97887a']:['#9a9b95','#8e918e','#a5a7a1','#888d88','#969992'];
+  if(planned){ctx.fillStyle=kind==='ochre'?'#ac9272':'#73675d';ctx.fillRect(0,0,256,256)}
   const dx=32,dz=25.6;
   for(let row=0;row<10;row++)for(let col=-1;col<8;col++){
    const n=row*8+(col+8)%8,x=col*dx+(row%2)*dx*.5,y=row*dz;
@@ -86,11 +86,15 @@ export function pavingTexture(kind){
    ctx.save();ctx.clip();
    ctx.fillStyle='#ffffff32';ctx.fillRect(x+4,y+2,dx-8,1.2);
    // Occasional worn stones, rather than noise on every tile.
-   if(noise(n+1901)>.91){ctx.strokeStyle='#44483c88';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x+dx*.36,y);ctx.lineTo(x+dx*.48,y+dz*.42);ctx.lineTo(x+dx*.29,y+dz*.68);ctx.lineTo(x+dx*.53,y+dz);ctx.stroke()}
-   if(noise(n+2107)>.94){ctx.fillStyle='#68775177';ctx.beginPath();ctx.ellipse(x+dx*.18,y+dz*.79,dx*.24,dz*.2,-.3,0,Math.PI*2);ctx.fill()}
-   if(noise(n+3011)>.94){ctx.fillStyle='#62675a';ctx.beginPath();ctx.moveTo(x,y+dz);ctx.lineTo(x+dx*.28,y+dz);ctx.lineTo(x,y+dz*.72);ctx.fill()}
+   if(kind!=='curb'&&noise(n+1901)>.955){ctx.strokeStyle='#44483c88';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x+dx*.36,y);ctx.lineTo(x+dx*.48,y+dz*.42);ctx.lineTo(x+dx*.29,y+dz*.68);ctx.lineTo(x+dx*.53,y+dz);ctx.stroke()}
+   if(kind!=='curb'&&noise(n+2107)>.975){ctx.fillStyle='#68775177';ctx.beginPath();ctx.ellipse(x+dx*.18,y+dz*.79,dx*.24,dz*.2,-.3,0,Math.PI*2);ctx.fill()}
+   if(kind!=='curb'&&noise(n+3011)>.985){ctx.fillStyle='#63675c';ctx.beginPath();ctx.moveTo(x,y+dz);ctx.lineTo(x+dx*.28,y+dz);ctx.lineTo(x,y+dz*.72);ctx.fill()}
    ctx.restore();
-   weatherStone(ctx,x,y,dx,dz,n+600);
+   // Keep the painted joints readable. A dark missing sett repeated
+   // at every UV period looked like a hole through the road.
+   ctx.globalAlpha=kind==='curb'?0:kind==='road'?.40:.29;
+   if(kind!=='curb')weatherStone(ctx,x,y,dx,dz,n+600);
+   ctx.globalAlpha=1;
   }
  }
  if(planned){

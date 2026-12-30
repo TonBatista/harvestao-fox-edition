@@ -71,3 +71,20 @@
 @media(max-height:760px){
  .field-utility-dock{left:calc(max(18px,env(safe-area-inset-left)) + 54px)}
 }
+
+/* Keep both thumbs free when the phone turns sideways. */
+@media (orientation:landscape) and (max-height:550px) {
+ .top-actions,.field-utility-dock{top:max(62px,env(safe-area-inset-top))}
+ .top-actions,.zoom-rail{left:max(25px,env(safe-area-inset-left))}
+ .field-utility-dock{left:calc(max(25px,env(safe-area-inset-left)) + 186px);gap:4px}
+ .field-utility-dock :is(#vehicleButton,#whistleButton){width:40px;min-width:40px;height:40px;min-height:40px;padding:4px}
+ .zoom-rail{top:calc(max(62px,env(safe-area-inset-top)) + 48px);flex-direction:row-reverse;width:176px;height:42px;min-height:0}
+ .zoom-rail button{width:36px;height:36px}
+ .zoom-rail #zoomSlider{writing-mode:horizontal-tb;direction:ltr;height:34px;min-height:0;min-width:0;cursor:ew-resize}
+ .zoom-rail #zoomReset{height:36px}
+ .touch-controls{left:max(16px,env(safe-area-inset-left));right:max(16px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom))}
+ #joystick{width:104px;height:104px}
+ .toolbar-wrap{left:calc(max(16px,env(safe-area-inset-left)) + 118px);right:calc(max(16px,env(safe-area-inset-right)) + 154px);bottom:max(10px,env(safe-area-inset-bottom));transform:none;width:auto;max-width:none}
+ #tools{padding:3px;gap:2px}
+ #tools button{flex-basis:40px;min-width:40px;width:40px;height:40px}
+}

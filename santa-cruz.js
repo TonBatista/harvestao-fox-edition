@@ -53,8 +53,11 @@ function lanes(){
  }
  return all.flatMap((p,i)=>p.slice(1).map(([X,Z],j)=>{
   const [x,z]=p[j],a=X-x,b=Z-z;
+  // The return from the farm shares the terrain tessellation, including
+  // the bend. The river bed is cut out independently below.
+  const bend=planned&&i===18;
   const avenue=planned&&!(i===11&&z< -99)&&[0,1,2,4,5,6,7,11,12,13,14,15,16,19,20,22,23,24,25,26,27,28,31,32,33].includes(i);
-  return {x,z,a,b,u:X,v:Z,avenue,len:1/(a*a+b*b),width:i>=paths.length?.84:avenue?3.16:[8,9,18].includes(i)?2.78:2.35}
+  return {x,z,a,b,u:X,v:Z,avenue,bend,approach:bend&&j===0,len:1/(a*a+b*b),width:i>=paths.length?.84:avenue?3.16:[8,9,18].includes(i)?2.78:2.35}
  }))
 }
 function roadDist(roads,x,z){
@@ -88,10 +91,10 @@ function geometry(p,ix,uv,col){
 function tile(k,ox,oz,roads,materials){
  const p=[],uv=[],col=[],idx=[],c=new T.Color(),plant=[],shade=[],tri=[],tex=[];
  const list=roads.filter(r=>Math.min(r.x,r.u)<ox+32&&Math.max(r.x,r.u)>ox-8&&Math.min(r.z,r.v)<oz+32&&Math.max(r.z,r.v)>oz-8);
- const stone=[],pending=[],cuts=[],avenues=list.filter(r=>r.avenue);
+ const stone=[],pending=[],cuts=[],avenues=list.filter(r=>r.avenue||r.bend).map(r=>r.bend?{...r,width:r.approach?3.12:2.31}:r);
  const dense=ox>=24&&oz<=-96||list.length||ravine(ox+12,oz+12)<20||Math.abs(ox-70)<31&&Math.abs(oz+41)<31||ox>=96||oz>=96;
  const n=dense?48:24,step=24/n;
- const meadow=new T.Color('#9bb65b'),deep=new T.Color('#628f55'),sand=new T.Color('#f5d892'),trailSoil=new T.Color('#b67b46'),clay=new T.Color('#d6a56a'),cliff=new T.Color('#897464');
+ const meadow=new T.Color('#9bb65b'),deep=new T.Color('#628f55'),sand=new T.Color('#f5d892'),trailSoil=new T.Color('#b67b46'),clay=new T.Color('#c9a77d'),cliff=new T.Color('#897464');
  for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){
   const x=ox+i*step,z=oz+j*step,y=valleyHeight(x,z,true),q=noise(x*42.69+z*17),r=roadDist(list,x,z);
   const l=locate(x,z);
@@ -115,11 +118,31 @@ function tile(k,ox,oz,roads,materials){
    c.lerp(cliff,smooth((7-bank)*1.22));
   }
   if(ramp(x,z))c.lerp(sand,.84);
+  if(planned&&r<.45&&bank>5){
+   const muted=.213*c.r+.715*c.g+.072*c.b,t=.14*smooth(.45-r);
+   c.r+=(muted-c.r)*t;c.g+=(muted-c.g)*t;c.b+=(muted-c.b)*t;
+  }
   const foot=hike(x,z).d;
   c.lerp(trailSoil,smooth((1.18+.19*q-foot)/.6));
   c.multiplyScalar(.854+q*.22);
   col.push(c.r,c.g,c.b);
-  if(avenues.length)cuts.push(Math.max(roadDist(avenues,x,z)+.55+.06*(q-.5),4.1-bank,3.3-outletDist(x,z)));
+  if(avenues.length){
+   let boundary=roadDist(avenues,x,z)+.55+.06*(q-.5);
+   if(planned){
+    // Return to the existing 3.44 m street width over the last four
+    // metres of the civic approaches instead of ending in a square lip.
+    if(z<=-27&&z>=-31&&Math.min(Math.abs(x-centralGrid.west),Math.abs(x-centralGrid.east))<3.5){
+     const t=smooth((z+31)/4);
+     boundary+=(.89-.06*(q-.5))*t*t*(3-2*t);
+    }
+    // Fill the thin strip between the river road and the town curb,
+    // but never paint the stream bed or the underside of the bridge.
+    if(x<=-37&&x>=-41&&z>=-12.75&&z<=36)
+     boundary=Math.min(boundary,Math.max(-39.6-x,-12.75-z,z-36));
+    if(Math.abs(z-36)<4)boundary=Math.max(boundary,3.04-Math.abs(x-brookX(36)));
+   }
+   cuts.push(Math.max(boundary,4.1-bank,3.3-outletDist(x,z)));
+  }
   if(i&&j&&locate(x-step/2,z-step/2)==='valleyTrail'){
    const b=j*(n+1)+i;
    if(!avenues.length)idx.push(b-n-2,b-1,b,b-n-2,b,b-n-1);
@@ -173,7 +196,8 @@ function tile(k,ox,oz,roads,materials){
     const x=p[3*i],z=p[3*i+2],v=.92+.05*Math.sin(.72*x+.36*z)+.045*Math.sin(.93*z-.24*x);
     const edge=1-smooth(Math.abs(cuts[i]??0)/.43);
     tones.push(v+.06*edge,v-.035*edge,v-.13*edge);
-    coords.push((x+.07*Math.sin(z*1.23))/2.35,(z+.05*Math.cos(x*.9))/2.35);
+    const warp=planned?smooth(distance('village',x,z)/3):1;
+    coords.push((x+warp*.07*Math.sin(z*1.23))/2.35,(z+warp*.05*Math.cos(x*.9))/2.35);
    }
    indices.push(index.get(i));
   }
@@ -448,7 +472,7 @@ export function buildCrossroads(state,bake){
    const {x,z}=o.position;o.position.y+=valleyHeight(x,z);o.updateMatrix()
   }
  }
- coast(k);mountain(k);watercourse(k);farmBend(k);
+ coast(k);mountain(k);watercourse(k);if(!planned)farmBend(k);
  civicSquare(k,state);
  if(planned)for(const [x,z] of [hall,police])civicVerges(k,x,z,(a,b)=>roadDist(roads,a,b),valleyHeight);
  // Limite visível na escarpa norte e oeste, sem bloquear o leito do rio.
@@ -497,7 +521,7 @@ function blendEdges(k,roads,map){
  };
  for(const id of Object.keys(joins)){
   const [ox,oz,l,r,t,b]=districts[id],sceneH=districtDatum(id);
-  const meadow=new T.Color('#95b55e'),shade=new T.Color('#648f54'),sand=new T.Color('#ecd79f'),dust=new T.Color('#dfb776');
+  const meadow=new T.Color('#95b55e'),shade=new T.Color('#648f54'),sand=new T.Color('#ecd79f'),dust=new T.Color('#d1b486');
   const c=new T.Color(),p=[],uv=[],col=[],ix=[];
   for(const [X,Z,A,B,dx,dz] of [[l,t,l,b,1,0],[r,t,r,b,-1,0],[l,t,r,t,0,1],[l,b,r,b,0,-1]]){
    const len=Math.hypot(A-X,B-Z),n=Math.ceil(len*2),m=13;
@@ -509,7 +533,10 @@ function blendEdges(k,roads,map){
      if(gap<side){entrance=door;side=gap}
     }
     const [a,b0,w]=entrance,street=id==='village'&&w>3;
-    const skip=(id==='mountain'&&Math.abs(u-71)<3&&v>-80)||(id==='beach'&&u>109.8);
+    // x=37 was the town edge before the east blocks were built. An
+    // opaque row of loose stones was still generated across the junction.
+    const internal=planned&&id==='village'&&dx===-1&&v>=-13&&v<=70;
+    const skip=internal||(id==='mountain'&&Math.abs(u-71)<3&&v>-80)||(id==='beach'&&u>109.8);
     for(let j=0;j<m;j++){
      const f=j*.5-3,x=u+dx*f,z=v+dz*f;
      const ground=f>=0?sceneH+terrainHeight(id,x-ox,z-oz):valleyHeight(x,z);
@@ -520,14 +547,17 @@ function blendEdges(k,roads,map){
      const cut=id==='village'&&x< -36.9&&((z>=-34&&z<=36&&Math.abs(x-forkX(z))<2.2)
        ||(z>13&&z<39&&closest(paths[18],x,z)[0]<2));
      const aqueduct=id==="lake"&&z>-51&&Math.abs(x+43)<2.45||outletDist(x,z)<2.7;
-     const alpha=skip||cut||aqueduct?0:smooth((2.88-Math.abs(f)+.57*Math.sin(i*.73)+.57*seed)*.58);
+     // Fade toward the verge only. Keep the interior curb and mosaic clear.
+     const urban=planned&&id==='village';
+     const protectedLane=urban&&(f>=0||roadDist(roads,x,z)<.12);
+     const alpha=protectedLane||skip||cut||aqueduct?0:smooth((2.88-Math.abs(f)+.57*Math.sin(i*.73)+.57*seed)*.58);
      const verge=side-w+(street?1.18:0)*(1-factor);
      const lane=f<0?roadDist(roads,x,z):verge;
      c.copy(meadow).lerp(shade,.28+.18*Math.cos(z*.31+x*.5));
      if(id==='beach')c.lerp(sand,smooth(.58+f*.19+seed*.12));
      c.lerp(dust,smooth(.43-lane+.23*seed));
      if(street&&side<5.6)c.lerp(new T.Color(side<w?'#99978b':'#d8c898'),smooth(.68+f*.25));
-     if(id==='lake'||id==='farm')c.lerp(new T.Color(side<w?'#b37c52':'#6e8743'),smooth(.28+f*.29));
+     if(id==='lake'||id==='farm')c.lerp(new T.Color(side<w?'#a8876c':'#6e8743'),smooth(.28+f*.29));
      c.multiplyScalar(.86+seed*.2);
      p.push(x,h,z);uv.push(x/3,z/3);col.push(c.r,c.g,c.b,alpha);
      if(i&&j&&!aqueduct){
@@ -540,7 +570,7 @@ function blendEdges(k,roads,map){
      const tuft=k.fixed.children.at(-1);if(tuft?.position){tuft.position.y+=h;tuft.updateMatrix()}
     }
     // Broken rows of setts provide a visible transition to the earth tracks.
-    if(street&&side<w-.14&&!(id==='village'&&a===-37&&b0===16.2))for(let j=0;j<6;j++){
+    if(!planned&&street&&side<w-.14&&!(id==='village'&&a===-37&&b0===16.2))for(let j=0;j<6;j++){
      const f=j*.403+.2;
      if(noise(i*27+j*2.7)<j*.155)continue;
      const x=u-f*dx,z=v-f*dz;

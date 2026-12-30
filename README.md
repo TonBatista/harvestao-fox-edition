@@ -1,4 +1,9 @@
-# Santa Cruz — A vida no campo · 0.62.3
+# Santa Cruz — A vida no campo · 0.62.4
+
+## Ruas e calçadas da 0.62.4
+
+Junções corrigidas entre a cidade e os acessos, contornos de guias ajustados nas rampas e tons mais suaves no piso.
+Em celulares na horizontal, os atalhos do assobio e do trator ficam acima do direcional, com zoom horizontal e ferramentas compactas.
 
 ## Desempenho da 0.62.3
 

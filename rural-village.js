@@ -4,7 +4,7 @@ const pilot={...baseLots,...plots};
 import {frontage7} from './block7.js';
 import {veranda} from './architecture7.js';
 import {strand} from './garden-art7.js';
-import {planned,bandstand,homeSites} from './plan7.js';
+import {planned,bandstand,homeSites,nearest} from './plan7.js';
 import {unsurvey} from './town-survey.js';
 import {treeBounds,occludeTreeInstances,occludeInstancedOwner} from './camera-occlusion.js?v=0.61.13';
 import {lanePoint} from './v5-layout.js?v=0.61.3';
@@ -199,7 +199,18 @@ export function addCherryScenery(region,state,heightAt=()=>0){
  if(region.indoors)return;const b=region.bounds,trees=[],plaza=region.id==='village';
  if(plaza){const kit=createKit();for(const x of[-6.72,6.72])for(const z of[-2.95,3.72]){const tree=kit.tree(x,z,1.05);tree.position.y=heightAt(region.id,x,z)}for(const child of [...kit.fixed.children])region.fixed.add(child);region.colliders.push(...kit.colliders);region.root.userData.treePositions?.push(...kit.treePositions)}
  const candidates=region.id==='farm'?[[-20,-21],[-20,-7],[-20,18],[24,-23],[24,-2],[24,15],[-9,24],[3,24]]:Array.from({length:8},(_,i)=>{const t=(Math.floor(i/2)+.8)/4.8;return[i%2?b[1]-2.4:b[0]+2.4,b[2]+2.6+t*(b[3]-b[2]-5.2)]});
- for(const [x,z]of candidates){if((region.portals||[]).some(p=>Math.hypot(x-p.x,z-p.z)<3)||(region.colliders||[]).some(c=>colliderContains(c,x,z,.8)))continue;trees.push({x,z,s:.9+(trees.length%3)*.09})}
+ // Seasonal cherry rows predate the new streets. Keep them on the
+ // block side of the sidewalk, including the merged western approach.
+ for(const [origin,z] of candidates){
+  const urban=plaza&&planned;
+  for(const offset of urban?[0,3.6,4.2,4.8]:[0]){
+   const x=origin-Math.sign(origin)*offset;
+   if(urban&&nearest(x,z).d<1.62)continue;
+   if((region.portals||[]).some(p=>Math.hypot(x-p.x,z-p.z)<3)||(region.colliders||[]).some(c=>colliderContains(c,x,z,.8)))continue;
+   trees.push({x,z,s:.9+(trees.length%3)*.09});
+   break;
+  }
+ }
  if(!trees.length)return;const root=new T.Group();root.name='winter-cherries';region.root.add(root);const matrix=new T.Matrix4(),pos=new T.Vector3(),scale=new T.Vector3(),q=new T.Quaternion(),up=new T.Vector3(0,1,0);
  const owned=color=>{const m=new T.MeshStandardMaterial({color,roughness:1});m.userData.regionOwned=true;return m};
  const trunk=new T.InstancedMesh(new T.CylinderGeometry(1,1,1,8),owned('#8b705b'),trees.length*4);trunk.userData.seasonalExclude=true;trunk.castShadow=trunk.receiveShadow=true;root.add(trunk);

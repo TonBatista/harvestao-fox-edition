@@ -11,6 +11,9 @@ box7=box(-37,-27,37,94).union(box(left,top,right,bottom))
 def ribbon(foot,extra):
  return union_all([LineString([(s['x'],s['z']),(s['u'],s['v'])]).buffer(s['w']+extra,quad_segs=3)for s in axis if s['foot']==foot]).intersection(box7)
 road=ribbon(False,0)
+# The river bend and the west street share one carriageway between junctions.
+# Keep the town-side walk, excluding the redundant inner curb and mosaic.
+road=road.union(box(-37,-12.75,-34.4,36))
 plaza=Polygon([(-13.9,-18),(12.6,-14),(12.6,25.05),(-13.9,25.05)])
 # Stone apron and eight radial footpaths. Turf remains between walks.
 from math import sin,cos,pi
@@ -37,12 +40,19 @@ for r in matrix:
   l=[(x-.5,z+2),(x-.5,z+4),(x+4.15*d,z+4),(x+4.15*d,v),(u,v)]
  else:l=[(x-.5,z+2),(x-.5,z+3.5),(u,v)]
  walk=walk.union(LineString(l).buffer(.78,quad_segs=3))
+# Clip every finish on the same grade breaks. Independent simplification
+# used to bridge corner radii with straight chords through neighbouring tiles.
+breaks=[-27,-26,-25,-24,-23,31,32,33,34,35,36,94]
+def strips(area):
+ for a,b in zip(breaks,breaks[1:]):
+  if area.is_empty or area.bounds[1]>=b or area.bounds[3]<=a:continue
+  clip=area.intersection(box(-37,a,right,b))
+  if clip.area>0:yield clip
 def tris(area):
  out=[]
- for a,b in zip([-27,-24,31,32,33,34,35,36],[-24,31,32,33,34,35,36,94]):
-  clip=area.intersection(box(-37,a,right,b)).simplify(.045)
+ for clip in strips(area):
   for tri in get_parts(constrained_delaunay_triangles(clip)):
-   out.extend([round(i,4)for xy in list(tri.exterior.coords)[:3] for i in xy])
+   out.extend([round(i,5)for xy in list(tri.exterior.coords)[:3] for i in xy])
  return out
 # Reserve the Portuguese mosaic for the ceremonial axis and forecourt.
 sidewalk=walk.difference(road)
@@ -57,10 +67,11 @@ for t in axis:
  runs[-1][0].append((t['u'],t['v']))
 waves=[];uv=[]
 def emit(name,patch,project):
- for tri in get_parts(constrained_delaunay_triangles(patch.buffer(0).simplify(.001).segmentize(.85))):
-  for x,z in list(tri.exterior.coords)[:3]:
-   waves.extend([round(x,5),round(z,5)])
-   uv.extend(round(i,5) for i in project(x,z))
+ for clip in strips(patch.buffer(0)):
+  for tri in get_parts(constrained_delaunay_triangles(clip.segmentize(1.1))):
+   for x,z in list(tri.exterior.coords)[:3]:
+    waves.extend([round(x,5),round(z,5)])
+    uv.extend(round(i,5) for i in project(x,z))
 emit('walk',axisTile,lambda x,z:(z/3.24,x/2.6))
 rest=mesh([(LineString(a),w+1.15)for a,w in runs],sidewalk-axisTile-curb,emit)
 data={'road':tris(road),'walk':waves,'curb':tris(curb),'ochre':tris(rest),'grass':tris(green-walk-road)}
