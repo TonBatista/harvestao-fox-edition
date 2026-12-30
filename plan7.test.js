@@ -255,7 +255,7 @@ test('V7: promontório sobre a água, acesso sem degrau e retorno da galeria em 
  assert.equal(terrainHeight('beach',11,gate[1]),2.82);
 });
 
-test('Morelli: largura, nível, braços, dois tabuleiros e confluência',async()=>{
+test('Morelli: largura, nível, braços, travessia oeste e confluência',async()=>{
  const {shoreline,banks,inBasin}=await import('./morelli.js');
  const {reachZ,edge,breadth,stage,spans,clearReach,joinX,crest,poolLevel}=await import('./east-spill.js');
  const {channel,level}=await import('./canyon.js');

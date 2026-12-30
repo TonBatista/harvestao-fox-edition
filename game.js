@@ -1,3 +1,4 @@
+import {protectRim} from "./pico-rescue.js";
 import {upgradeTown} from './plan7-save.js';
 import {planned} from './plan7.js';
 import {prepareSanta7} from './santa7-migration.js';
@@ -18,14 +19,14 @@ import {mountFarmEditor} from './farm-editor.js?v=0.61.0';
 import {migrateFarmLayout} from './farm-customization.js?v=0.61.0';
 import {createPortalTrigger} from './portal-trigger.js?v=0.47';
 import {migrateCultivation} from './cultivation-layout.js?v=0.61.0';
-import {mountTitleScreen} from './title-screen.js?v=0.62.4';
-import {mountCharacters} from './revisao/interface.js?v=0.62.4';
+import {mountTitleScreen} from './title-screen.js?v=0.62.5';
+import {mountCharacters} from './revisao/interface.js?v=0.62.5';
 import {refreshPilotDyes} from './revisao/resident-pilot.js?v=0.60.25';
-import {mountCooperative} from './multiplayer.js?v=0.62.4';
+import {mountCooperative} from './multiplayer.js?v=0.62.5';
 import {mountTelescopeView} from './telescope-view.js?v=0.47';
 import {mountFieldInventory} from './field-inventory-ui.js?v=0.60.18';
 import {migrateProfile} from './profile-rules.js?v=0.60.8';
-import {mountProfileMenu} from './profile-menu.js?v=0.62.4';
+import {mountProfileMenu} from './profile-menu.js?v=0.62.5';
 import {mountHudCalendar} from './hud-calendar.js?v=0.60.18';
 import {mountExpansionUI} from './expansion-ui.js?v=0.61.24';
 import {migrateHomesteads,selectLot,lotState} from './homestead-rules.js?v=0.61.11';
@@ -34,7 +35,7 @@ import {freshState,validSave,ITEMS,migrateSeedStorage,collectEgg,waterThree,hoeT
 import {LIVESTOCK as ANIMALS,migrateAnimalCare,pickHay,returnHay,useChickenSilo,feedAnimal,petAnimal,animalStatus,advanceAnimalDay} from './animal-care.js?v=0.61.11';
 import {mountSoundscape} from './soundscape.js?v=0.60.23';
 import {mountFaunaEncounters} from './fauna-sounds.js?v=0.55.0';
-import {mountPhotographyUI} from './photo-ui.js?v=0.62.4';
+import {mountPhotographyUI} from './photo-ui.js?v=0.62.5';
 import {migrateBirding} from './birding.js?v=0.61.12';
 import {mountJoystick} from './controls.js?v=0.47';
 import {mountZoomControls} from './camera-controls.js?v=0.47';
@@ -50,6 +51,7 @@ try{const {data,copied}=backupBlocked?{data:JSON.parse(localStorage.getItem(KEY)
 if(hasProgress&&!backupBlocked){try{(planned?upgradeTown:prepareSanta7)(state,localStorage,KEY)}catch{backupBlocked=true}}else if(!hasProgress){state.santa7=3;if(planned){state.streetPlan=7;state.coastPlan=5;state.eastPlan=6}}state.townSurvey=1;
 state.inventory??=[];migrateAnimalCare(state);migrateBirding(state);migrateHomesteads(state);migrateTransport(state);migrateProfile(state);migrateSeedStorage(state);migrateCultivation(state);migrateFarmLayout(state);
 refreshPilotDyes(state.profile);economyState(state);skillState(state);normalizeEquippedTool(state);
+if(planned&&hasProgress&&!backupBlocked){try{protectRim(state,localStorage,KEY)}catch{backupBlocked=true}}
 const recoveredTractor=recoverTractorOnce(state);restorePickup(state);
 const names={mower:'Cortador de grama',hand:'Mãos livres',hoe:'Enxada',water:'Regador',seed:'Sementes',sickle:'Foice',axe:'Machado',hammer:'Martelo',camera:'Câmera fotográfica',snowShovel:'Pá de neve',flashlight:'Lanterna',milker:'Ordenhadeira manual',shears:'Tesoura de tosquia',brush:'Escova de cavalos'};
 const icons={mower:'M3 5h5l7 15h11v5H7v-5h8M9 26h1m12 0h1',flashlight:'M9 3h12v6l-4 5v10H13V14L9 9zM9 8h12M13 17h4',brush:'M7 8q8-5 16 0v8H7zM9 16v9m4-9v9m4-9v9m4-9v9',milker:'M9 12h11l2 14H7zm2 0V7h7v5m-4-5V3h10v4m-3 0v6m5-6v6',shears:'M12 16 23 4 19 16l-5 3m2-4L6 4l4 12 5 3M13 23a4 4 0 1 1-8 0 4 4 0 0 1 8 0zm12 0a4 4 0 1 1-8 0 4 4 0 0 1 8 0z',snowShovel:'M9 3h12v5H9zM15 8v12M7 18h16v5q-8 9-16 0z',hand:'M8 12V6a2 2 0 014 0v6m0-5a2 2 0 014 0v6m0-3a2 2 0 014 0v6c0 5-3 7-7 7-4 0-5-3-7-6l-2-3c-1-2 1-3 2-2l2 2V9',hoe:'M7 23L20 3M16 5l8 3-2 5-8-3',water:'M8 11h11v12H8zM10 11V6c0-4 8-4 8 0v5M19 17l5-7 3 2-6 8M5 14H2v6h6',seed:'M5 8h18l-1 17H6zM5 4h18v4H5zM14 21v-8m0 4c-5 0-6-4-6-4 5-1 6 4 6 4zm0-2c0-5 5-5 5-5 0 4-5 5-5 5',sickle:'M6 25l9-12M13 4c7-5 15 6 6 12l-5-3c6-3 4-8-1-9',axe:'M7 25L20 3M17 6l9 4-5 8-8-5',hammer:'M13 24V11M5 4h18v9H5z',camera:'M4 9h6l2-4h7l2 4h5v16H4zM21 17a6 6 0 11-12 0 6 6 0 0112 0'};
@@ -231,7 +233,7 @@ const characters=mountCharacters({state,world,save,beforeOpen(){endX(true);reset
 cooperative=mountCooperative({state,world,notify,writeLocal,refresh:refreshCooperative,beforeOpen(){endX(true);resetJoy();keys.clear();world.stop()},onProfile(){characters.open('room')}});
 document.getElementById('profileMenu').addEventListener('close',()=>{const destination=profileReturn;profileReturn='';if(destination==='characters')characters.open(charactersReturn);else if(destination==='room')cooperative.open();else if(destination==='title')titleScreen.open()});
 cooperative.menu.element.addEventListener('close',()=>{const reason=cooperative.menu.element.dataset.closeReason;if(roomsFromTitle&&reason==='back'){roomsFromTitle=false;titleScreen.open()}else if(reason==='play')roomsFromTitle=false});
-titleScreen=mountTitleScreen({build:'0.62.4',hasProgress,beforeOpen(){endX(true);resetJoy();keys.clear();world.stop()},onPlay(){if(cooperative.blocked){roomsFromTitle=true;titleScreen.close();cooperative.open();return}titleScreen.close()},onNew(){if(cooperative.role!=='solo'){notify('Encerre a sala antes de iniciar outra fazenda.');return}newFromTitle=true;titleScreen.close();open('newDialog')},onProfile(){titleScreen.close();characters.open('title')},onMultiplayer(){roomsFromTitle=true;titleScreen.close();cooperative.open()},onHelp(){helpFromTitle=true;titleScreen.close();open('welcome')}});
+titleScreen=mountTitleScreen({build:'0.62.5',hasProgress,beforeOpen(){endX(true);resetJoy();keys.clear();world.stop()},onPlay(){if(cooperative.blocked){roomsFromTitle=true;titleScreen.close();cooperative.open();return}titleScreen.close()},onNew(){if(cooperative.role!=='solo'){notify('Encerre a sala antes de iniciar outra fazenda.');return}newFromTitle=true;titleScreen.close();open('newDialog')},onProfile(){titleScreen.close();characters.open('title')},onMultiplayer(){roomsFromTitle=true;titleScreen.close();cooperative.open()},onHelp(){helpFromTitle=true;titleScreen.close();open('welcome')}});
 $('newDialog').addEventListener('close',()=>{if(newFromTitle){newFromTitle=false;titleScreen.open()}});
 $('welcome').addEventListener('close',()=>{if(helpFromTitle){helpFromTitle=false;titleScreen.open()}});
 const sleepTransition=mountSleepTransition({world,state,advance(){rest();clock=0},save,hud,audio:soundscape,beforeOpen(){endX(true);resetJoy();keys.clear();world.stop();sleeping=true}});

@@ -24,15 +24,6 @@ export function spill(k){
  }
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
  f.add(new T.Mesh(g,waterMaterial(k,0x4daeb1)));
- // Strata support the high bridge above the new cut.
- for(const side of [-1,1])for(let i=0;i<22;i++){
-  const x=28+i*.79,z=reachZ(x)+side*(breadth(x)+.49);
-  for(let j=0;j<3;j++){
-   const h=stage(x)+.38+j*.8;
-   if(x<31&&j>0||x>42&&j>1)continue;
-   k.ball(f,['#836343','#987450','#a88760'][j],x,h,z+side*.31*j,.75,.62,.44+.14*Math.sin(i+j),'stone');
-  }
- }
  const fall=waterMaterial(k,0x83ced7,'fall'),z=reachZ(crest);
  for(let j=0;j<=4;j++){
   const v=z-2.46+j*1.23;
@@ -56,7 +47,7 @@ export function spill(k){
  const plaque=k.sign(7,-99.4,'Vertedouro · Represa Morelli');
  plaque.position.y=valleyHeight(7,-99.4);plaque.updateMatrix();
  for(const [x,side,d,s] of [[12,-1,3.3,.88],[14,-1,3.6,.72],[19,1,3.4,.95],[22,1,3.7,.82],[25,-1,2.8,.77],[28,-1,3,.97]]){
-  const v=reachZ(x)+side*(breadth(x)+d);
+  const v=side<0?-126+x*.16:reachZ(x)+breadth(x)+1.97;
   const tree=k.tree(x,v,s,side===1?2:4);
   tree.position.y=valleyHeight(x,v,true)-.07;tree.updateMatrix();
  }

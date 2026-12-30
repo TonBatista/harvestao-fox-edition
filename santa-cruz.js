@@ -1,3 +1,5 @@
+import {cut} from './costao.js';
+import {coastCave} from './grotto.js';
 import {spill} from './spill-art.js';
 import {edge as easternBank} from './east-spill.js';
 const bySpill=(x,z)=>x>=-8&&x<48&&easternBank(x,z)<3;
@@ -27,7 +29,7 @@ import {waterRibbon} from './region-nature.js?v=0.61.11';
 import * as T from './three.module.js';
 import {createKit} from './region-kit.js?v=0.60.22';
 import {buildLaneHomes} from './rural-village.js?v=0.61.3';
-import {districtDatum,lanePoint,reaches,forkX,brookX,bridges,overBrook,districts,locate,distance,paths,homes,closest,valleyHeight,shoreX,shoreZ,ravine} from './v5-layout.js?v=0.61.11';
+import {districtDatum,lanePoint,reaches,forkX,brookX,bridges,overBrook,districts,locate,distance,paths,homes,closest,valleyHeight,picoLip,shoreX,shoreZ,ravine} from './v5-layout.js?v=0.61.11';
 
 import {routeCue,sightlineClear} from './fox-route-cues.js';
 const routeTints=new Map(['#e7c996','#aeaa91'].map(x=>[x,new T.Color(x)]));
@@ -39,7 +41,7 @@ function lanes(){
  const all=paths.slice();
  all.push([[87,-1.6],[87,-6],[87,-13],[87,-21]]);
  for(const [x,z,angle] of Object.entries(planned?remaining:homes).filter(([id])=>id!=='lake:mountain'&&id!=='farm:mountain').flatMap(([,v])=>v.filter(Boolean))){
-  if(planned&&(inBlock(x,z)||bySpill(x,z)))continue;
+  if(planned&&(inBlock(x,z)||bySpill(x,z)||cut(x,z)?.d<3.6))continue;
   if(angle){
    const step=lanePoint(x,z,angle,3.8);
    const [,u,v]=paths.map(p=>closest(p,...step)).sort((a,b)=>a[0]-b[0])[0];
@@ -56,7 +58,7 @@ function lanes(){
   // The return from the farm shares the terrain tessellation, including
   // the bend. The river bed is cut out independently below.
   const bend=planned&&i===18;
-  const avenue=planned&&!(i===11&&z< -99)&&[0,1,2,4,5,6,7,11,12,13,14,15,16,19,20,22,23,24,25,26,27,28,31,32,33].includes(i);
+  const avenue=planned&&!(i===11&&z< -99&&x>58)&&[0,1,2,4,5,6,7,11,12,13,14,15,16,19,20,22,23,24,25,26,27,28,31,32,33].includes(i);
   return {x,z,a,b,u:X,v:Z,avenue,bend,approach:bend&&j===0,len:1/(a*a+b*b),width:i>=paths.length?.84:avenue?3.16:[8,9,18].includes(i)?2.78:2.35}
  }))
 }
@@ -122,7 +124,7 @@ function tile(k,ox,oz,roads,materials){
    const muted=.213*c.r+.715*c.g+.072*c.b,t=.14*smooth(.45-r);
    c.r+=(muted-c.r)*t;c.g+=(muted-c.g)*t;c.b+=(muted-c.b)*t;
   }
-  const foot=hike(x,z).d;
+  const foot=Math.min(hike(x,z).d,planned?cut(x,z)?.d??100:100);
   c.lerp(trailSoil,smooth((1.18+.19*q-foot)/.6));
   c.multiplyScalar(.854+q*.22);
   col.push(c.r,c.g,c.b);
@@ -148,7 +150,7 @@ function tile(k,ox,oz,roads,materials){
    if(!avenues.length)idx.push(b-n-2,b-1,b,b-n-2,b,b-n-1);
    else{split(b-n-2,b-1,b);split(b-n-2,b,b-n-1)}
   }
-  if(planned&&(inBlock(x,z)||bySpill(x,z)))continue;
+  if(planned&&(inBlock(x,z)||bySpill(x,z)||cut(x,z)?.d<3.6))continue;
   if(outletDist(x,z)<3||foot<1||bank<4||l!=='valleyTrail'||r<.05||q<(r<.9?.36:.86)||margin<6||ravine(x,z)<6.5)continue;
   // Flores esparsas no mesmo lote de triângulos do capim.
   if(r<1.28&&q>.967){
@@ -341,7 +343,7 @@ function routeWayfinding(k,roads){
  plaque(95,-55,'CACHOEIRA','#376966',-2.42);
  plaque(39.5,10.0,'PRAIA','#3c6f70');
  plaque(55.5,7.1,'PRAIA','#3c6f70');
- plaque(48,3,'MIRANTE','#556344');
+ plaque(48,3,'PICO DA LUA','#556344');
  plaque(100,42,'PÍER','#3c6f70');
 }
 
@@ -401,16 +403,14 @@ function mountain(k){
   }
   k.solid(70,z,13.5,.17)
  }
- buildCanyon(k);summit(k);
- const x=113,z=-110,h=valleyHeight(x,z);
- for(let i=0;i<22;i++)k.box(F,i%3?wood:'#cb9d69',x,h-.064,z-3.33+i*.31,8,.14,.299,'wood');
- for(const dx of [-3.88,3.88])for(const dz of [-3.29,0,3.29]){
-  k.cyl(F,dark,x+dx,h-.405,z+dz,.11,2.86,'wood');
-  if(dz===0){k.solid(x+dx,z,.15,6.72);continue}
-  k.beam(F,wood,[x+dx,h+.83,z+dz],[x+dx,h+.83,z],.065,'wood');
-
+ buildCanyon(k);summit(k);if(planned)coastCave(k,valleyHeight);
+ // Rocky edge marks the no-return contour. No side viewing platform.
+ if(planned)for(let i=0;i<=75;i++){
+  const z=-144+i*1.5,x=picoLip(z)+.36+noise(i+52)*.53;
+  if(cut(x,z)?.d<4.15)continue;
+  const size=.49+.49*noise(i+54);
+  k.ball(F,i%3?'#98866e':'#806d57',x,valleyHeight(x,z,true)-.14,z,size,.54+size*.26,size*1.29,'stone');
  }
- k.interact({type:'info',x,z,radius:2,label:'Mirante da Serra',data:{text:'Lá embaixo ficam a vila e a enseada do farol.'}})
 }
 function power(k,state,row){
  const F=k.fixed,dusk=new T.MeshStandardMaterial({color:'#fde2a4',emissive:'#ff9738'});dusk.userData.regionOwned=true;
@@ -494,7 +494,7 @@ export function buildCrossroads(state,bake){
  for(let i=0;i<363;i++){
   const r=roads[Math.floor(noise(98+i)*roads.length)],t=noise(i+577);
   const x=r.x+t*r.a+(noise(i*7+43)-.5)*32,z=r.z+t*r.b+(noise(i+803)-.5)*32;
-  if(planned&&(inBlock(x,z)||bySpill(x,z)))continue;
+  if(planned&&(inBlock(x,z)||bySpill(x,z)||cut(x,z)?.d<3.6))continue;
   if(outletDist(x,z)<4||hike(x,z).d<5||stream(x,z).d<2.6||sightlineClear(x,z)||routeCue(x,z)?.clear||sectorsNear(x,z)||roadDist(roads,x,z)<2.2||ravine(x,z)<7||x>shoreX(z)-6||z>shoreZ(x)-5||occupied.some(([u,v])=>Math.hypot(u-x,v-z)<4.9))continue;
   if(Math.abs(x-brookX(z))<3||Math.abs(x-87)<4&&z>-23&&z<-7)continue;
   const obj=i%5?k.tree(x,z,.74+.62*noise(i*1.76)):k.rock(x,z,1.25+noise(i));
@@ -599,7 +599,7 @@ function groves(k,roads,bake){
  const clusters=new Map(),matrix=new T.Matrix4(),P=new T.Vector3(),Q=new T.Quaternion(),S=new T.Vector3(),up=new T.Vector3(0,1,0);
  for(let i=0;i<5900;i++){
   const x=-230+noise(i*13.47)*388,z=-143+noise(i*12.03+54)*281;
-  if(planned&&(inBlock(x,z)||bySpill(x,z)))continue;
+  if(planned&&(inBlock(x,z)||bySpill(x,z)||cut(x,z)?.d<3.6))continue;
   const border=Math.min(...['lake','haras','farm','village','beach','mountain'].map(id=>distance(id,x,z)));
   if(outletDist(x,z)<4||hike(x,z).d<5||stream(x,z).d<2.6||sightlineClear(x,z)||routeCue(x,z)?.clear||border<1.2||x>shoreX(z)-7||z>shoreZ(x)-6||roadDist(roads,x,z)<2.45||ravine(x,z)<8||Math.abs(x-brookX(z))<3||Math.hypot(x-113,z+110)<9)continue;
   if(Math.abs(z+71)<5&&Math.abs(Math.abs(x-51)-10)<5)continue;

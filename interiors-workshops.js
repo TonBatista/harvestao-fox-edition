@@ -1,3 +1,4 @@
+import {arch} from './grotto.js';
 import {workshopDoor} from './survey7.js';
 import {returnPoint} from './headland.js';
 import * as T from './three.module.js';
@@ -42,7 +43,9 @@ export function buildMine(){
  for(const x of[-.56,.56])k.box(F,'#737e73',x,.075,-.9,.075,.085,8.0);for(let i=0;i<13;i++)k.box(F,'#9c8562',0,.035,-4.7+i*.62,1.6,.065,.21,'wood');
  const cart=group(F,2.85,0,-.6);k.box(cart,'#777c6b',0,.61,0,1.70,.17,1.12);for(const x of[-.81,.81])k.box(cart,'#9c8b6c',x,1.02,0,.11,.76,1.16,'wood');for(const z of[-.51,.51])k.box(cart,'#a38d68',0,1.02,z,1.60,.76,.11,'wood');for(const x of[-.64,.64])for(const z of[-.61,.61]){const wheel=k.cyl(cart,'#566459',x,.38,z,.26,.12);wheel.rotation.x=Math.PI/2;k.cyl(cart,'#a29d7d',x,.38,z+Math.sign(z)*.07,.075,.035).rotation.x=Math.PI/2}for(let i=0;i<7;i++)k.ball(cart,i%2?'#a2a08a':'#8d9684',-.55+(i%3)*.55,.96+Math.floor(i/3)*.13,-.25+Math.floor(i/3)*.22,.31,.25,.29,'stone');k.solid(2.85,-.6,1.9,1.55);
  k.box(F,'#39443d',0,1.2,-5.38,3.2,2.35,.18);for(const x of[-1.75,1.75])k.box(F,'#9b8158',x,1.18,-5.18,.27,2.38,.35,'wood');k.box(F,'#ad9164',0,2.43,-5.17,3.78,.28,.38,'wood');for(const z of[-5.07,-4.99])k.beam(F,'#b49d76',[-1.52,.42,z],[1.52,1.86,z],.075,'wood');k.beam(F,'#b49d76',[1.52,.42,-5.0],[-1.52,1.86,-5.0],.075,'wood');k.solid(0,-5.2,3.7,.65);
- table(k,-3.62,2.15,2.3,1.25,.77);k.box(F,'#ddd0ad',-3.62,.86,2.15,1.70,.025,.83,'fabric');for(let i=0;i<4;i++)k.box(F,'#938e6d',-4.20+i*.37,.881,2.15,.009,.005,.66);crystal(k,-3.1,1.05,2.1,.45,'#c7bac6');lantern(k,-4.65,2.15,-2.9);lantern(k,4.55,2.15,1.9);crate(k,-4.2,-3.6);npc(k,{name:'Dário',text:'Pode olhar os cristais da galeria. O fundo da mina está fechado até reforçarmos as vigas. Uma boa exploração começa voltando em segurança para casa.',x:3.65,z:2.5,shirt:'#a38b64',hair:'#75614d',hat:'#b4a579',seed:5});
+ table(k,-3.62,2.15,2.3,1.25,.77);k.box(F,'#ddd0ad',-3.62,.86,2.15,1.70,.025,.83,'fabric');for(let i=0;i<4;i++)k.box(F,'#938e6d',-4.20+i*.37,.881,2.15,.009,.005,.66);crystal(k,-3.1,1.05,2.1,.45,'#c7bac6');lantern(k,-4.65,2.15,-2.9);lantern(k,4.55,2.15,1.9);crate(k,-4.2,-3.6);npc(k,{name:'Dário',text:'Pode olhar os cristais da galeria. Os túneis fundos seguem fechados. À direita, a gruta leva ao costão do Pico da Lua. Uma boa exploração começa voltando em segurança para casa.',x:3.65,z:2.5,shirt:'#a38b64',hair:'#75614d',hat:'#b4a579',seed:5});
+ arch(k,3.19,0,-5.16,.83);
+ k.portal({x:3.19,z:-4.15,to:'valleyTrail',spawn:[136.32,-53.74],label:'Gruta • costão da Lua',radius:.92,autoRadius:.55});
  info(k,0,-3.9,'Passagem em manutenção','Vigas novas fecham os túneis fundos. A galeria de entrada permanece aberta para observar minerais e conhecer a história da montanha.',1.3);info(k,2.8,.95,'Vagoneta de quartzo','Uma vagoneta antiga, cheia de pedras claras. As rodas ainda guardam a poeira das últimas jornadas pela montanha.');info(k,-3.5,3.2,'Caderno do mineiro','Desenhos dos veios de quartzo, mapas dobrados e uma flor seca trazida do vale. No canto da folha: nunca entrar sozinho.');return k.finishRoom();
 }
 

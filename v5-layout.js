@@ -1,3 +1,4 @@
+import {cut,closed,footway,pathHeight} from './costao.js';
 import {clearReach,sculpt,poolLevel,studLevel,westBlend,westDrop,townRise,run} from './east-spill.js';
 import {streetsEast} from './districts7.js';
 import {axes} from './block7-data.js';
@@ -76,7 +77,9 @@ function surveyPaths(){
  a.push([[55,89],[59,89]],[[55,104],[55,89]],[[55,104],[43,104]],
  [[92,60],[97,48],[96,33],[93,20]],
  [[2,-97],[22,-86]],[[12,-34],[6,-55],[6,-64],[12,-76]]);
- a[11].splice(6,2,[38,-107],[37,-105],[37,-93]);a[25]=[[2,-121.5],[18,-112],[38,-107]];
+ a[11]=a[11].slice(0,6).concat([[39,-107],[36,-111],[32,-116],[2,-121.5]]);
+ // Keep the former lane index stable. Continue the southern bank to town.
+ a[25]=[[22,-86],[20,-71],[19,-54],[12,-32]];
  a[8].splice(6,2,[96,-49],[82,-49]);
  a[9]=a[9].slice(1);
  a[10]=[[87,-41],[110,-34],[110,-5],[117,-5]];
@@ -84,7 +87,7 @@ function surveyPaths(){
  // Carry both sides of the square through the village / valley seam.
  const {west:w,east:e,north:n}=centralGrid;
  a[19]=[[-37,n],[w,n],[e,n],[30,n],...a[19].slice(5)];
- a[11]=[...a[11].slice(0,-1),[e,-54],[e,n]];
+ a[25]=[...a[25].slice(0,-1),[e,-54],[e,n]];
  a[12]=[...a[12].slice(0,-1),[w,-54]];
  a[27]=[[w,-27],[w,-54],[30,-54],[30,n]];
  a[33]=[[e,-27],[e,n]];
@@ -312,15 +315,24 @@ export function valleyHeight(x,z,ground=false,water=false){
    final+=(8.5-final)*smooth((x-73)/4)*smooth((100-x)/6)*(1-smooth(Math.abs(z+71)/5));
   }
  }
- return final
+ return planned?pathHeight(final,x,z):final
 }
 export const seaDeck=(x,z)=>x>=103.8&&x<=118.2&&z>=45&&z<=50.5;
 // O vão sob o tabuleiro não é chão. O raio acompanha cada roda e cada pé.
+// The thin sand shelf under the exposed east face has no safe exit.
+// Follow the actual contour, including the rounded end above the estuary.
+export const picoLip=z=>shoreX(z)-13.7+4.6*smooth((z+119)/6)*smooth((-z-74)/6);
+export function picoDrop(x,z,r=0){
+ return planned&&x>120&&z< -27+r&&x>picoLip(z)-r;
+}
 export function outsideWalkable(x,z,r=.23,mounted=false){
  if(planned&&!clearReach(x,z,r))return false;
  const [,,left,right,top,bottom]=districts.valleyTrail;
  if(!Number.isFinite(x)||!Number.isFinite(z)||x<left+r||x>right-r||z<top+r||z>bottom-r)return false;
- if(blockedSlope(x,z,r,mounted)||wetBank(x,z,r))return false;
+ const spur=planned&&cut(x,z);
+ if(spur&&closed(spur,r,mounted))return false;
+ const walking=spur&&!mounted&&footway(spur,r);
+ if((!walking&&picoDrop(x,z,r))||blockedSlope(x,z,r,mounted)||wetBank(x,z,r))return false;
  if((x>shoreX(z)-.22-r||z>shoreZ(x)-.22-r)&&!seaDeck(x,z))return false;
  if(mounted&&Math.abs(x-87)<1.65+r&&z>=-22&&z<-12+r)return false;
  if(!mounted&&ramp(x,z))return true;

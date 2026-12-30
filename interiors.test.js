@@ -66,7 +66,10 @@ for(const build of builders){
  });
  test(build.name+': exit and every interaction reachable from entrance',()=>{
   const r=build();
-  assert.ok(fits(r,...r.spawn),r.id+': blocked entrance');assert.equal(r.portals.length,1,r.id+': needs one unambiguous exit');
+  assert.ok(fits(r,...r.spawn),r.id+': blocked entrance');if(r.id==='mine'){
+   assert.deepEqual(r.portals.map(p=>p.to),['mountain','valleyTrail']);
+   assert.ok(fits(r,3,-2.85)&&fits(r,3.19,-4.15));
+  }else assert.equal(r.portals.length,1,r.id+': needs one unambiguous exit');
   const exit=r.portals[0];assert.ok(fits(r,exit.x,exit.z),r.id+': blocked exit');assert.notEqual(exit.to,r.id);
   const cells=reachableCells(r),points=[...r.portals,...r.interactions];
   assert.ok(cells.length>80,r.id+': not enough walkable floor');assert.ok(r.interactions.length>=4,r.id+': expected resident and local details');

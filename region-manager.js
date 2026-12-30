@@ -99,7 +99,7 @@ export function createRegionManager({scene,state,bake,farmRoot,farmColliders,onC
     vehicleSpawn(region,x,z,restore?state.player.angle:Math.PI/4);
   if(desired&&safe(desired))return desired;
   if(restore&&desired?.every(Number.isFinite)){
-   for(let i=1;i<=(region.id==="lake"?88:32);i++)for(let j=0;j<8*i;j++){
+   for(let i=1;i<=(region.id==="lake"?88:region.id==="valleyTrail"?72:32);i++)for(let j=0;j<8*i;j++){
     const angle=j*Math.PI/(4*i),point=[desired[0]+i*.25*Math.cos(angle),desired[1]+i*.25*Math.sin(angle)];
     if(safe(point))return point;
    }

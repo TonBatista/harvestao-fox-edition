@@ -24,7 +24,7 @@ export function checkOldParking(s,region){
   };
   if(!fits(0,0)){
    let found=false;
-   for(let ring=1;ring<=(region.id==="lake"?48:24)&&!found;ring++)for(let j=0;j<32;j++){
+   for(let ring=1;ring<=(region.id==="lake"?48:region.id==="valleyTrail"?40:24)&&!found;ring++)for(let j=0;j<32;j++){
     const dx=.5*ring*Math.cos(j*Math.PI/16),dz=.5*ring*Math.sin(j*Math.PI/16);
     if(!fits(dx,dz))continue;
     p.x+=dx;p.z+=dz;

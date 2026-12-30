@@ -1,4 +1,7 @@
-# Santa Cruz — A vida no campo · 0.62.4
+# Santa Cruz — A vida no campo · 0.62.5
+
+## Serra e braço leste da Morelli
+Margens ampliadas entre o vertedouro e a queda do cânion. A via norte chega à ponte de pedra pela passagem oeste. Proteção do costão do Pico da Lua e retirada do mirante lateral. Uma trilha a pé liga o costão à galeria da Mina da Lua. Mantidos os píeres, os terrenos e o mirante do cume.
 
 ## Ruas e calçadas da 0.62.4
 
