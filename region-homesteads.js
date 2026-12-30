@@ -32,7 +32,9 @@ function fence(k,x,z,w,d,entry){
    k.box(k.fixed,'#b8a27b',(a+c)/2,.58,(b+e)/2,W,.085,D,'wood');
    k.solid((a+c)/2,(b+e)/2,W,D);
   };
-  const north=21.9,south=Math.min(47,z+13);
+  // Keep the deed, plot and gate coordinates. Only the boundary
+  // furniture facing the two public lanes recedes into the verge.
+  const north=22.8,south=Math.min(46.5,z+13);
   if(!entry){
    // Preserve the old house and barn line, turn just the bridge corner.
    const old=z-13;
@@ -61,9 +63,9 @@ export function buildLake(state){const h=migrateHomesteads(state),LOTS=lakeLots(
   shoreTrack(k,34.75,-23.5,30.5,3.5);
   shoreTrack(k,19.5,-21.1,3.5,5);
  }
- shoreTrack(k,0,-19.1,45,2.3);shoreTrack(k,-21,4,2.3,46);shoreTrack(k,19.5,31,2.55,40);shoreTrack(k,planned&&legacy?17.8:19.5,-15,planned&&legacy?1.6:2.55,10);shoreTrack(k,-4.8,20.5,34.4,2.75);shoreTrack(k,19.8,20.5,4.4,2.75);shoreTrack(k,28.5,20.5,13,2.75);shoreTrack(k,6.3,48.72,12.6,2.76);shoreTrack(k,19.8,48.72,4.4,2.76);if(!LOTS.some(l=>l.z===32))shoreTrack(k,-6.5,46.5,25,2.5);shoreTrack(k,19,46.5,3,2.5);if(LOTS.some(l=>l.z===32))shoreTrack(k,0,24.5,2.6,9);
+ shoreTrack(k,0,-19.1,45,2.3);shoreTrack(k,-21,4,2.3,46);shoreTrack(k,19.5,30.5,4.1,40);shoreTrack(k,planned&&legacy?17.8:19.5,-15,planned&&legacy?1.6:2.55,10);shoreTrack(k,-4.8,20.5,34.4,4.85);shoreTrack(k,19.8,20.5,4.4,4.85);shoreTrack(k,28.5,20.5,13,4.85);shoreTrack(k,6.3,48.65,12.6,4.12);shoreTrack(k,19.8,48.65,4.4,4.12);if(!LOTS.some(l=>l.z===32))shoreTrack(k,-6.5,46.5,25,2.5);shoreTrack(k,19,46.5,3,2.5);if(LOTS.some(l=>l.z===32))shoreTrack(k,0,24.5,2.6,9);
  else if(LOTS.some(l=>l.id==='pine'&&l.waterfront)){
-  shoreTrack(k,-17.5,35,2.36,29);shoreTrack(k,-8.75,48.72,19.8,2.76);
+  shoreTrack(k,-17.5,35,3.8,29);shoreTrack(k,-8.75,48.65,19.8,4.12);
  }else shoreTrack(k,0,33.5,2.6,26);shoreTrack(k,-29,-20.5,16,2.5);shoreTrack(k,-33,-14,2.3,12);if(legacy&&!planned)shoreTrack(k,33,-14,2.3,12);shoreTrack(k,0,-28,2.8,20);shoreTrack(k,-35.5,-20.5,28,2.5);
  k.sign(2,-18.5,'Represa Morelli');bench(k,5,-18.5);bench(k,-6,17.2,Math.PI);
  for(const [x,z]of[[-17,-6.8],[24,14.9],[-10,12]])for(let j=0;j<9;j++){const xx=x+Math.sin(j*2.3)*.5,zz=z+Math.cos(j*2.3)*.5;k.beam(k.fixed,'#7f9765',[xx,.04,zz],[xx+.07,.62+(j%3)*.1,zz],.018,'leaf');k.ball(k.fixed,'#9d8a62',xx+.07,.64+(j%3)*.1,zz,.035,.13,.035)}
@@ -76,7 +78,7 @@ export function buildLake(state){const h=migrateHomesteads(state),LOTS=lakeLots(
   if(purchased)buildPorch(k,l.id,progress);
  }
  lakeLotLandscape(k,l,progress,index,DEBRIS);shoreTrack(k,l.x,l.z+12,2.4,5);marker(k,l.x-2,l.z+11.5,purchased?'Sua fazenda':l.price+' G · à venda');for(const id of ['house','barn'])if(progress?.[id]){const pose=lotPose(progress,id),home=id==='house',model=k.house(l.x-1+pose.x,l.z+pose.z,home?4.5:3.8,home?3.6:3.2,home?'#e1c79c':'#b4966b',home?'#a76b4e':'#617575');model.rotation.y=pose.angle;k.colliders.at(-1).angle=pose.angle;}k.interact({x:l.x,z:l.z+11.5,label:purchased?'Visitar '+l.name:'Comprar '+l.name,type:'landSale',data:{lotId:l.id},radius:1.7});if(purchased)k.portal({x:l.x,z:l.z+14,to:'homestead',spawn:[10,11],label:'Entrar em '+l.name,data:{lotId:l.id},radius:1.6})}
- farmMeadow(k,{x:0,z:6,width:98,depth:86,count:16000,seed:1781,exclude:(x,z)=>(planned&&x>17.5&&Math.abs(z+23.5)<2)||(planned&&x>plant[0]-2.8&&x<plant[0]+10&&Math.abs(z-plant[1])<3)||inBasin(x,z,legacy,.75)||(x>12&&x<18&&z>5)||(x>4&&x<23&&(Math.abs(z-20.5)<2.35||Math.abs(z-46.5)<2.35))||(Math.abs(x)<20&&z>-18&&z<-11)||LOTS.some(l=>Math.abs(x-l.x)<12.4&&Math.abs(z-l.z)<13.4)||[[0,-19.1,45,2.3],[-21,4,2.3,46],[19.5,15,2.55,72],[0,20.5,44,2.3],[0,24.5,2.6,9],[-29,-20.5,16,2.5],[-33,-14,2.3,12],[33,-14,2.3,12],[0,-28,2.8,20],[-35.5,-20.5,28,2.5]].some(([xx,zz,w,d])=>Math.abs(x-xx)<w/2+.25&&Math.abs(z-zz)<d/2+.25)||(Math.abs(x-workshop[0])<4.5&&Math.abs(z-workshop[1])<4.6)}); carpenter(k,...workshop);if(planned)shoreTrack(k,workshop[0],-25,2.4,3.2);k.sign(planned?workshop[0]+3:-24,planned?-26:-20,'Tomé · lenhador');k.sign(2.3,-35.3,'Montanha ↑');k.portal({x:0,z:-36.8,to:'mountain',spawn:[4.2,12.6],label:'Trilha da montanha',radius:1.8});k.sign(-48,-18.3,'← Fazenda');k.portal({x:-48.8,z:-20.5,to:'farm',spawn:[-18.3,8],label:'Trilha para a fazenda',radius:1.5});for(const [x,z]of[[-48,-30],[-44,-16],[-47,5],[-45,22],[-38,28],[-28,28],[-17,37],[-17,44],[20.9,44],[20.9,36],[28,28],[43,23],[47,6],[45,-21],[42,-29],[15,-25],[10,-29],[-11,-30],[-17,-29]])if(!LOTS.some(l=>Math.abs(x-l.x)<13&&Math.abs(z-l.z)<14))k.tree(x,z,.85+(Math.abs(x+z)%5)*.07);for(let i=0;i<18;i++){const x=-19+(i%7)*6.2,z=i<7?-32:49;if(planned&&z===49)continue;if((x>12&&x<18&&z>5)||inBasin(x,z,legacy,1.4))continue;if(z<0&&Math.abs(x)<2)continue;k.rock(x,z,.55+(i%3)*.2)}
+ farmMeadow(k,{x:0,z:6,width:98,depth:86,count:16000,seed:1781,exclude:(x,z)=>(planned&&x>17.5&&Math.abs(z+23.5)<2)||(planned&&x>plant[0]-2.8&&x<plant[0]+10&&Math.abs(z-plant[1])<3)||inBasin(x,z,legacy,.75)||(x>12&&x<18&&z>5)||(x>4&&x<23&&(Math.abs(z-20.5)<2.95||Math.abs(z-47.6)<3.1))||(Math.abs(x)<20&&z>-18&&z<-11)||LOTS.some(l=>Math.abs(x-l.x)<12.4&&Math.abs(z-l.z)<13.4)||[[0,-19.1,45,2.3],[-21,4,2.3,46],[19.5,15,4.1,72],[0,20.5,70,4.85],[8,48.65,56,4.76],[-17.5,35,3.8,29],[0,24.5,2.6,9],[-29,-20.5,16,2.5],[-33,-14,2.3,12],[33,-14,2.3,12],[0,-28,2.8,20],[-35.5,-20.5,28,2.5]].some(([xx,zz,w,d])=>Math.abs(x-xx)<w/2+.25&&Math.abs(z-zz)<d/2+.25)||(Math.abs(x-workshop[0])<4.5&&Math.abs(z-workshop[1])<4.6)}); carpenter(k,...workshop);if(planned)shoreTrack(k,workshop[0],-25,2.4,3.2);k.sign(planned?workshop[0]+3:-24,planned?-26:-20,'Tomé · lenhador');k.sign(2.3,-35.3,'Montanha ↑');k.portal({x:0,z:-36.8,to:'mountain',spawn:[4.2,12.6],label:'Trilha da montanha',radius:1.8});k.sign(-48,-18.3,'← Fazenda');k.portal({x:-48.8,z:-20.5,to:'farm',spawn:[-18.3,8],label:'Trilha para a fazenda',radius:1.5});for(const [x,z]of[[-48,-30],[-44,-16],[-47,5],[-45,22],[-38,28],[-28,28],[-17,37],[-17,44],[20.9,44],[20.9,36],[28,28],[43,23],[47,6],[45,-21],[42,-29],[15,-25],[10,-29],[-11,-30],[-17,-29]])if(!LOTS.some(l=>Math.abs(x-l.x)<13&&Math.abs(z-l.z)<14))k.tree(x,z,.85+(Math.abs(x+z)%5)*.07);for(let i=0;i<18;i++){const x=-19+(i%7)*6.2,z=i<7?-32:49;if(planned&&z===49)continue;if((x>12&&x<18&&z>5)||inBasin(x,z,legacy,1.4))continue;if(z<0&&Math.abs(x)<2)continue;k.rock(x,z,.55+(i%3)*.2)}
  for(const side of [-1,1]){
   shoreTrack(k,side*18.6,-16,1.65,6.8);
   shoreTrack(k,side*17.1,-12.9,3.7,1.55);
@@ -106,13 +108,13 @@ export function buildLake(state){const h=migrateHomesteads(state),LOTS=lakeLots(
  for(let i=0;i<7;i++)k.box(k.fixed,i%2?"#bb966b":"#c59f75",-4.54+i*.296,.105,-14.19,.28,.14,1.36,"wood");
  if(LOTS[0].waterfront)shoreTrack(k,-28,16.6,16,2);
  if(LOTS[1].waterfront){
-  shoreTrack(k,19.5,34.4,2.4,29);
-  shoreTrack(k,28.5,48.72,13,2.76);
+  // The continuous north-south track already covers this landing.
+  shoreTrack(k,28.5,48.65,13,4.12);
  }
  // Separate southern entrances leave both the original farm and old deeds intact.
  for(const l of LOTS)if(l.z===33){
   const x=Math.sign(l.x)*19;
-  shoreTrack(k,x,34,1.8,26);shoreTrack(k,(x+l.x)/2,47,15,1.95);
+  shoreTrack(k,x,34,3.45,26);shoreTrack(k,(x+l.x)/2,47,15,3.3);
  }
  const sites=[];
  for(const [x,z] of [[-18.25,-5.9],[-19,-2.4],[-18.45,1.4],[-18.2,5.5],[-16.8,8],[-14,11.2],[-10.4,13.7],[17.75,-7.7],[17.7,6.7],[15.2,10.1]]){
@@ -121,7 +123,7 @@ export function buildLake(state){const h=migrateHomesteads(state),LOTS=lakeLots(
  for(let i=0;i<320&&sites.length<75;i++){
   const a=i*2.39996,r=1+((i*37)%101)/100;
   const x=Math.cos(a)*(17+11*(r-1)),z=Math.sin(a)*(15.8+11*(r-1));
-  if((planned&&x>17&&z< -20)||Math.abs(x)<3||Math.abs(z+19)<2||Math.abs(z-20.5)<2||Math.abs(Math.abs(x)-20)<2.4||
+  if((planned&&x>17&&z< -20)||Math.abs(x)<3||Math.abs(z+19)<2||Math.abs(z-20.5)<3.1||Math.abs(Math.abs(x)-20)<2.4||
     (z< -9&&z> -18)||(z<0&&x>0&&z> -7&&z< -1)||(x< -22&&z< -15)||
     LOTS.some(l=>Math.abs(x-l.x)<13&&Math.abs(z-l.z)<14)||
     k.colliders.some(c=>Math.hypot(x-c.x,z-c.z)<1.9)||sites.some(p=>Math.hypot(x-p.x,z-p.z)<2.6))continue;

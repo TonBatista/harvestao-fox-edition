@@ -56,14 +56,14 @@ export function cutBank(y,x,z,ground){
   const target=z< -90?11.9:z< -55?9:3;
   top+=(target-top)*smooth((5-archDistance(x,z))/2)*smooth((11-d)/4);
  }
- if(!ground&&Math.abs(z+41)<=1.72&&Math.abs(x-70)<=6.8)return 4.8;
+ if(!ground&&Math.abs(z+41)<=2.92&&Math.abs(x-70)<=6.8)return 4.8;
  if(d>6.55&&!(Math.abs(x-87)<2.7&&z>=-22.5&&z<=-11))return top;
  const lip=.15*Math.sin(s*1.3)+.12*Math.cos(s*.57);
  const bank=h-.52+.76*smooth((d-1.15)/1.36);
  const shelf=h+(top-h)*.36;
  const low=bank+(shelf-bank)*smooth((d-2.65+lip)/1.15);
  const rock=low+(top-low)*smooth((d-4.6+lip)/1.85);
- let height=!ground&&archDistance(x,z)<=2.93?top:rock;
+ let height=!ground&&archDistance(x,z)<=(Math.abs(z+71)<4?3.36:2.93)?top:rock;
  // Patamar da margem sul. O último metro é plano, acima da linha da água.
  if(Math.abs(x-87)<2.7&&z>-22.5&&z<-11){
   const blend=smooth((2.7-Math.abs(x-87))/1.15)*smooth((z+22.5)/1.1)*smooth((-11-z));

@@ -393,3 +393,24 @@ test('Morelli: approaches extend beyond both deck ends, including hitched traile
  for(const z of [30,40,50.9])assert.ok(!field.allows(chassis({x:15,z,angle:Math.PI/2})));
  assert.ok(!field.allows(chassis({x:7,z:47,angle:0})));
 });
+
+test('0.62.2: folga lateral com engate e traseira nas passagens de madeira',async()=>{
+ const T=await import('./three.module.js');
+ const {buildCrossroads}=await import('./santa-cruz.js');
+ const {bridges,brookX,trailSupports}=await import('./v5-layout.js');
+ const {tractorFootprint,collisionField}=await import('./vehicle-collisions.js');
+ const {chassis}=await import('./pickup.js');
+ const {solveTrailer}=await import('./trailer-physics.js');
+ const {buildLake}=await import('./region-homesteads.js');
+ const state=freshState(),lake=buildLake(state),vale=buildCrossroads(state,()=>new T.Group());
+ for(const [x,z,local] of [[70,-41],[51,-71],[85,-119],...bridges.map(z=>[brookX(z),z]),[15,20.5,true],[15,48.72,true]]){
+  const scene=local?lake:vale;
+  const field=collisionField(scene.colliders.filter(c=>Math.hypot(x-c.x,z-c.z)<19),scene.bounds);
+  for(const side of [-1,1])for(const sign of [-1,1])for(let i=local?-64:-36;i<=(local?64:36);i++){
+   const p={x:x+i/8,z:z+side*(local?1.09:1.55),angle:sign*Math.PI/2};
+   for(const points of [chassis(p),tractorFootprint(p,solveTrailer(p,{},true))]){
+    assert.ok((local||trailSupports('valleyTrail',points))&&field.allows(points),JSON.stringify(p));
+   }
+  }
+ }
+});

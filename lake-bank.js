@@ -4,6 +4,8 @@ export const lakeCabins=[
  {x:-14.5,z:-15.2,wall:'#e8cf9c',roof:'#a86650',label:'Casa das Garças'}
 ];
 // One short jetty per cabin. Timber, walk surface and water openings share dimensions.
+// The lower deck is asymmetric about the historic lane at 48.72.
+export const lakeBridges=[[20.5,2.82],[47.55,3.28]];
 export const piers=[
  {x:-14.5,z:-9.45,w:1.96,d:4.5,h:.168},
  {x:-6,z:-11.71,w:2.64,d:5.38,h:.175},
@@ -16,6 +18,6 @@ export const decks=[
 ];
 export function porchHeight(x,z){
  for(const p of decks)if(Math.abs(x-p.x)<=p.w/2&&Math.abs(z-p.z)<=p.d/2)return p.h;
- if(Math.abs(x-15)<=2.65&&(Math.abs(z-20.5)<2.14||Math.abs(z-47.4)<3.04))return .053;
+ if(Math.abs(x-15)<=2.65&&lakeBridges.some(([v,r])=>Math.abs(z-v)<r+.01))return .053;
  return 0;
 }

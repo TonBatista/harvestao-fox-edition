@@ -24,7 +24,7 @@ export const spans=[[2,-104,6.45,6.4],[37,-99,11.9,5.5]];
 export const edge=(x,z)=>Math.abs(z-reachZ(x))-breadth(x);
 export function clearReach(x,z,r){
  if(x< -8||x>joinX||z< -111||z> -92)return true;
- return edge(x,z)>r+.88||spans.some(([a,b])=>Math.abs(x-a)+r<2.34);
+ return edge(x,z)>r+.88||spans.some(([a,b])=>Math.abs(x-a)+r<2.71);
 }
 export function sculpt(y,x,z,ground,dist){
  if(x< -137||x>51||z> -22)return y;
@@ -47,9 +47,9 @@ export function sculpt(y,x,z,ground,dist){
  const minBank=h+rise;
  y+=Math.max(0,minBank-y)*(1-ease((d-2)/9))*ease((x+8)/2)*(1-ease((x-42)/4))*ease((z+119)/5)*ease((-84-z)/5);
  for(const [a,b,height,len] of spans){
-  const t=(1-ease(Math.max(Math.abs(x-a)-2.55,Math.abs(z-b)-len)/7))*ease((z+119)/6)*ease((-84-z)/6);
+  const t=(1-ease(Math.max(Math.abs(x-a)-2.92,Math.abs(z-b)-len)/7))*ease((z+119)/6)*ease((-84-z)/6);
   y+=(height-y)*t;
-  if(!ground&&Math.abs(x-a)<2.57&&Math.abs(z-b)<len)return height;
+  if(!ground&&Math.abs(x-a)<2.92&&Math.abs(z-b)<len)return height;
  }
  if(d>1.7)return y;
  const bed=h-.58;

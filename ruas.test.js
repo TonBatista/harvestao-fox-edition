@@ -118,7 +118,7 @@ test('afluente da fazenda, curva pavimentada e ponte norte',async()=>{
   const z=-34+i/10,x=forkX(z),surface=valleyHeight(x,z,false,true)-.079;
   assert.ok(surface<=last+1e-5,'subida em '+z);last=surface;
   for(const dx of [-1,0,1])assert.ok(valleyHeight(x+dx,z,true)<surface-.25);
-  if(bridges.every(b=>Math.abs(b-z)>2.3))assert.ok(wetBank(x,z));
+  assert.equal(wetBank(x,z),bridges.every(b=>Math.abs(b-z)+.23>2.71));
  }
  const route=[...paths[18],[-26,16.18]];
  for(const line of [route,paths[0],paths.at(-2)])for(let i=1;i<line.length;i++){

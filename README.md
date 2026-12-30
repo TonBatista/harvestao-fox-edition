@@ -1,4 +1,8 @@
-# Santa Cruz — A vida no campo · 0.62.1
+# Santa Cruz — A vida no campo · 0.62.2
+
+## Passagens da 0.62.2
+
+Estradas rurais e acessos da Morelli mais largos, tabuleiros e proteções reposicionados para dar folga às manobras. Mais espaço dentro da garagem, sem ampliar o lote.
 
 ## Correções da 0.62.1
 

@@ -51,7 +51,7 @@ function strata(k){
    const p=section(s);
    for(const side of [-1,1])for(const [j,d] of [3.2,5.03,5.79].entries()){
     const x=p.x+side*p.nx*d,z=p.z+side*p.nz*d;
-    if(Math.abs(z+41)<3.15||stream(x,z).d<2.4||archDistance(x,z)<4.4||Math.abs(x-87)<2.9&&z>-25||Math.abs(ravine(x,z)-d)>.4)continue;
+    if(Math.abs(z+41)<4.1||stream(x,z).d<2.4||archDistance(x,z)<4.4||Math.abs(x-87)<2.9&&z>-25||Math.abs(ravine(x,z)-d)>.4)continue;
     if(x<48&&Math.abs(z+100)<4)continue;
     const size=wave(s+side+j),y=valleyHeight(x,z,true);
     o.position.set(x,y+.01,z);o.rotation.set(0,Math.atan2(-p.nz,p.nx),.08*side);
@@ -78,7 +78,7 @@ export function buildCanyon(k){
     k.ball(F,i%3?'#998274':'#bda791',u,h-.07,v,size,.56*size,.73*size,'stone');
     if(i%3===0&&Math.abs(u-87)>2)bankPlants(k,u,v,i);
    }
-   if(stream(x,z).d<2.6||Math.abs(z+41)<2||archDistance(x,z)<3.9||Math.abs(x-87)<2.3&&z>-25||x>shoreX(z)-8||ravine(x,z)<6.15){last=null;continue}
+   if(stream(x,z).d<2.6||Math.abs(z+41)<3.7||archDistance(x,z)<3.9||Math.abs(x-87)<2.3&&z>-25||x>shoreX(z)-8||ravine(x,z)<6.15){last=null;continue}
    if(last&&Math.hypot(last[0]-x,last[2]-z)<2.45)continue;
    const h=valleyHeight(x,z,true);
    k.box(F,'#644431',x,h+.42,z,.13,.98,.13,'wood');
@@ -123,18 +123,19 @@ function buildSpan(k,x,z,ns,style){
   const rise=h>6?4.6:1.49,curve=u=>-.65-rise*(u/5.9)**2;
   for(let i=-18;i<=18;i++){
    const u=i*.38,b=curve(u),a=Math.atan(-2*rise*u/34.81);
-   block(rock[(i+20)%4],u,(b-.21)/2,0,.386,-b-.21,5.62);
-   block(i%3?'#c2af98':'#b7a38d',u,-.1,0,.38,.24,5.94);
+   block(rock[(i+20)%4],u,(b-.21)/2,0,.386,-b-.21,6.22);
+   block(i%3?'#c2af98':'#b7a38d',u,-.1,0,.38,.24,6.54);
    for(const side of [-1,1]){
-    block(i===0?'#f3d9a8':rock[(i+19)%4],u,b,side*2.82,.39/Math.cos(a),.47,.29,a);
-    block(rock[(i+22)%4],u,.32,side*2.83,.378,.64,.34);
+    block(i===0?'#f3d9a8':rock[(i+19)%4],u,b,side*3.12,.39/Math.cos(a),.47,.29,a);
+    block(rock[(i+22)%4],u,.32,side*3.13,.378,.64,.34);
    }
   }
-  for(const side of [-1,1])block('#dcc6a4',0,.71,side*2.83,14.08,.15,.44);
+  for(const side of [-1,1])block('#dcc6a4',0,.71,side*3.13,14.08,.15,.44);
  }else{
-  for(let i=-20;i<=20;i++)block(i%3?'#ac784b':'#c8975a',i*.345,-.083,0,.337,.19,5.93);
+  for(let i=-20;i<=20;i++)block(i%3?'#ac784b':'#c8975a',i*.345,-.083,0,.337,.19,6.88);
   for(const side of [-1,1]){
-   const v=side*2.84;
+   const v=side*3.31;
+   k.solid(x,z+v,14.2,.22);
    block('#593a32',0,-.36,v,14.4,.44,.28);
    block('#a05436',0,1.34,v,14.4,.18,.22);
    for(let i=0;i<=8;i++){

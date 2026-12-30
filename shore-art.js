@@ -48,7 +48,7 @@ export function buildPorch(k,id,p){
 export function shoreGroves(k,lots,legacy){
  const planted=[];
  function plant(x,z,i){
-  if((z< -24&&Math.abs(x-19.5)<2.5)||inBasin(x,z,legacy,.51)||(x>41&&Math.abs(z+5)<8)||x>47||x< -20||Math.abs(z-20.5)<1.65||
+  if((z< -24&&Math.abs(x-19.5)<2.5)||inBasin(x,z,legacy,.51)||(x>41&&Math.abs(z+5)<8)||x>47||x< -20||Math.abs(z-20.5)<2.95||
    (x>11.6&&x<21.44&&z>3)||Math.abs(z+23.5)<1.95||
    (z<0&&x<20&&z> -20.9)||Math.abs(x)<2.2||
    lots.some(l=>Math.abs(x-l.x)<12.65&&Math.abs(z-l.z)<13.45)||

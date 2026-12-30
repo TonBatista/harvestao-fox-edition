@@ -1,3 +1,4 @@
+import {lakeBridges} from './lake-bank.js';
 import {planned,plant} from './plan7.js';
 import {banks} from './morelli.js';
 import * as T from './three.module.js';
@@ -49,12 +50,12 @@ export function carve(k,ground){
   k.box(f,stone,x,-.87,35.15,.34,1.8,31.7,'stone');
   for(let j=0;j<33;j++){
    const z=19.6+j*.97;
-   if(Math.abs(z-20.5)<2.95||Math.abs(z-47.4)<3.8)continue;
+   if(lakeBridges.some(([v,r])=>Math.abs(z-v)<r+.95))continue;
    k.ball(f,j%2?'#897e71':'#ad9e84',x,-.34,z,.47,.63,.68,'stone');
    if(j%2)k.plant(x+(x<15?-.64:.64),z,.76,'#7c9752');
   }
  }
- for(const [z,half] of [[20.5,2.13],[47.4,3.03]]){
+ for(const [z,half] of lakeBridges){
   for(let i=-11;i<=11;i++)k.box(f,i%3?'#986940':'#bd8f5a',15+i*.23,-.037,z,.225,.18,half*2+.04,'wood');
   for(const v of [-half,half]){
    k.box(f,stone,15,-.29,z+v,5.5,.48,.18,'stone');
@@ -66,7 +67,7 @@ export function carve(k,ground){
  if(planned){
   for(const side of [-1,1])for(let j=0;j<18;j++){
    const z=6+j*.72,x=15+side*(2.21+.18*Math.sin(j*3));
-   if(z>17.65)continue;
+   if(z>16.8)continue;
    k.ball(f,j%3?'#90785d':'#bda47d',x,-.07,z,.37,.24+.21*Math.sin(j)**2,.52,'stone');
    if(j%2===0)k.plant(x+.38*side,z,.65,'#789447');
   }
@@ -81,7 +82,13 @@ export function carve(k,ground){
   k.box(f,'#7dcecf',x,.124,10.89,1.06,.04,1);
   for(let j=0;j<5;j++)k.ball(f,foam,x-.45+j*.22,-1.02,11.72+.17*Math.sin(j),.32,.2,.49);
  }
- for(const [a,b] of [[10.1,18.37],[22.63,44.37],[50.43,51]])k.solid(15,(a+b)/2,4.14,b-a);
+ let start=10.1;
+ for(const [z,half] of lakeBridges){
+  const end=z-half;
+  k.solid(15,(start+end)/2,4.14,end-start);
+  start=z+half;
+ }
+ k.solid(15,(start+51)/2,4.14,51-start);
  for(const x of [12.8,17.2])for(let j=0;j<5;j++){
   const z=8.4+j*2;k.cyl(f,'#78614a',x,.41,z,.064,.9,'wood');
   if(j)k.beam(f,'#8a7659',[x,.73,z-2],[x,.73,z],.05,'wood');

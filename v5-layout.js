@@ -191,13 +191,13 @@ export function valleyHeight(x,z,ground=false,water=false){
    const crossing=bridges.find(c=>Math.abs(z-c)<4.25);
    if(crossing!=null){
     const h=crossing===36?-.68:crossing===-12.75?0:valleyBase(bank,crossing);
-    y+=(h-y)*smooth((4.05-d)/1.37)*smooth((4.25-Math.abs(z-crossing))/1.95)
+    y+=(h-y)*smooth((4.05-d)/1.37)*smooth((4.25-Math.abs(z-crossing))/1.34)
    }
    if(ground){
     const depth=Math.min(y-.84,riverStage(z)-.46);
     y+=(depth-y)*smooth((2.53-d)/1.08);
    }
-   if(!ground&&!water&&crossing!=null&&Math.abs(z-crossing)<=2.3)
+   if(!ground&&!water&&crossing!=null&&Math.abs(z-crossing)<=2.91)
     y+=(planned?(crossing===-12.75?0:.24):.40)*smooth((3.24-Math.abs(x-brookX(crossing)))/2.2);
   }
  }
@@ -223,7 +223,7 @@ export function valleyHeight(x,z,ground=false,water=false){
  }
  if(planned&&!(ground&&z>=-47&&z< -25&&Math.abs(x-brookX(z))<2.25))final=sculpt(final,x,z,ground,distance("lake",x,z));
  // The switchback stream shapes the bed, not the already built deck.
- if(!ground&&Math.abs(z+41)<1.73&&Math.abs(x-70)<6.81)return 4.8;
+ if(!ground&&Math.abs(z+41)<2.91&&Math.abs(x-70)<6.81)return 4.8;
  // Match both ends of short approaches. Cap the blend at neighbouring
  // districts so the shelf cannot raise the farm, town or the stream bed.
  if(planned&&x< -30&&z<27){
@@ -279,7 +279,7 @@ export function valleyHeight(x,z,ground=false,water=false){
    const a=south?.05:-.68*smooth((x+55)/5);
    const span=a+(-.46-a)*smooth((dx+7)/6)+(grade(z)+.46)*smooth((dx-1)/4.9);
    const dry=ground?smooth((Math.abs(x-brookX(z))-1.55)/1.03):1;
-   const end=smooth((dx+13)/2)*smooth((6-Math.abs(z-axis))/3.7);
+   const end=smooth((dx+13)/2)*smooth((6-Math.abs(z-axis))/3.09);
    final+=(span-final)*dry*end;
   }
   // Begin climbing before the truss abutment, south of the police
@@ -324,7 +324,7 @@ export function outsideWalkable(x,z,r=.23,mounted=false){
  if((x>shoreX(z)-.22-r||z>shoreZ(x)-.22-r)&&!seaDeck(x,z))return false;
  if(mounted&&Math.abs(x-87)<1.65+r&&z>=-22&&z<-12+r)return false;
  if(!mounted&&ramp(x,z))return true;
- return ravine(x,z)>=6.45+r||Math.abs(z+41)+r<=1.54||archDistance(x,z)+r<=2.8;
+ return ravine(x,z)>=6.45+r||Math.abs(z+41)+r<=2.71||archDistance(x,z)+r<=(Math.abs(z+71)<4?3.18:2.90);
 }
 export function trailSupports(area,points){
  const origin=districts[area];
@@ -353,15 +353,15 @@ export function tyreSurface(x,z){
  if(x>=-41&&x<=-32&&z>=-47&&z<=-27){
   return -.048*smooth((x+41)/2)*smooth((-32-x)/4)*smooth((z+47)/3)*smooth((-27-z)/3);
  }
- if(x>=-50&&x<=-37&&Math.abs(z+12.75)<3){
+ if(x>=-50&&x<=-37&&Math.abs(z+12.75)<3.5){
   const deck=smooth((4.3-Math.abs(x-brookX(-12.75)))/1.25);
   const land=smooth((x+50)/2)*smooth((-37-x)/2);
-  return (.021*deck-.048*(1-deck)*land)*smooth((3-Math.abs(z+12.75))/.8);
+  return (.021*deck-.048*(1-deck)*land)*smooth((3.5-Math.abs(z+12.75))/.8);
  }
  return 0;
 }
-export const overBrook=z=>bridges.some(v=>Math.abs(z-v)<=2.1);
+export const overBrook=z=>bridges.some(v=>Math.abs(z-v)<=3.55);
 export function wetBank(x,z,r=.23){
  if(x< -52||x> -22||!reaches.some(([a,b])=>z>=a&&z<=b))return false;
- return bankDistance(x,z)<1.43+r&&!bridges.some(v=>Math.abs(z-v)+r<=2.22)
+ return bankDistance(x,z)<1.43+r&&!bridges.some(v=>Math.abs(z-v)+r<=2.71)
 }

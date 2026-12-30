@@ -29,9 +29,10 @@ export function shoreTrack(k,x,z,width,depth){
   const edge=Math.abs(2*v/span),end=Math.abs(2*u/length);
   const bend=Math.min(.38,length*.045)*Math.sin(.53*u+seed)*(1-end*end);
   const rough=.13*Math.sin(2.3*u+seed+v)+.09*(rand(i+seed)-.5);
-  const across=v*(1-.34*end**12)+bend+rough*edge;
+  const road=surveyActive&&span>=3.45;
+  const across=v*(1-(road?.06:.34)*end**12)+bend*(road?.45:1)+rough*edge;
   const tip=u+Math.sign(u)*end**10*(.28-.58*edge**2);
-  const fade=Math.max(edge**4,end**12);
+  const fade=road?Math.max(edge**6,.36*end**12):Math.max(edge**4,end**12);
   pos.setXYZ(i,alongX?tip:across,-.075*fade+.003*Math.sin(seed+u),alongX?across:tip);
   tone.set(surveyActive?'#f1d7a6':'#dfc29a').lerp(stone,rand(i+51)*.48).lerp(grass,fade*.94);
   colors.push(tone.r,tone.g,tone.b);

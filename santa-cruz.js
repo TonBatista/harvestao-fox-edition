@@ -54,7 +54,7 @@ function lanes(){
  return all.flatMap((p,i)=>p.slice(1).map(([X,Z],j)=>{
   const [x,z]=p[j],a=X-x,b=Z-z;
   const avenue=planned&&!(i===11&&z< -99)&&[0,1,2,4,5,6,7,11,12,13,14,15,16,19,20,22,23,24,25,26,27,28,31,32,33].includes(i);
-  return {x,z,a,b,u:X,v:Z,avenue,len:1/(a*a+b*b),width:avenue?2.55:i>=paths.length?.84:[7,0,1,15].includes(i)?2.25:[8,9,11,18,19,24,25].includes(i)?2.16:1.85}
+  return {x,z,a,b,u:X,v:Z,avenue,len:1/(a*a+b*b),width:i>=paths.length?.84:avenue?3.16:[8,9,18].includes(i)?2.78:2.35}
  }))
 }
 function roadDist(roads,x,z){
@@ -324,9 +324,9 @@ function routeWayfinding(k,roads){
 function summit(k){
  const F=k.fixed;
  for(const [x,z,y] of decks){
-  for(let j=-10;j<=10;j++)k.box(F,j%3?wood:'#c69661',x+j*.36,y-.095,z,.354,.19,5.2,'bridgeOak');
+  for(let j=-10;j<=10;j++)k.box(F,j%3?wood:'#c69661',x+j*.36,y-.095,z,.354,.19,5.84,'bridgeOak');
   for(const side of [-1,1]){
-   const v=z+side*2.54;
+   const v=z+side*2.82;
    k.box(F,dark,x,y-.23,v,7.7,.33,.2,'wood');
    for(let i=-2;i<=2;i++)k.cyl(F,dark,x+i*1.82,y+.33,v,.079,1.22,'wood');
    k.box(F,wood,x,y+.88,v,7.6,.12,.13,'wood');
@@ -362,10 +362,10 @@ function mountain(k){
  const F=k.fixed;
  for(let j=-1;j<39;j++){
   const x=63.525+.35*j;
-  k.box(F,j%4?wood:'#bd8b57',x,4.731+.019*noise(j),-41,.333,.182,3.44,'bridgeOak');
+  k.box(F,j%4?wood:'#bd8b57',x,4.731+.019*noise(j),-41,.333,.182,5.84,'bridgeOak');
  }
  for(const s of [-1,1]){
-  const z=-41+1.63*s;
+  const z=-41+2.82*s;
   k.box(F,dark,70,4.53,z,13.8,.295,.204,'wood');
   for(let j=0;j<7;j++){
    const x=63.4+j*2.2;
@@ -492,8 +492,8 @@ function blendEdges(k,roads,map){
   village:[[37,6.8,3.6],[-37,-12.75,3.45],[0,94,3.75],[planned?centralGrid.west:-12,-27,2.2],[planned?centralGrid.east:12,-27,2.2],[-37,16.2,3.4],[37,59,1.85],[-37,36,1.9],[-37,78,2.2],[37,83,1.9]],
   beach:planned?[[96,75,1.85],[59,89,1.85]]:[[98,9,1.62],[59,33,1.45],[107,9,1.4]],
   lake:[[-38.5,-47,1.35],[-47.5,-47,1.35],[-58,-136,1.44],[-108,-118.5,1.5],[-8,-117,1.44]],
-  farm:[[-59,36,1.67],[-107,59,1.45],[-73,77,1.45]],
-  mountain:[[87,-71,1.55]],haras:planned?[[-75,6,2.75],[-82,-42,1.8]]:[[-74,9,2.75],[-82,-39,1.8]]
+  farm:[[-59,36,2.45],[-107,59,1.45],[-73,77,1.45]],
+  mountain:[[87,-71,1.55]],haras:planned?[[-75,6,3.1],[-82,-42,2.6]]:[[-74,9,2.75],[-82,-39,1.8]]
  };
  for(const id of Object.keys(joins)){
   const [ox,oz,l,r,t,b]=districts[id],sceneH=districtDatum(id);
@@ -626,10 +626,11 @@ function watercourse(k){
   const x=brookX(z);
   for(let j=-12;j<=12;j++){
    const u=x+j*.273,h=valleyHeight(u,z);
-   k.box(F,j%4?wood:'#b98752',u,h-.054,z,.274,.15,4.48,'bridgeOak').rotation.z=Math.atan2(valleyHeight(u+.14,z)-valleyHeight(u-.14,z),.28)
+   k.box(F,j%4?wood:'#b98752',u,h-.054,z,.274,.15,5.84,'bridgeOak').rotation.z=Math.atan2(valleyHeight(u+.14,z)-valleyHeight(u-.14,z),.28)
   }
   for(const sign of [-1,1])for(let n=-2;n<=2;n++){
-   const u=x+n*1.32,h=valleyHeight(u,z),v=z+2.21*sign;
+   const u=x+n*1.32,h=valleyHeight(u,z),v=z+2.82*sign;
+   if(n===0)k.solid(x,v,5.45,.18);
    k.cyl(F,dark,u,h+.36,v,.095,1.06,'wood');
    if(n<2){k.beam(F,dark,[u,h-.16,v],[u+1.32,valleyHeight(u+1.32,z)-.16,v],.087);k.beam(F,wood,[u,h+.78,v],[u+1.32,valleyHeight(u+1.32,z)+.78,v],.046,'wood')}
   }

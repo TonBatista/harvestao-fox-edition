@@ -10,7 +10,7 @@ export function spill(k){
   const x=-8+i*.25,z=reachZ(x),h=stage(x),r=breadth(x);
   for(const side of [-1,1]){
    pos.push(x,h,z+side*r);uv.push(side,x);
-   if(i%3===0&&x>9&&x<41&&!spans.some(([a])=>Math.abs(x-a)<3)){
+   if(i%3===0&&x>9&&x<41&&!spans.some(([a])=>Math.abs(x-a)<3.65)){
     const q=.5+.2*Math.sin(i*3.28+side);
     k.ball(f,i%3?stone:'#a89473',x,h-.12,z+side*(r+.03+.16*Math.sin(i)),q,.37+.15*Math.cos(i),q*.86,'stone');
     if(i%12===0)bankPlants(k,x,z+side*(r+1.65),i);
@@ -65,18 +65,18 @@ export function spill(k){
   // Abutments are outside the wet section. Two side trusses leave the throat open.
   for(const side of [-1,1]){
    const toe=b+side*(len-.37);
-   k.box(f,stone,a,h-.77,toe,5.08,1.36,.69,'stone');
-   k.box(f,cream,a,h-.24,toe,5.28,.23,.84,'stone');
-   for(const dx of [-2.29,2.29]){
+   k.box(f,stone,a,h-.77,toe,5.78,1.36,.69,'stone');
+   k.box(f,cream,a,h-.24,toe,5.98,.23,.84,'stone');
+   for(const dx of [-2.64,2.64]){
     const x=a+dx;
     k.beam(f,'#67452e',[x,h-1.18,toe],[x,h-.24,b+side*.58],.18,'wood');
     k.box(f,'#583b26',x,h-.9,b+side*(len-1),.28,1.53,.28,'wood');
    }
   }
   const count=Math.ceil(len*5);
-  for(let j=0;j<count;j++)k.box(f,j%3?'#ac7746':'#cb9762',a,h-.09,b-len+(j+.5)*2*len/count,5.15,.18,2*len/count-.009,'bridgeOak');
+  for(let j=0;j<count;j++)k.box(f,j%3?'#ac7746':'#cb9762',a,h-.09,b-len+(j+.5)*2*len/count,5.84,.18,2*len/count-.009,'bridgeOak');
   for(const side of [-1,1]){
-   const x=a+2.47*side;
+   const x=a+2.82*side;
    k.box(f,stone,x,h-.37,b,.31,.61,2*len,'stone');
    for(let j=0;j<=8;j++)k.box(f,'#805338',x,h+.39,b-len+j*len/4,.17,.92,.17,'wood');
    for(const dh of [.36,.84])k.box(f,'#936440',x,h+dh,b,.16,.12,2*len,'wood');

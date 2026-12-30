@@ -66,7 +66,7 @@ export function createFarmStructures(state,bake){
  add('hammock',p=>p.add(hammock()));
  function refresh(){for(const[id,art]of objects){const pose=farmObject(state,id);art.visible=!!pose;if(!pose)continue;art.position.set(pose.x,0,pose.z);art.rotation.y=pose.angle;art.updateMatrix();art.updateMatrixWorld(true)}const footprints=farmFootprints(state);
   return footprints.flatMap(c=>c.farmObject==='garage'?
-   [[-2.14,-2.44,.34,.34],[2.14,-2.44,.34,.34],[-2.14,2.44,.34,.34],[2.14,2.44,.34,.34],[-2.06,0,.42,2.45]].map(([u,v,w,d])=>({...c,...farmPoint(state,'garage',u,v),w,d})):
+   [[-2.23,-2.44,.34,.34],[2.23,-2.44,.34,.34],[-2.23,2.44,.34,.34],[2.23,2.44,.34,.34],[-2.19,0,.42,2.45]].map(([u,v,w,d])=>({...c,...farmPoint(state,'garage',u,v),w,d})):
    c.farmObject!=='stable'?[c]:[[0,-1.46,3.22,.18],[-1.54,0,.18,3.10],[1.54,0,.18,3.10]].map(([dx,dz,w,d])=>({...c,...farmPoint(state,'stable',dx,dz),w,d})))
  }
  refresh();return {root,objects,refresh};

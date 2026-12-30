@@ -63,8 +63,8 @@ export function ridge(y,x,z,ground){
   const width=b===-119?20:b===-41&&x>=80?16:8;
   const verge=b===-68?5:8;
   if(dx>=width||dz>=verge)continue;
-  if(!ground&&dx<=3.8&&dz<=2.55)return h;
-  y+=(h-y)*smooth((width-dx)/(width-4))*smooth((verge-dz)/(verge-2.65));
+  if(!ground&&dx<=3.8&&dz<=2.92)return h;
+  y+=(h-y)*smooth((width-dx)/(width-4))*smooth((verge-dz)/(verge-2.92));
  }
  const depth=.55*smooth(Math.abs(z+71)/2);
  const bed=c.y-depth;
@@ -74,5 +74,5 @@ export function blockedSlope(x,z,r,mounted){
  if(x>116-r&&x<136+r&&z>-111-r&&z<-79+r)
   return mounted||hike(x,z).d+r>1.43&&Math.hypot(x-131,z+107)+r>1.95;
  if(stream(x,z).d>=1.78+r)return false;
- return !decks.some(([a,b])=>Math.abs(x-a)<3.85&&Math.abs(z-b)+r<=2.43);
+ return !decks.some(([a,b])=>Math.abs(x-a)<3.85&&Math.abs(z-b)+r<=2.71);
 }
