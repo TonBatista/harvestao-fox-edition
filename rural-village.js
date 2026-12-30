@@ -184,7 +184,7 @@ export function buildResidentHome(state={}){
 
 // Small alpha-cutout atlases: foliage sprays and flowers, shared within the active scenery.
 function cherryCardAtlas(flower=false){
- const canvas=document.createElement('canvas');canvas.width=canvas.height=256;const q=canvas.getContext('2d');q.clearRect(0,0,256,256);
+ const canvas=document.createElement('canvas');canvas.width=canvas.height=256;const q=canvas.getContext('2d',{willReadFrequently:!flower});q.clearRect(0,0,256,256);
  if(flower){q.translate(128,128);for(let i=0;i<5;i++){q.save();q.rotate(i*Math.PI*2/5);q.fillStyle='#fff5ef';q.beginPath();q.ellipse(0,-48,38,53,0,0,Math.PI*2);q.fill();q.strokeStyle='#e2c3ce';q.lineWidth=2;q.stroke();q.restore()}q.fillStyle='#ddc080';q.beginPath();q.arc(0,0,23,0,Math.PI*2);q.fill();for(let i=0;i<9;i++){const a=i*2.4;q.fillStyle='#bba36a';q.beginPath();q.arc(Math.sin(a)*14,Math.cos(a)*14,3,0,Math.PI*2);q.fill()}}
  else{
   q.lineCap='round';q.strokeStyle='#b3afa4';q.lineWidth=3.4;q.beginPath();q.moveTo(128,247);q.quadraticCurveTo(113,125,133,20);q.stroke();

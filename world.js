@@ -1,3 +1,4 @@
+import {groundPatches} from './visibility-budget.js';
 import {surveyActive as pilotDistrict} from './survey7.js';
 import {waterClock} from './water-art.js?v=0.61.11';
 import {bathingVisual,bathPose} from './banho.js';
@@ -72,7 +73,7 @@ import {heldArtId,productInput,stationDistance} from './station-controls.js?v=0.
 import {createRegionManager,isIndoorArea} from './region-manager.js?v=0.61.24';
 import {terrainTexture} from './terrain-materials.js?v=0.47';
 import {loadMiniatureMaterials,miniatureTexture,contactTexture,soilEdgeTexture} from './miniature-materials.js?v=0.58.8';
-import {miniatureLens} from './coop-lens.js?v=0.61.15';
+import {miniatureLens} from './coop-lens.js?v=0.62.3';
 import {artisanMaterial,cottage,canopyGeometry,meadowGeometry} from './art-direction.js?v=0.61.0';
 import {TILE,CROPS,cropBlocksPassage,harvestTarget,frontTile} from './simulation.js?v=0.61.0';
 import {createCropArt} from './crop-art.js?v=0.60.18';
@@ -92,7 +93,7 @@ function bake(group,cellSize=Infinity,occlusionEnabled=true){
   for(let p=o;p&&p!==group;p=p.parent){if(p.userData.cameraOcclusionRoof){owner=p;break}}
   if(!ownerBounds.has(owner))ownerBounds.set(owner,occlusionEnabled?staticOccluderBounds(owner):null);const bounds=ownerBounds.get(owner);
   let record=null;if(bounds){if(!occlusionRecords.has(owner))occlusionRecords.set(owner,{bounds,parts:[],hidden:false});record=occlusionRecords.get(owner)}
-  if(o.isInstancedMesh){preservedInstances.push({object:o,matrix:o.matrixWorld.clone(),record});return;}
+  if(o.isInstancedMesh){for(const object of record?[o]:groundPatches(o))preservedInstances.push({object,matrix:o.matrixWorld.clone(),record});return;}
   const x=owner.matrixWorld.elements[12],z=owner.matrixWorld.elements[14],shadow=o.castShadow&&!o.material.userData.noShadow,key=Math.floor(x/cellSize)+':'+Math.floor(z/cellSize)+':'+o.material.id+':'+(shadow?1:0);
   let bucket=buckets.get(key);if(!bucket)buckets.set(key,bucket={material:o.material,shadow,objects:[],occludes:false});bucket.objects.push({o,record});bucket.occludes ||= !!record;
  });
@@ -124,7 +125,7 @@ function bake(group,cellSize=Infinity,occlusionEnabled=true){
 export async function createWorld(canvas,state){
  const terrainHeight=(area,x,z)=>area==='lake'?(deckAt(state,x,z)||baseHeight(area,x,z)):baseHeight(area,x,z);
  migrateCultivation(state);migrateFarmLayout(state);await Promise.all([loadMiniatureMaterials(),preloadPublishedPets()]);const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});const maximumPixelRatio=Math.min(devicePixelRatio,matchMedia('(pointer: coarse)').matches?1.25:1.5);renderer.setPixelRatio(maximumPixelRatio);renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;let renderDirty=true,shadowElapsed=0;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;const lens=miniatureLens(renderer);
-const scene=new T.Scene();const flashlight=createFarmFlashlight(T,scene);let flashlightOn=true;scene.background=new T.Color('#a9b798');scene.fog=new T.FogExp2('#a9b798',.012);const camera=new T.OrthographicCamera(-10,10,10,-10,.1,210);const ambient=new T.HemisphereLight('#f5f2e8','#667657',1.18);scene.add(ambient);const sun=new T.DirectionalLight('#fff3df',3.25);sun.position.set(-10,19,9);sun.castShadow=true;const shadowSize=matchMedia('(pointer: coarse)').matches?1024:2048;sun.shadow.mapSize.set(shadowSize,shadowSize);Object.assign(sun.shadow.camera,{left:-14,right:14,top:14,bottom:-14,near:1,far:65});sun.shadow.normalBias=.025;sun.shadow.bias=-.0001;sun.shadow.radius=4;sun.shadow.blurSamples=8;scene.add(sun);scene.add(sun.target);
+const scene=new T.Scene();const flashlight=createFarmFlashlight(T,scene);let flashlightOn=true;scene.background=new T.Color('#a9b798');scene.fog=new T.FogExp2('#a9b798',.012);const camera=new T.OrthographicCamera(-10,10,10,-10,.1,210);const ambient=new T.HemisphereLight('#f5f2e8','#667657',1.18);scene.add(ambient);const sun=new T.DirectionalLight('#fff3df',3.25);sun.position.set(-10,19,9);sun.castShadow=true;const touchShadows=matchMedia('(pointer: coarse)').matches,shadowSize=touchShadows?1024:2048;sun.shadow.mapSize.set(shadowSize,shadowSize);Object.assign(sun.shadow.camera,{left:-14,right:14,top:14,bottom:-14,near:1,far:65});sun.shadow.normalBias=.025;sun.shadow.bias=-.0001;sun.shadow.radius=4;sun.shadow.blurSamples=8;scene.add(sun);scene.add(sun.target);
 const ruralNight=createRuralNightEffects(scene),ruralRain=createRuralRain(scene,{coarse:matchMedia('(pointer: coarse)').matches});
 const farmEdgeLight=new T.DirectionalLight('#c6e1ff',0);farmEdgeLight.position.set(4,6,-8);scene.add(farmEdgeLight);
 const coopFill=new T.SpotLight('#ffdcaa',5.9,10,Math.PI*.24,.80,1.68);
@@ -870,7 +871,7 @@ else if(farmLight){entranceGarden.visible=state.season!==3;ambient.intensity=ler
  if(state.weather!=='rain'&&evening<.6){const artLight=(1-evening/.6);ambient.groundColor.set('#667657').lerp(courtBounce,.38*artLight);sun.color.lerp(courtKey,.18*artLight);}}
 if(!farmLight||state.weather==='rain'||evening>=.6)ambient.groundColor.set('#667657');
 farmEdgeLight.intensity=farmLight?.edge||0;
-shadowElapsed+=dt;const shadowInterval=restPose?1/18:(moving||motion>.05||actionTime>0)?1/30:inCoop?.115:.5;
+shadowElapsed+=dt;const shadowInterval=restPose?1/18:(moving||motion>.05||actionTime>0)?1/(touchShadows&&!inCoop?20:30):inCoop?.115:.5;
 const shadowExtent=inCoop?7.7:14;
 if(sun.shadow.camera.right!==shadowExtent){
  Object.assign(sun.shadow.camera,{left:-shadowExtent,right:shadowExtent,top:shadowExtent,bottom:-shadowExtent});

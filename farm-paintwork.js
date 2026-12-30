@@ -26,7 +26,7 @@ function paintMap(kind,index){
  const key=kind+index;
  if(maps.has(key))return maps.get(key);
  const c=document.createElement('canvas');c.width=c.height=256;
- const ctx=c.getContext('2d'),p=colors[kind];ctx.fillStyle=p[0];ctx.fillRect(0,0,256,256);
+ const ctx=c.getContext('2d',{willReadFrequently:true}),p=colors[kind];ctx.fillStyle=p[0];ctx.fillRect(0,0,256,256);
  ctx.lineCap='round';ctx.lineJoin='round';
  for(const v of farmPaintStrokes(kind,index))for(const sx of [-256,0,256])for(const sy of [-256,0,256]){
   if(v.x+sx+v.l<-12||v.x+sx-v.l>268||v.y+sy+35<0||v.y+sy-35>256)continue;

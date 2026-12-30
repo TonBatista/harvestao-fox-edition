@@ -1,3 +1,4 @@
+import {boundAnimal} from './visibility-budget.js';
 import * as T from './three.module.js';
 import {horseLook} from './horse-look.js?v=0.61.24';
 import {GLTFLoader} from './farmer-ton/vendor/GLTFLoader.js';
@@ -21,6 +22,7 @@ function instance({scene,animations},kind){
   b.bind(b.skeleton,a.bindMatrix);b.geometry.userData.shared=true;
   b.frustumCulled=false;b.castShadow=b.receiveShadow=true;
  }
+ boundAnimal(model);
  const mixer=new T.AnimationMixer(model),actions=new Map();
  for(const clip of animations){
   const key=clip.name.split(' | ').pop().split('_')[0];

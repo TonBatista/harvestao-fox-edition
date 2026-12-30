@@ -4,7 +4,10 @@ export function miniatureLens(renderer){
  // Only unsupported GPUs need direct rendering; phones otherwise keep the full lens.
  if(!renderer.extensions.has('EXT_color_buffer_float'))return {economy:true,setEconomy(){},render(world,view){renderer.info.reset();renderer.setRenderTarget(null);renderer.render(world,view)}};
  const drawingSize=new T.Vector2();
- const target=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,samples:2,depthTexture:new T.DepthTexture(1,1)});
+ // Touch GPUs: avoid resolving multisampled half-float color and depth
+ // before the full contact, vignette and focus pass. Keep native canvas AA.
+ const samples=globalThis.matchMedia?.('(pointer: coarse)').matches?0:2;
+ const target=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,samples,depthTexture:new T.DepthTexture(1,1)});
  const uniforms={sceneMap:{value:target.texture},depthMap:{value:target.depthTexture},pixel:{value:new T.Vector2(1,1)},depthRange:{value:99.9},blurScale:{value:1},coopGrade:{value:0}};
  const material=new T.ShaderMaterial({uniforms,depthTest:false,depthWrite:false,
  vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',

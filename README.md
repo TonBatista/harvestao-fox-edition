@@ -1,4 +1,8 @@
-# Santa Cruz — A vida no campo · 0.62.2
+# Santa Cruz — A vida no campo · 0.62.3
+
+## Desempenho da 0.62.3
+
+A vegetação da represa é desenhada por setores. Animais fora do enquadramento mantêm sua rotina. Em telas de toque, as sombras em movimento têm cadência própria e a lente mantém o foco e a iluminação sem multiamostragem do alvo intermediário.
 
 ## Passagens da 0.62.2
 

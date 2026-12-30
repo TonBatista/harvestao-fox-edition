@@ -7,7 +7,7 @@ const random=n=>{const v=Math.sin(n*127.1+34.2)*43758.5453;return v-Math.floor(v
 const textures=new Map(),materials=new Map();
 function surfaceTexture(kind){
  if(textures.has(kind))return textures.get(kind);
- const c=document.createElement('canvas');c.width=c.height=256;const q=c.getContext('2d');q.fillStyle='#d8d3c6';q.fillRect(0,0,256,256);
+ const c=document.createElement('canvas');c.width=c.height=256;const q=c.getContext('2d',{willReadFrequently:true});q.fillStyle='#d8d3c6';q.fillRect(0,0,256,256);
  for(let i=0;i<6000;i++){q.fillStyle=i%2?'#ffffff14':'#30261916';q.fillRect(random(i)*256,random(i+8000)*256,1+random(i+40)*2,1)}
  if(kind==='ceramic7'){
   for(let j=0;j<256;j++){
