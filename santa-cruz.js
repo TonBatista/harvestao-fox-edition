@@ -4,14 +4,14 @@ import {spill} from './spill-art.js';
 import {edge as easternBank} from './east-spill.js';
 const bySpill=(x,z)=>x>=-8&&x<48&&easternBank(x,z)<3;
 import {plots} from './districts7.js';
-import {districtPaving} from './district-paving.js';
+import {districtStreets,eastJunction,inEastJunction} from './street-surface.js';
 import {streets} from './block7.js';
 const expanded=Object.values(plots).filter(l=>!l.town);
 const inBlock=(x,z)=>expanded.some(l=>Math.abs(x-l.site[0])<l.half+.2&&Math.abs(z-l.site[1]-1)<4)||x>=-84.5&&x<=-51&&z>=77&&z<=110;
 import {veranda} from './architecture7.js';
 import {strand,civicVerges,blossom} from './garden-art7.js';
 import {hall,police} from './survey7.js';
-import {centralGrid,planned,remaining} from './plan7.js';
+import {centralGrid,planned,remaining,insideTown,grade} from './plan7.js';
 import {parterres} from './jardim7.js';
 import {riverStage,delta,outletDist} from './outlet7.js';
 import {civicSquare} from './civic7.js';
@@ -143,7 +143,7 @@ function tile(k,ox,oz,roads,materials){
      boundary=Math.min(boundary,Math.max(-39.6-x,-12.75-z,z-36));
     if(Math.abs(z-36)<4)boundary=Math.max(boundary,3.04-Math.abs(x-brookX(36)));
    }
-   cuts.push(Math.max(boundary,4.1-bank,3.3-outletDist(x,z)));
+   cuts.push(Math.max(boundary,4.1-bank,3.3-outletDist(x,z),planned&&inEastJunction(x,z)?.06:-100));
   }
   if(i&&j&&locate(x-step/2,z-step/2)==='valleyTrail'){
    const b=j*(n+1)+i;
@@ -456,7 +456,7 @@ export function buildCrossroads(state,bake){
  for(const m of Object.values(materials))m.userData.seasonSurface='grass';
  if(planned)materials.road=new T.MeshStandardMaterial({map:pavingTexture("road"),vertexColors:true,roughness:.96});
  if(planned){
-  spill(k);streets(k,valleyHeight);streets(k,valleyHeight,districtPaving);
+  spill(k);streets(k,valleyHeight);streets(k,valleyHeight,districtStreets);streets(k,(x,z)=>insideTown(x,z)?grade(z):valleyHeight(x,z),eastJunction,'junction');
   // Outer verges only, outside gates and navigable corners.
   for(const [x,z,s,species] of [[-85.78,86.4,.95,1],[-85.66,92,1.08,2],[-85.6,101,.89,4],[-77.35,110.2,.95,0],[-71.8,110.3,1.2,2],[-66.02,110.4,.95,1],[-69,82.4,.87,4]]){
    blossom(k,x,z,s,species,valleyHeight(x,z));k.roundSolid(x,z,.18*s);
@@ -549,7 +549,9 @@ function blendEdges(k,roads,map){
      const aqueduct=id==="lake"&&z>-51&&Math.abs(x+43)<2.45||outletDist(x,z)<2.7;
      // Fade toward the verge only. Keep the interior curb and mosaic clear.
      const urban=planned&&id==='village';
-     const protectedLane=urban&&(f>=0||roadDist(roads,x,z)<.12);
+     // No transparent ground strip over a paved access, including non-town
+     // district borders; only blend the grass verges outside the route.
+     const protectedLane=(urban&&f>=0)||roadDist(roads,x,z)<.36||(planned&&inEastJunction(x,z));
      const alpha=protectedLane||skip||cut||aqueduct?0:smooth((2.88-Math.abs(f)+.57*Math.sin(i*.73)+.57*seed)*.58);
      const verge=side-w+(street?1.18:0)*(1-factor);
      const lane=f<0?roadDist(roads,x,z):verge;

@@ -37,7 +37,23 @@ const coastVertex=`
  float south=q.y-109.-5.*sin((q.x+110.)*.046)-2.*cos((q.x+110.)*.11);
  waterUV.x=max(east,south);
 `;
-const ocean=`
+// The fishing pier and its skiff are present only in the beach district.
+// The continuous coast uses a similar water coordinate system but must not
+// inherit this local silhouette when the beach site is translated.
+const pierDetail=`
+ if(p.x>0.&&p.x<14.&&p.y>1.&&p.y<12.){
+  vec2 peg=vec2(1.+1.5*clamp(floor((p.x-1.)/1.5+.5),0.,7.),p.y<5.?3.5:6.5);
+  float post=length(p-peg+bend*.082);
+  vec2 boat=mat2(.9968,-.0799,.0799,.9968)*(p-vec2(8.3,8.3));
+  float hull=length((boat+bend*.16)/vec2(2.98,1.23));
+  vec2 deck=abs(p-vec2(6.,5.))-vec2(5.9,1.44);
+  shade=max(1.-smoothstep(.0,.84,max(deck.x,deck.y)),1.-smoothstep(.92,1.65,hull));
+  sea*=mix(vec3(1.),vec3(.33,.46,.65),shade*.88);
+  lip=min(min(lip,abs(post-.16)*1.5),abs(hull-.985)*2.1);
+  foam=.43*(1.-smoothstep(.025,.13,abs(post-.17)))*smoothstep(.24,.62,bed.g);
+ }
+`;
+const ocean=pier=>`
  float shore=waterUV.x;
  vec3 drift=texture2D(waterField,p*.123+vec2(.017,-.024)*t).rgb;
  vec2 bend=drift.gb-.5;
@@ -51,17 +67,7 @@ const ocean=`
  float lip=abs(shore-.14-.14*sin(p.y*2.1-t)-.28*bend.x);
  float lace=smoothstep(.42,.89,.48*bed.g+.52*drift.b+bed.r*.39);
  float shade=0.,foam=0.;
- if(p.x>0.&&p.x<14.&&p.y>1.&&p.y<12.){
-  vec2 peg=vec2(1.+1.5*clamp(floor((p.x-1.)/1.5+.5),0.,7.),p.y<5.?3.5:6.5);
-  float post=length(p-peg+bend*.082);
-  vec2 boat=mat2(.9968,-.0799,.0799,.9968)*(p-vec2(8.3,8.3));
-  float hull=length((boat+bend*.16)/vec2(2.98,1.23));
-  vec2 deck=abs(p-vec2(6.,5.))-vec2(5.9,1.44);
-  shade=max(1.-smoothstep(.0,.84,max(deck.x,deck.y)),1.-smoothstep(.92,1.65,hull));
-  sea*=mix(vec3(1.),vec3(.33,.46,.65),shade*.88);
-  lip=min(min(lip,abs(post-.16)*1.5),abs(hull-.985)*2.1);
-  foam=.43*(1.-smoothstep(.025,.13,abs(post-.17)))*smoothstep(.24,.62,bed.g);
- }
+ ${pier?pierDetail:''}
  foam+=(1.-smoothstep(.005,.17,lip))*(.12+.82*lace);
  sea=mix(sea,vec3(.78,.96,.93),foam);
  vec3 crest=texture2D(waterField,p*vec2(.235,.53)+bend*.055+vec2(.033,.048)*t).rgb;
@@ -103,18 +109,18 @@ const pool=`
  float bubbles=1.-smoothstep(.35,1.86,dist+ripple.g*.32);
  diffuseColor.rgb=mix(vec3(.037,.35,.38)+.19*ripple.r,vec3(.85,1.,.97),bubbles*(.44+.54*ripple.b));
 `;
-const programs={sea:ocean,coast:ocean,lake,river,fall:falls,pool};
+const programs={sea:ocean(true),coast:ocean(false),lake,river,fall:falls,pool};
 export function waterMaterial(k,color,mode='river'){
  const m=new T.MeshStandardMaterial({color,roughness:.38,metalness:.025,side:T.DoubleSide});
  m.userData.regionOwned=true;m.userData.seasonSurface='water';
- m.customProgramCacheKey=()=> 'vale-water-618-'+mode;
+ m.customProgramCacheKey=()=> 'vale-water-629-'+mode;
  m.onBeforeCompile=s=>{
   s.uniforms.waterField={value:field??=ripples()};s.uniforms.waterTime=clock;
   const vars='varying vec3 waterPos; varying vec2 waterUV;\n';
   s.vertexShader=vars+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
    waterPos=position${mode==='coast'?'-vec3(110.,0.,24.)':''};waterUV=uv;
    ${mode==='sea'&&surveyActive?'waterPos.z+=66.;':''}
-   ${programs[mode]===ocean?coastVertex:''}`);
+   ${mode==='sea'||mode==='coast'?coastVertex:''}`);
   s.fragmentShader=vars+'uniform sampler2D waterField; uniform float waterTime;\n'+s.fragmentShader.replace('#include <color_fragment>',
     'vec2 p=waterPos.xz; '+(mode==='sea'&&surveyActive?'p.y-=66.;':'')+'float t=waterTime;\n'+programs[mode]);
  };

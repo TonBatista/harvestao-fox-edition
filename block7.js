@@ -1,24 +1,33 @@
 import * as T from './three.module.js';
-import {surfaces,lots as baseLots} from './block7-data.js';
+import {lots as baseLots} from './block7-data.js';
+import {westernStreets,surfaceHeight,curbFaces} from './street-surface.js';
 import {plots} from './districts7.js';
 const lots={...baseLots,...plots};
 import {pavingTexture} from './village-streets.js?v=0.61.11';
 import {blossom,shadow} from './garden-art7.js';
 
-export function streets(k,valleyHeight,data=surfaces){
+export function streets(k,valleyHeight,data=westernStreets,zone=data===westernStreets?'west':'district'){
+ const edges=[];
  for(const [kind,points] of Object.entries(data)){
+  if(!points.length)continue;
   const p=[],uv=[],g=new T.BufferGeometry();
-  const height={road:.061,walk:.086,curb:.091,garden:.062,yard:.074}[kind]??.086;
+  const height=(x,z)=>valleyHeight(x,z)+surfaceHeight(zone,kind,x,z);
   for(let i=0;i<points.length;i+=4){
-   p.push(points[i],height+valleyHeight(points[i],points[i+1])-.05,points[i+1]);uv.push(points[i+2],points[i+3]);
+   p.push(points[i],height(points[i],points[i+1]),points[i+1]);uv.push(kind==='road'?points[i]/2.35:points[i+2],kind==='road'?points[i+1]/2.35:points[i+3]);
   }
   g.setAttribute('position',new T.Float32BufferAttribute(p,3));
   g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
   g.computeVertexNormals();
-  const map=pavingTexture(kind==='yard'?'ochre':kind==='garden'?'grass':kind);
+  const map=pavingTexture(kind==='yard'||kind==='corner'?'ochre':kind==='garden'?'grass':kind);
   const m=new T.MeshStandardMaterial({map,roughness:1,side:T.DoubleSide});
   const mesh=new T.Mesh(g,m);mesh.receiveShadow=true;mesh.name='bairro-'+kind;k.fixed.add(mesh);
   k.onDispose(()=>{g.dispose();m.dispose();map.dispose()});
+  edges.push(...curbFaces(zone,kind,points,height));
+ }
+ if(edges.length){
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(edges,3));g.computeVertexNormals();
+  const m=new T.MeshStandardMaterial({color:'#a99a82',roughness:1,side:T.DoubleSide}),o=new T.Mesh(g,m);
+  o.name='meio-fio-'+zone;o.receiveShadow=true;k.fixed.add(o);k.onDispose(()=>{g.dispose();m.dispose()});
  }
 }
 export function frontage7(k,id,plot=lots[id],variant=Object.keys(lots).indexOf(id)%4){

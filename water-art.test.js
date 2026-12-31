@@ -22,3 +22,22 @@ test('a água do vale compartilha relógio e campo periódico sem ler a tela',()
  assert.equal([...maps][0].image.data.length,65536);
  waterClock(12.75);assert.equal([...timers][0].value,12.75);
 });
+
+test('a sombra e a espuma de estacas e barco só existem junto ao píer real da praia',()=>{
+ const compile=kind=>{
+  const m=waterMaterial(null,0xffffff,kind),s={...ShaderLib.standard,uniforms:{}};
+  m.onBeforeCompile(s);
+  m.dispose();
+  return s;
+ };
+ const beach=compile('sea'),coast=compile('coast');
+ assert.match(beach.fragmentShader,/vec2 peg=/);
+ assert.match(beach.fragmentShader,/vec2 boat=/);
+ assert.match(beach.fragmentShader,/vec2 deck=/);
+ assert.doesNotMatch(coast.fragmentShader,/vec2 (peg|boat|deck)=/);
+ for(const shader of [beach,coast]){
+  assert.match(shader.vertexShader,/waterUV.x=max\(east,south\)/);
+  assert.match(shader.fragmentShader,/foam\+=/);
+  assert.match(shader.fragmentShader,/vec3 crest=/);
+ }
+});

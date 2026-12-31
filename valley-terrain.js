@@ -1,4 +1,5 @@
 import {planned,grade} from './plan7.js';
+import {walkSurfaceLift} from './street-surface.js';
 import {unsurvey} from './town-survey.js';
 import {serraHeight} from './serra.js';
 import {porchHeight} from './lake-bank.js?v=0.61.3';
@@ -17,7 +18,7 @@ function landHeight(area,x,z){
  if(planned&&area==='haras')return -westDrop(x+gradeDistricts.haras[0])*westBlend(z+gradeDistricts.haras[1]);
  if(area==='beach')return coastalGroundHeight(x,z);if(area==='mountain')return serraHeight(x,z);if(area==='village'&&planned)return grade(z);if(area==='village')return villageGroundHeight(x,z);if(area==='valleyTrail')return valleyHeight(x,z);return 0}
 // Structural ground stays below raised walkable platforms.
-export function terrainHeight(area,x,z){if(area==='village'&&planned)return grade(z)+gazeboFloorHeight(x,z);if(area==='village'){const [a,b]=unsurvey(x,z);return villageWalkHeight(a,b)+gazeboFloorHeight(a,b)}return landHeight(area,x,z)}
+export function terrainHeight(area,x,z){if(area==='village'&&planned)return grade(z)+gazeboFloorHeight(x,z)+walkSurfaceLift(area,x,z);if(area==='village'){const [a,b]=unsurvey(x,z);return villageWalkHeight(a,b)+gazeboFloorHeight(a,b)}return landHeight(area,x,z)+(planned&&area==='valleyTrail'?walkSurfaceLift(area,x,z):0)}
 import {westBlend,westDrop} from './east-spill.js';
 export function applyRelief(region){
  if(region.indoors||(!(planned&&region.id==='haras')&&!['mountain','village','valleyTrail'].includes(region.id))||region.root.userData.reliefApplied)return;

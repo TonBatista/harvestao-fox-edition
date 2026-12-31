@@ -2,26 +2,27 @@ import {frontage7} from './block7.js';
 import {infill} from './districts7.js';
 import {veranda} from './architecture7.js';
 import * as T from './three.module.js';
-import {paving,walkUV} from './plan7-paving.js';
+import {cityStreets,surfaceHeight,curbFaces} from './street-surface.js';
 import {beds} from './plan7-beds.js';
 import {blossom,border,seat,yard,shadow} from './garden-art7.js';
 import {grade,site,nearest,parcels,homeSites} from './plan7.js';
 import {counter} from './plaza-shops.js';
 export function pave(region,texture){
- for(const [kind,data] of Object.entries(paving)){
-  const p=[],uv=[];
-  for(let i=0;i<data.length;i+=2){
-   const x=data[i],z=data[i+1],road=kind==='road';
-   p.push(x,grade(z)+(road?.029:.043),z);
-   if(kind==='walk')uv.push(walkUV[i],walkUV[i+1]);
-   else uv.push(x/(road?2.35:2.76),z/(road?2.35:2.76));
+ const edges=[];
+ for(const [kind,data] of Object.entries(cityStreets)){
+  if(!data.length)continue;
+  const p=[],uv=[],height=(x,z)=>grade(z)+surfaceHeight('city',kind,x,z);
+  for(let i=0;i<data.length;i+=4){
+   const x=data[i],z=data[i+1];p.push(x,height(x,z),z);uv.push(data[i+2],data[i+3]);
   }
+  if(kind==='walk'||kind==='curb'||kind==='corner')edges.push(...curbFaces('city',kind,data,height));
   const g=new T.BufferGeometry();
   g.setAttribute('position',new T.Float32BufferAttribute(p,3));
   g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.computeVertexNormals();
-  const m=new T.MeshStandardMaterial({map:texture(kind),side:T.DoubleSide,roughness:.96});
+  const m=new T.MeshStandardMaterial({map:texture(kind==='corner'?'ochre':kind),side:T.DoubleSide,roughness:.96});
   const o=new T.Mesh(g,m);o.receiveShadow=true;o.name='planta7-'+kind;region.fixed.add(o);
  }
+ if(edges.length){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(edges,3));g.computeVertexNormals();const m=new T.MeshStandardMaterial({color:'#a99a82',roughness:1,side:T.DoubleSide}),o=new T.Mesh(g,m);o.name='meio-fio-cidade';o.receiveShadow=true;region.fixed.add(o)}
 }
 export function gardens(k){
  for(const [i,plot] of infill.entries()){
