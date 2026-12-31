@@ -1,4 +1,4 @@
-import {makeQuilt,makePillow,makeContact} from './bed-quilt.js?v=sono1';
+import {makeQuilt,makePillow,makeContact} from './bed-quilt.js?v=628';
 import {buildCoopHen} from './coop-hen-study.js?v=0.58.5';
 import {HOUSE_BED_NAME,houseBedPoints} from './bed-interaction.js?v=0.58.0';
 import {pastureModel} from './pasture-models.js?v=0.61.24';

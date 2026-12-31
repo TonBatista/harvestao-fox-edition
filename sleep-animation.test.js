@@ -74,3 +74,33 @@ test('one dawn per rest, no double input, fade releases, bed landing used',()=>{
   }
  }finally{globalThis.document=original}
 });
+
+test('quilt uses the visible modular avatar, waits for a loaded skin and clears the old fitting',()=>{
+ const original=globalThis.document,noop=()=>{};
+ globalThis.document={createElement:()=>({getContext:()=>new Proxy({},{get:(o,k)=>o[k]??noop})})};
+ try{
+  const bed=new Group(),farmer=new Group(),modular=new Group(),old=new Group(),quilt=makeQuilt();
+  bed.rotation.y=-Math.PI*.5;bed.position.set(3,0,-2);
+  bed.add(quilt,farmer);farmer.add(old,modular);
+  old.name='fox-atelier';old.visible=false;modular.name='avatar-modular-jogador';
+  const makeSkin=(x,y,z,r)=>{
+   const g=new SphereGeometry(r,32,24),count=g.attributes.position.count;
+   g.setAttribute('skinIndex',new Uint16BufferAttribute(new Uint16Array(count*4),4));
+   g.setAttribute('skinWeight',new Float32BufferAttribute(Array.from({length:count*4},(_,i)=>i%4===0?1:0),4));
+   const m=new SkinnedMesh(g),bone=new Bone();m.add(bone);m.bind(new Skeleton([bone]));bone.position.set(x,y,z);return m;
+  };
+  old.add(makeSkin(0,.98,-.24,.45));
+  const field=quilt.geometry.attributes.position;
+  const before=field.array.slice(),high=()=>{let top=0;for(let i=0;i<field.count;i++)if(Math.abs(field.getX(i))<.08&&Math.abs(field.getZ(i)+.24)<.065)top=Math.max(top,field.getY(i));return top};
+  quilt.userData.drape(1,1,1,2,farmer);
+  assert.ok(high()<.94,'hidden atelier cannot contribute');
+  const m=makeSkin(0,1.05,-.24,.25);modular.add(m);
+  quilt.userData.drape(1,1,1,2,farmer);
+  assert.ok(high()>1.32&&high()<1.46,'visible modular clothing fits even with unchanged frame time');
+  quilt.userData.drape(1,0,0,0);
+  assert.deepEqual(field.array,before);
+  modular.visible=false;
+  quilt.userData.drape(1,1,1,2,farmer);
+  assert.ok(high()<.94,'no stale volume after old skin disappears');
+ }finally{globalThis.document=original}
+});

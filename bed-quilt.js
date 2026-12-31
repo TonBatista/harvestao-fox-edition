@@ -44,18 +44,21 @@ function silhouette(mesh,farmer,height){
  farmer.updateWorldMatrix(true,false);farmer.updateMatrixWorld(true);
  const inverse=mesh.matrixWorld.clone().invert(),local=new T.Matrix4(),p=new T.Vector3();
  height.fill(0);
+ let samples=0;
  farmer.traverseVisible(o=>{
   if(!o.isSkinnedMesh)return;
   local.multiplyMatrices(inverse,o.matrixWorld);
-  const count=o.geometry.attributes.position.count, skip=Math.max(1,Math.floor(count/3500));
-  for(let k=0;k<count;k+=skip){
+  const count=o.geometry.attributes.position.count;
+  for(let k=0;k<count;k++){
    o.getVertexPosition(k,p).applyMatrix4(local);
-   if(p.z<FOOT-L-.02||p.z>.62||Math.abs(p.x)>.67||p.y<.736)continue;
+   if(p.z<FOOT-L+.02||p.z>FOOT+.02||Math.abs(p.x)>.90||p.y<.736)continue;
+   samples++;
    const x=Math.round((p.x/W+1)*NX*.5),z=clamp(Math.round((FOOT-p.z)*NZ/L),0,NZ);
-   const i=z*STRIDE+x;height[i]=Math.max(height[i],p.y-.735+.047);
+   const i=z*STRIDE+x;height[i]=Math.max(height[i],p.y-.735+.040);
   }
  });
- const dx=W*2/NX*1.18,dz=L/NZ*1.23;
+ if(!samples)return false;
+ const dx=W*2/NX*.86,dz=L/NZ*.94;
  for(let j=0;j<=NZ;j++){
   const b=j*STRIDE;
   for(let i=b+1;i<=b+NX;i++)height[i]=Math.max(height[i],height[i-1]-dx);
@@ -63,11 +66,14 @@ function silhouette(mesh,farmer,height){
  }
  for(let i=STRIDE;i<N;i++)height[i]=Math.max(height[i],height[i-STRIDE]-dz);
  for(let i=N-STRIDE-1;i>=0;i--)height[i]=Math.max(height[i],height[i+STRIDE]-dz);
- const tmp=new Float32Array(N);
+ const tmp=new Float32Array(N),envelope=height.slice();
  for(let pass=0;pass<3;pass++){
   for(let i=1;i<N-1;i++)tmp[i]=.25*(height[i-1]+height[i+1]+2*height[i]);
   for(let i=STRIDE;i<N;i++)height[i]=.25*(tmp[i-STRIDE]+tmp[Math.min(N-1,i+STRIDE)]+2*tmp[i]);
  }
+ // Relax the surrounding cloth, but never smooth below its sampled volume.
+ for(let i=0;i<N;i++)height[i]=Math.max(height[i],envelope[i]);
+ return true;
 }
 
 // A soft piped pillow. Store its relaxed shape once and ease the centre
@@ -148,9 +154,13 @@ export function makeQuilt(){
  mat.userData.regionOwned=true;
  let measured=false,prev='';
  mesh.userData.drape=(amount,body,settle,time,farmer)=>{
-  if(body===0)measured=false;
-  if(body===1&&!measured&&farmer?.getObjectByName('fox-atelier')?.visible){
-   silhouette(mesh,farmer,heights);measured=true;
+  if(body===0){measured=false;heights.fill(0);}
+  // Both avatar systems (atelier and modular player) supply visible skinned
+  // clothing. The name of the old atelier is not a requirement for draping.
+  // Retry when the visible asset has not finished loading or the bed was rebuilt.
+  if(body>=.999&&!measured&&farmer){
+   measured=silhouette(mesh,farmer,heights);
+   if(measured)prev='';
   }
   const key=amount+'|'+body+'|'+settle+'|'+(body?time:0);
   if(key===prev)return;prev=key;
