@@ -35,7 +35,7 @@ export function atlasPosition(state,region){
 export function mountValleyMap({state,world,stop,paused}){
  const byId=id=>document.getElementById(id),dialog=byId('mapDialog'),trigger=byId('mapButton');
  const sheet=byId('atlasSheet'),viewport=byId('atlasView'),marker=byId('atlasMarker');
- if(planned)sheet.querySelector('img').src='planta7.webp?v=0.62.5';
+ if(planned)sheet.querySelector('img').src='planta7.webp?v=0.62.6';
  const info=byId('atlasInfo'),zoom=byId('atlasZoom'),legend=byId('atlasLegend');
  const position=(node,x,y)=>{node.style.left=x/312*100+'%';node.style.top=y/300*100+'%'};
  const buttons=[];

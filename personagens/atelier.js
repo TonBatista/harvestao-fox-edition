@@ -1,6 +1,8 @@
+import {traje,trajes} from './estacoes.mjs';
 import {TEST_PLAYER,TEST_NPCS,PILOT_IDS,pilotDefault,pilotColors} from './interaction-pilot.mjs?v=0.60.25';
 import { RESIDENT_GROUPS, RESIDENTS, residentLook } from './resident-catalog.mjs';
-import {createCharacterRig} from './character-rig.mjs?v=8';
+import {originalLook} from './original.mjs';
+import {createCharacterRig} from './character-rig.mjs?v=626';
 import {createHistory} from './editor-history.mjs';
 import {optionArt} from './editor-options.mjs';
 import {normalizeLook,encodeLook,decodeLook} from './character-look.mjs';
@@ -120,7 +122,7 @@ const stages=new T.Group();scene.add(stages);
 const topMat=mat('#948a66'),edgeMat=mat('#6f6a50'),ringMat=mat('#ccc296');
 const seat=new T.Mesh(new T.CylinderGeometry(.23,.26,.94,12),mat('#94725a'));seat.position.y=.47;seat.visible=false;seat.castShadow=true;scene.add(seat);
 let count=1,action='idle',since=0,source,avatars=[],targetYaw=.23,yaw=.23,tilt=.16,dist=3.33,drag=null;
-const {makeAvatar,animatePreview:animateAvatar}=createCharacterRig(T);
+const {makeAvatar,animatePreview:animateAvatar}=createCharacterRig(T,GLTFLoader);
 function avatar(opts,phase=0){const model=makeAvatar(source,opts,phase);scene.add(model.root);return model;}
 const naturalHair={M:'#633824',F:'#b07d41'};
 let changedHair=Boolean(restored&&restored.colors.hair!==naturalHair[restored.face]);
@@ -150,21 +152,41 @@ const wardrobeFields=[['body-shape','shape'],['outfit','outfit'],['hat','hat'],[
 function refresh(save=true,key=null){avatars[0]?.apply(settings);
  if(save&&history.record(settings,key))persist();
  $('#undo').disabled=!history.canUndo;$('#redo').disabled=!history.canRedo;
+ const fixed=settings.outfit==='original';
+ $('#fixed-cut').hidden=!fixed;
+ $('#fit').hidden=fixed;
+ $('#accessory').closest('.choice').hidden=fixed;
+ $('#season-box').hidden=!!editing;
+ pressed($$('#seasons button'),n=>n.textContent===trajes[settings.season-1]);
  $('#field-custom').hidden=settings.outfit!=='field';
  $('#collar-out').value=settings.collar<.12?'Aberta':settings.collar>.88?'Fechada':settings.collar===.5?'Padrão':Math.round(settings.collar*100)+'%';
  $('#scale-out').value=Math.round(settings.scale*100)+'%';
  $('#silhouette-controls').hidden=settings.shape==='Classic';$('#silhouette-out').value=Math.round(settings.silhouette*100)+'%';
  $('#sleeve-out').value=settings.sleeve>.94?'Curta':settings.sleeve<.06?'Comprida':Math.round(settings.sleeve*100)+'%';
  $('#pants-out').value=settings.pants>.94?'Bermuda':settings.pants<.06?'Comprida':Math.round(settings.pants*100)+'%';
- $('#hat-dye').hidden=settings.hat==='none';$('#beard-dye').hidden=settings.beard==='none';$('#accessory-dye').hidden=settings.accessory==='none';
+ $('#hat-dye').hidden=settings.hat==='none';$('#beard-dye').hidden=settings.beard==='none';$('#accessory-dye').hidden=!fixed&&settings.accessory==='none';
  for(const [id,key] of wardrobeFields)pressed($$('[data-options="'+id+'"] [data-choice]'),n=>n.dataset.choice===settings[key]);
 }
+function vestir(i){
+ const next=traje(i,settings.face);
+ Object.assign(settings,{...next,colors:{...settings.colors,...next.colors}});
+ loadControls(true);
+}
+trajes.forEach((name,i)=>{
+ const b=document.createElement('button');b.type='button';b.textContent=name;b.style.minHeight='42px';
+ b.onclick=()=>vestir(i);$('#seasons').append(b);
+});
 for(const btn of $$('[data-face]'))btn.onclick=()=>{
  settings.face=btn.dataset.face;
  if(!changedHair){settings.colors.hair=naturalHair[settings.face];$('[data-color=hair]').value=settings.colors.hair;}
  pressed($$('[data-face]'),x=>x===btn);refresh();
 };
-for(const [id,key] of wardrobeFields)$('#'+id).onchange=event=>{settings[key]=event.target.value;refresh();};
+for(const [id,key] of wardrobeFields)$('#'+id).onchange=event=>{settings[key]=event.target.value;
+ if(key==='outfit')delete settings.season;
+ if(key==='outfit'&&settings.outfit==='original'){
+  const p=originalLook(settings.face);Object.assign(settings,{...p,colors:{...settings.colors,...p.colors}});changedHair=false;loadControls(true);return;
+ }
+ refresh();};
 function continuous(input,id,callback){
  input.addEventListener('input',()=>{callback();refresh(true,id);});
  for(const type of ['change','blur','pointerup','pointercancel','keyup'])input.addEventListener(type,()=>history.settle());

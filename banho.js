@@ -39,10 +39,12 @@ export function bathingVisual(scene){
   rig.farmer.visible=true;
   rig.farmer.position.set(x,serraHeight(x,z)*(1-a)+2.54*a,z);
   rig.farmer.rotation.y=.34;
-  rig.head.rotation.x=-.23*a;
-  rig.body.rotation.x=-.055*a;
+  const breath=Math.sin(2.7*t),relax=Math.sin(1.35*t);
+  rig.head.rotation.x=(-.23+.036*breath)*a;
+  rig.head.rotation.z=.045*a*relax;
+  rig.body.rotation.x=(-.055+.019*breath)*a;
   for(let i=0;i<2;i++){
-   rig.arms[i].rotation.set(-.24*a,0,(i?1:-1)*(.14+.32*a));
+   rig.arms[i].rotation.set((-.24+.055*relax)*a,0,(i?1:-1)*(.14+(.32+.045*breath)*a));
    rig.legs[i].rotation.x=(i?1:-1)*.32*Math.sin(12*t)*(1-a);
   }
   rig.syncTonPose(false,null,{time:t,dt,closedEyes:pose.eyes,motion:0});

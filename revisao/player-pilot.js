@@ -2,7 +2,7 @@ import * as T from '../three.module.js';
 import {GLTFLoader} from '../farmer-ton/vendor/GLTFLoader.js';
 import {createCharacterRig} from '../personagens/character-rig.mjs';
 import {decodeLook,normalizeLook} from '../personagens/character-look.mjs';
-const {makeAvatar}=createCharacterRig(T);
+const {makeAvatar}=createCharacterRig(T,GLTFLoader);
 const norm=n=>n.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w-]/g,'').toLowerCase();
 let asset;
 function load(){return asset??=new GLTFLoader().loadAsync(new URL('../personagens/avatar-modular.glb',import.meta.url).href).then(g=>g.scene).catch(e=>{asset=null;throw e});}

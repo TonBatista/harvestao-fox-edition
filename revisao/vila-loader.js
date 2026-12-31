@@ -1,3 +1,5 @@
+import curves626 from '../humano.js';
+import {legs as sample626} from '../ciclos626.js';
 import * as T from '../three.module.js';
 import {GLTFLoader} from '../farmer-ton/vendor/GLTFLoader.js';
 import {presets} from './vila-presets.js?v=0.60.25';
@@ -76,6 +78,12 @@ export async function instantiate(id,options={}){
   const {b,rest,axis,inv}=binds.get(key);
   q.setFromEuler(e.set(x,y,z));b.quaternion.copy(rest).multiply(inv).multiply(q).multiply(axis);
  }
+ const targets=Object.entries(curves626).flatMap(([name,keys])=>{
+  const j=binds.get(norm(name));
+  if(!j||((id==='batista'||id==='emerson')&&/braço|Mão|ombro|cotovelo/i.test(name)))return [];
+  return [{...j,keys}];
+ });
+ const qb=q.clone(),qc=q.clone();
  const state={id,time:0,phase:0,yaw:0};
  const pivot=new T.Group();pivot.name='npc-'+id;pivot.add(root);pivot.scale.setScalar(.82*cfg.scale);
  // Calibrate the floor against the two skinned soles in the bind pose.
@@ -197,6 +205,14 @@ export async function instantiate(id,options={}){
    joint('apoiodoombro'+dir,swing*.51,0,-dir*.214);
    joint('antebraco'+dir,elbow,0,-dir*.046);
    joint('apoiodocotovelo'+dir,elbow*.5,0,-dir*.023);
+  }
+  if(m>0){
+   const phase=((state.phase/(2*Math.PI))%1+1)%1;
+   for(const {b,rest,inv,axis,keys} of targets){
+    sample626(q,qb,qc,keys,phase,T.MathUtils.smoothstep(Math.abs(speed),1.8,3.7));
+    qc.copy(rest).multiply(inv).multiply(q).multiply(axis);
+    b.quaternion.slerp(qc,m);
+   }
   }
   special(action?.time??state.time,role,m,stride);
   plant();

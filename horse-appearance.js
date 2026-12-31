@@ -29,9 +29,9 @@ export const HORSE_TYPES=Object.freeze([{id:'cavalo',name:'Cavalo'},{id:'ponei',
 export const HORSE_FEET=Object.freeze([{id:'lisas',name:'Patas lisas'},{id:'peludas',name:'Patas peludas'}].map(Object.freeze));
 export const PONY_HEIGHT=.80;
 const val=(arr,v,def)=>arr.some(x=>x.id===v)?v:def;
-export function horseAppearance(value){return {mane:val(HORSE_MANES,value?.mane,'natural'),coat:val(HORSE_COATS,value?.coat,'canela'),hair:val(HORSE_HAIR_COLORS,value?.hair,'natural'),body:val(HORSE_TYPES,value?.body,'cavalo'),feet:val(HORSE_FEET,value?.feet,'lisas')}}
+export function horseAppearance(value){return {...(['longa','curta'].includes(value?.tail)?{tail:value.tail}:{}),mane:val(HORSE_MANES,value?.mane,'natural'),coat:val(HORSE_COATS,value?.coat,'canela'),hair:val(HORSE_HAIR_COLORS,value?.hair,'natural'),body:val(HORSE_TYPES,value?.body,'cavalo'),feet:val(HORSE_FEET,value?.feet,'lisas')}}
 export function horseAppearanceLabel(value){const a=horseAppearance(value);return HORSE_TYPES.find(x=>x.id===a.body).name+' '+HORSE_COATS.find(x=>x.id===a.coat).name.toLowerCase()+' · crina '+HORSE_MANES.find(x=>x.id===a.mane).name.toLowerCase()+(a.feet==='peludas'?' · patas peludas':'')}
-export function selectHorseAppearance(horse,values){if(!horse)return false;const prev=horseAppearance(horse.appearance),next=horseAppearance({...prev,...values});horse.appearance=next;return Object.keys(next).some(k=>prev[k]!==next[k])}
+export function selectHorseAppearance(horse,values){if(!horse)return false;const prev=horseAppearance(horse.appearance),next=horseAppearance({...prev,...values});horse.appearance=next;return prev.tail!==next.tail||Object.keys(next).some(k=>prev[k]!==next[k])}
 export const HARAS_PRESETS=Object.freeze([
  {id:'canela',name:'Canela',mane:'natural',coat:'canela'},
  {id:'aurora',name:'Aurora',mane:'longa',coat:'palomino',hair:'creme',feet:'peludas'},

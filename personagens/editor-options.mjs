@@ -31,7 +31,7 @@ const hair={
 };
 const cloth={plain:'#a27c5a',plaid:'repeating-linear-gradient(90deg,#802e36aa 0 4px,#dcb08475 4px 8px),repeating-linear-gradient(#bd7259 0 4px,#e6c292 4px 8px)',wool:'repeating-linear-gradient(67deg,#8e765d 0 1px,#dbc3a0 1px 4px)',holiday:'repeating-linear-gradient(#24694a 0 4px,#f7d8a1 4px 6px,#973d35 6px 12px)'};
 export function optionArt(key,id){
- if(key==='outfit'){const [d,c,hi,detail]=outfits[id];return svg('<path d="'+d+'" fill="'+c+'" stroke="#73583c" stroke-width="1.6" stroke-linejoin="round"/><path d="'+detail+'" fill="none" stroke="'+hi+'" stroke-width="1.7" stroke-linejoin="round"/>');}
+ if(key==='outfit'){const [d,c,hi,detail]=outfits[id==='original'?'overalls':id];return svg('<path d="'+d+'" fill="'+c+'" stroke="#73583c" stroke-width="1.6" stroke-linejoin="round"/><path d="'+detail+'" fill="none" stroke="'+hi+'" stroke-width="1.7" stroke-linejoin="round"/>');}
  if(key==='hat'&&hats[id]){const [crown,brim,c]=hats[id];return svg('<path d="'+brim+'" fill="'+c+'" stroke="#68513d" stroke-width="1.5"/><path d="'+crown+'" fill="'+c+'" stroke="#68513d" stroke-width="1.5"/><path d="M14 27q11 4 20-1" fill="none" stroke="#ede0b2" stroke-opacity=".68" stroke-width="1.6"/>'+(id==='Mineiro'?'<rect x="27" y="20" width="10" height="8" rx="2" fill="#f2db84" stroke="#5d5739"/>':''));}
  if(key==='hair-style'){return svg('<path d="M13 23q0-14 11-14 11 0 11 14v5q-3 11-11 11-8 0-11-11Z" fill="#ecc39c" stroke="#906745" stroke-width="1.4"/><path d="'+hair[id]+'" fill="#815237" stroke="#523929" stroke-width="1.6" stroke-linejoin="round"/><path d="M16 17q5-5 10-5" fill="none" stroke="#c49461" stroke-width="1.5" stroke-linecap="round"/>');}
  if(key==='fabric')return '<span class="swatch" style="background:'+cloth[id]+'"></span>';

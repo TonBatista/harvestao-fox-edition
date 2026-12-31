@@ -1,9 +1,10 @@
 import {FABRIC_IDS} from './field-fabric.mjs';
+import {originalLook} from './original.mjs';
 export const LOOK_VERSION=1;
 const options=Object.freeze({
  face:['M','F'],hair:['short','braids','crop','swept','curls','waves','bob','bun','spiky','sidebraid'],shape:['Classic','Esbelto','Robusto','Forte'],
  fabric:FABRIC_IDS,
- outfit:['field','overalls','safari','explorer','rain'],
+ outfit:['field','original','overalls','safari','explorer','rain'],
  hat:['none','Bone','Invertido','Safari','Bucket','Gorro','Ushanka','Newsboy','Turban','Bandana','Mineiro'],
  beard:['none','moustache','full','goatee','stubble'],trim:['none','scarf','shawl','apron','vest','cord'],glasses:['none','glasses','roundGlasses'],
  accessory:['none','Mochila','Binoculo','Cantil']
@@ -16,6 +17,7 @@ export function normalizeLook(value={}){
  for(const [k,d] of Object.entries({sleeve:1,pants:0,silhouette:1,collar:.5}))result[k]=Number.isFinite(s[k])?Math.max(0,Math.min(1,s[k])):d;
  result.scale=Number.isFinite(s.scale)?Math.max(.72,Math.min(1.08,s.scale)):1;
  result.colors=Object.fromEntries(Object.entries(colors).map(([key,fallback])=>[key,typeof s.colors?.[key]==='string'&&/^#[0-9a-f]{6}$/i.test(s.colors[key])?s.colors[key].toLowerCase():fallback]));
+ if(['safari','field','rain','explorer'][s.season-1]===result.outfit&&Number.isInteger(s.season))result.season=s.season;
  return result;
 }
 export function encodeLook(look){return {version:LOOK_VERSION,look:normalizeLook(look)}}
@@ -28,6 +30,14 @@ const oldOutfit={summer:'safari',camping:'explorer',rain:'rain',winter:'field','
 // Return null for unported gear: leave the existing avatar and profile unchanged.
 export function lookFromLegacyProfile(profile={}){
  const {outfit,hat='none',hairstyle='default',avatarAccessory='none'}=profile??{};
+ if(outfit==='overalls'&&hat==='cap'&&avatarAccessory==='none'&&['default','short','braids'].includes(hairstyle)){
+  const p=originalLook(profile.sex==='female'?'F':'M');
+  if(hairstyle==='braids'||(hairstyle==='default'&&profile.braids&&p.face==='F'))p.hair='braids';
+  for(const [k,key,neutral] of [['hair','hairColor','#6c492d'],['top','shirtColor','#eee7d3'],['pants','clothesColor','#777181'],['hat','hatColor','#958e61']]){
+   if(profile[key]&&(profile[key+'Custom']||profile[key]!==neutral))p.colors[k]=profile[key];
+  }
+  return normalizeLook(p);
+ }
  if(!Object.hasOwn(oldOutfit,outfit)||!Object.hasOwn(oldHat,hat)||
     !['default','short','braids'].includes(hairstyle)||avatarAccessory!=='none')return null;
  const female=profile.sex==='female';

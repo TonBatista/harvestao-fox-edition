@@ -41,18 +41,19 @@ export function mountRuralEconomy({state,world,open,close,result,save,hud,profil
   const e=economyState(state),selected=horseAppearance(draft);
   const show=(next=selected,tab=section)=>horseStyling(purchase,next,tab);
   const canEdit=!no()&&!world.horseRiding;
-  const apply=next=>{selectHorseAppearance(e.horse,next);world.invalidate?.();save();hud();};
+  const apply=next=>{selectHorseAppearance(e.horse,{tail:"natural",...next});world.invalidate?.();save();hud();};
   const choose=(values)=>{const next=horseAppearance({...selected,...values});if(!purchase)apply(next);show(next)};
   const sections=[
    {key:'presets',name:'Combinações do Haras',img:'haras-preset-pipoca.webp'},
    {key:'body',name:'Raça · cavalo ou pônei',img:'haras-tipo-ponei.webp',options:HORSE_TYPES,prefix:'haras-tipo-'},
    {key:'mane',name:'Formato da crina',img:'haras-crina-ondulada.webp',options:HORSE_MANES,prefix:'haras-crina-'},
+   {key:'tail',name:'Comprimento da cauda',img:'haras-crina-natural.webp',options:['natural','curta','longa'].map(id=>({id,name:id[0].toUpperCase()+id.slice(1)})),prefix:'haras-crina-'},
    {key:'coat',name:'Cor e manchas da pelagem',img:'haras-pelagem-pampa.webp',options:HORSE_COATS,prefix:'haras-pelagem-'},
    {key:'hair',name:'Cor da crina e cauda',img:'haras-cabelo-prata.webp',options:HORSE_HAIR_COLORS,prefix:'haras-cabelo-'},
    {key:'feet',name:'Pelos nas patas',img:'haras-patas-peludas.webp',options:HORSE_FEET,prefix:'haras-patas-'}
   ];
   const tab=sections.find(x=>x.key===section);
-  const buttons=section==='main'?sections.map(x=>({name:x.name,img:x.img,disabled:!canEdit,run:()=>show(selected,x.key)})):section==='presets'?HARAS_PRESETS.map(p=>({name:(Object.keys(selected).every(k=>selected[k]===p[k])?'✓ ':'')+p.name+' · '+HORSE_TYPES.find(x=>x.id===p.body).name+' '+HORSE_COATS.find(x=>x.id===p.coat).name.toLowerCase()+(p.feet==='peludas'?' · patas peludas':''),img:'haras-preset-'+p.id+'.webp',disabled:!canEdit,run:()=>choose(p)})):tab.options.map(o=>({name:(selected[section]===o.id?'✓ ':'')+o.name,img:tab.prefix+o.id+'.webp',disabled:!canEdit,run:()=>choose({[section]:o.id})}));
+  const buttons=section==='main'?sections.map(x=>({name:x.name,img:x.img,disabled:!canEdit,run:()=>show(selected,x.key)})):section==='presets'?HARAS_PRESETS.map(p=>({name:(Object.keys(selected).every(k=>selected[k]===p[k])?'✓ ':'')+p.name+' · '+HORSE_TYPES.find(x=>x.id===p.body).name+' '+HORSE_COATS.find(x=>x.id===p.coat).name.toLowerCase()+(p.feet==='peludas'?' · patas peludas':''),img:'haras-preset-'+p.id+'.webp',disabled:!canEdit,run:()=>choose(p)})):tab.options.map(o=>({name:((selected[section]??'natural')===o.id?'✓ ':'')+o.name,img:tab.prefix+o.id+'.webp',disabled:!canEdit,run:()=>choose({[section]:o.id})}));
   if(section!=='main')buttons.unshift({name:'Voltar às opções',run:()=>show(selected,'main')});
   else {
    if(purchase)buttons.push({name:'Comprar este cavalo · 2500 G',primary:true,disabled:!canEdit||e.horse.owned||state.money<2500,run:action(()=>{if(e.horse.owned||state.money<2500)return {changed:false,message:'Compra indisponível.'};state.money-=2500;e.horse.owned=true;e.horse.area='farm';e.horse.x=22;e.horse.z=18;e.horse.angle=Math.PI;e.horse.cartAttached=false;selectHorseAppearance(e.horse,selected);return {changed:true,message:'Seu companheiro foi enviado à fazenda.'}},haras)});

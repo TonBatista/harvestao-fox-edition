@@ -1,3 +1,5 @@
+import humano from '../humano.js';
+import {frame,legs as stridePose} from '../ciclos626.js';
 import {createPlayerPilot} from '../revisao/player-pilot.js';
 import {poseSaddleLeg} from './rider-saddle-pose.js?v=1';
 import * as T from '../three.module.js';
@@ -46,6 +48,8 @@ export function installTonFarmer(legacy,_data,initialProfile={},onVisualChange=(
  }
  const skeleton=new T.Skeleton([root,h,...arms,legs[0],knees[0],feet[0],legs[1],knees[1],feet[1],...elbows,...kneeSupports,...elbowSupports,...shoulderSupports,...hands,...fingers,...thumbs,...hairBones]);
  group.updateWorldMatrix(true,true);
+ const curves=skeleton.bones.filter(b=>humano[b.name]).map(b=>[b,humano[b.name]]);
+ const qa=new T.Quaternion(),qb=qa.clone(),qc=qa.clone();
  const atelier=installAtelier(group,skeleton,onVisualChange);
  const pilot=createPlayerPilot({body:legacy.body,legacyRig:group,skeleton,onVisualChange});
  function setAppearance(profile={}){
@@ -96,7 +100,7 @@ export function installTonFarmer(legacy,_data,initialProfile={},onVisualChange=(
   for(let i=0;i<2;i++){
    const src=legacy.arms[i].rotation,dir=i===0?-1:1;
    const gesture=secondary.arm[i], free=(i===1&&holding)?.23:1;
-   const flex=.11+Math.max(0,-src.x)*.20+Math.max(0,src.x)*.10+gesture.flex*free;
+   const flex=(i===1&&pose.social?pose.social.flex:0)+.11+Math.max(0,-src.x)*.20+Math.max(0,src.x)*.10+gesture.flex*free;
    const q=gesture.shoulder;
    arms[i].position.set(REST.shoulder[0]*dir+q.x*free,REST.shoulder[1]+q.y*free,REST.shoulder[2]+q.z*free);
    shoulderSupports[i].position.set(REST.shoulder[0]*dir+q.x*.51*free,REST.shoulder[1]+q.y*.51*free,REST.shoulder[2]+q.z*.51*free);
@@ -119,11 +123,30 @@ export function installTonFarmer(legacy,_data,initialProfile={},onVisualChange=(
    legs[i].rotation.copy(legacy.legs[i].rotation);
    knees[i].rotation.copy(legacy.knees[i].rotation);
    feet[i].rotation.copy(legacy.feet[i].rotation);
-   if(seated){poseSaddleLeg(legs[i],knees[i],feet[i],dir);kneeSupports[i].quaternion.identity().slerp(knees[i].quaternion,.5);}
+   if(seated&&!pose.mounting){poseSaddleLeg(legs[i],knees[i],feet[i],dir);kneeSupports[i].quaternion.identity().slerp(knees[i].quaternion,.5);}
    else {kneeSupports[i].rotation.copy(knees[i].rotation);kneeSupports[i].rotation.x*=.5;}
   }
+  root.quaternion.identity();
+  if(!pose.suspended&&!pose.social&&!harvest&&!carrying&&!seated&&!reins&&!pose.wheel){
+   const hoe=pose.hoe,phase=((gait/(2*Math.PI))%1+1.5)%1;
+   const w=hoe!=null?Math.min(1,hoe*8,(1-hoe)*6):pose.acting?0:motion;
+   for(const [bone,keys] of curves){
+    if(w<=0||holding&&hoe==null&&/braço|ombro|cotovelo|Mão/i.test(bone.name))continue;
+    if(hoe!=null)frame(qa,qb,keys,60,28,hoe,true);
+    else stridePose(qa,qb,qc,keys,phase,pose.runBlend||0);
+    bone.quaternion.slerp(qa,w);
+   }
+  }
   plant.update(pose);
-   if(harvest)applyReach(harvest);
+   if(harvest){
+    const pulse=Math.sin(18*time)*harvest.weight;
+    if(pose.collection==='milk'||pose.collection==='wool'){
+     palmGoal.copy(harvest.goal);
+     if(pose.collection==='milk')palmGoal.y+=.036*pulse;
+     else palmGoal.x+=.06*pulse;
+     applyReach({...harvest,goal:palmGoal});
+    }else applyReach(harvest);
+   }
    if(pose.wheel)for(let i=0;i<2;i++){
     palmGoal.copy(pose.wheel[i]);
     applyReach({goal:palmGoal,weight:1},i);
@@ -138,11 +161,11 @@ export function installTonFarmer(legacy,_data,initialProfile={},onVisualChange=(
    pilot.sync(secondary,seated||reins,carrying);
   if(tool?.visible&&tool.parent){
    hands[1].updateWorldMatrix(true,false);
-   grip.setFromMatrixPosition(hands[1].matrixWorld);
+   handGripWorld(1,grip);
    tool.parent.worldToLocal(grip);
    // Keep existing tool meshes and logic; align the legacy grip pivot to the
-   // weighted wrist. Bound corrections so accessory bounds remain stable.
-   tool.position.set(T.MathUtils.clamp(grip.x,-.11,.11),T.MathUtils.clamp(grip.y+.35,-.12,.12),T.MathUtils.clamp(grip.z-.075,-.12,.12));
+   // center of the gloved palm before the shaft rotates.
+   tool.position.set(grip.x,grip.y+.35,grip.z-.075);
   }
  }
  const avatarReady=setAppearance(initialProfile);
