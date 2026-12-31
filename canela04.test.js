@@ -86,3 +86,52 @@ test('Canela08 • inclinação do corpo e apoio no declive da vila em dois sent
   assert.ok(Math.cos(angle)*art.horse.rotation.x>.1&&Math.abs(low)<.015);
  }
 });
+
+test('Canela10 • focinho centrado na malha, rédeas simétricas e cauda com balanço bilateral',async()=>{
+ const root=new T.Group(),head=new T.Group(),a={},av=horseVisual(root,head,async()=>src,()=>a);
+ await av.request();
+ const m=av.model.getObjectByName('Canela'),p=m.geometry.attributes.position,tag=m.geometry.attributes._part,v=new T.Vector3();
+ const muzzle=[],tail=[];
+ for(let i=0;i<p.count;i++){
+  if(tag.getX(i)===1&&p.getZ(i)>1.10)muzzle.push(i);
+  if(tag.getX(i)===2&&p.getZ(i)<-.95)tail.push(i);
+ }
+ assert.ok(muzzle.length>40&&tail.length>60);
+ const centroid=ids=>ids.reduce((x,i)=>x+m.getVertexPosition(i,v).x,0)/ids.length;
+ const bounds=ids=>[Math.min(...ids.map(i=>p.getX(i))),Math.max(...ids.map(i=>p.getX(i)))];
+ const [lo,hi]=bounds(muzzle);
+ assert.ok(Math.abs(lo+hi)<.025,'a geometria de descanso do focinho não pode ter rotação lateral embutida');
+ function tick(t,pace,steer=0,gait=null){
+  av.update(1/30,t,gait,{mounted:!!pace,moving:!!pace,pace,turn:steer},{air:0});
+  root.updateMatrixWorld(true);m.updateMatrixWorld(true);
+  return [centroid(muzzle),centroid(tail)];
+ }
+ const [left,right]=head.reinAnchors.map(x=>x.getWorldPosition(new T.Vector3()));
+ assert.ok(left.x<-.15&&right.x>.15&&Math.abs(left.x+right.x)<.025&&Math.abs(left.z-right.z)<.025);
+ let t=0;
+ for(let pace of [0,1,2,3]){
+  const xx=[],yy=[];
+  for(let i=0;i<360;i++){const [x,y]=tick(t+=1/30,pace);if(i>100){xx.push(x);yy.push(y)}}
+  assert.ok(Math.abs(xx.reduce((x,y)=>x+y,0)/xx.length)<.04,'direção do focinho não deve ficar presa a um lado');
+  assert.ok(Math.min(...yy)<-.10&&Math.max(...yy)>.09,'cauda deve balançar para ambos os lados');
+ }
+ for(const steer of [1,-1]){
+  let x;
+  for(let i=0;i<100;i++)[x]=tick(t+=1/30,2,steer);
+  assert.ok(x*steer>.035,'guinada acompanha a curva sem viés');
+  for(let i=0;i<90;i++)[x]=tick(t+=1/30,2,0);
+  assert.ok(Math.abs(x)<.025,'retorna ao centro depois da curva');
+ }
+ for(const length of ['longa','curta']){
+  a.tail=length;const xx=[];
+  for(let i=0;i<150;i++)xx.push(tick(t+=1/30,0)[1]);
+  console.log('tail variant',length,Math.max(...xx)-Math.min(...xx));assert.ok(Math.max(...xx)-Math.min(...xx)>.10,'movimento permanece nas caudas do Haras');
+ }
+ // Beber não deixa o cavalo congelado nem deslocado depois de voltar.
+ a.tail='natural';const drinking=[];
+ for(let i=0;i<180;i++)drinking.push(tick(t+=1/30,0,0,{lower:1,time:2,stage:'sip'})[1]);
+ console.log("drinking tail",Math.max(...drinking)-Math.min(...drinking));assert.ok(Math.max(...drinking)-Math.min(...drinking)>.15);
+ for(let i=0;i<120;i++)tick(t+=1/30,2);
+ assert.ok(Math.abs(centroid(muzzle))<.025);
+ av.dispose();
+});

@@ -105,7 +105,23 @@ export function canelaMotion(model,sample,appearance,gear){
   return list.filter((_,j)=>j%Math.max(1,Math.floor(list.length/8))===0);
  });
  const v=new T.Vector3(),local=new T.Matrix4();
- let phase=0,speed=0,turn=0,drinking=false;
+ let phase=0,speed=0,turn=0,lookYaw=0,drinking=false;
+ // Swing the solid tail sideways by bending all three bones, not just
+ // twisting around the vertical axis. The delayed wave follows the root.
+ function tailMotion(time,u,drive,air=0){
+  const f=Math.sin(time*2.55);
+  for(const [i,n] of ['raiz','meio','ponta'].entries()){
+   const lag=i*.42,wave=Math.sin(time*2.55-lag);
+   const flick=Math.sin(time*5.1-lag)*Math.pow(Math.abs(f),5);
+   pose('cauda_'+n,-drive*(.075+.035*Math.sin(2*u-i*.53))+.04*Math.sin(time*1.5-lag)+.055*air,
+    .065*wave+.045*turn,.14*wave+.045*flick+.045*drive*Math.sin(u-lag));
+  }
+ }
+ function yaw(n,amount){
+  const k=rest.get(n);
+  tmp.setFromAxisAngle(axis.set(0,1,0),amount);
+  k.b.quaternion.multiply(k.axis).multiply(tmp).multiply(inv.copy(k.axis).invert());
+ }
  model.position.z=-.20;
  look(appearance());
  return (dt,time,gait,motion,style)=>{
@@ -117,13 +133,13 @@ export function canelaMotion(model,sample,appearance,gear){
    const at=gait.stage==='raise'?1-.27*lower:gait.stage==='sip'?.27+.45*Math.min(1,gait.time/4.5):.27*lower;
    for(const k of tracks)k.b.quaternion.copy(k.q);
    root.position.copy(base);
-   sample('Beber',at);drinking=true;speed=0;return;
+   sample('Beber',at);drinking=true;speed=0;turn=lookYaw=0;tailMotion(time,0,0);return;
   }
   if(drinking){sample('Passo',0);drinking=false}
   const moving=motion.moving||gait?.moving;
   const goal=moving?(motion.pace??(motion.reverse?1:gait?.walking?1:motion.mounted?3:2)):0;
   speed+=(goal-speed)*(1-Math.exp(-dt*(goal?7:11)));
-  turn+=((motion.turn||0)-turn)*(1-Math.exp(-dt*6));
+  turn+=(clamp(motion.turn||0,-1,1)-turn)*(1-Math.exp(-dt*7));
   const trot=smooth(speed,1,2),gallop=smooth(speed,2,3),drive=smooth(speed,0,.94);
   // Quadril ao boleto mede 0,72 no rig. O casco recua a distância
   // percorrida pelo corpo durante a fração de apoio da passada.
@@ -134,8 +150,8 @@ export function canelaMotion(model,sample,appearance,gear){
   model.userData.stridePhase=phase;
   const u=phase*TAU,pulse=Math.sin(u*2-.34),air=style.air||0;
   root.position.copy(base);
-  pose('pescoco',.023*Math.sin(time*1.8)+drive*(.045*pulse+.048*gallop*Math.sin(u)),turn*.105,.022*turn);
-  pose('cabeca',.026*Math.sin(time*2.1-.8)-.024*drive*pulse,turn*.065);
+  pose('pescoco',.023*Math.sin(time*1.8)+drive*(.045*pulse+.048*gallop*Math.sin(u)),0,.022*turn);
+  pose('cabeca',.026*Math.sin(time*2.1-.8)-.024*drive*pulse,0);
   pose('tronco',.004*drive*pulse,0,.016*drive*Math.sin(u)-turn*.044);
   for(const side of ['D','E']){
    const d=side==='D'?1:-1;
@@ -143,7 +159,7 @@ export function canelaMotion(model,sample,appearance,gear){
    for(const [k,t] of [['alta',0],['baixa',.7]])pose('crina_'+k+'_'+side,-drive*(.09+.07*Math.sin(u*2-t)),0,d*.05*Math.sin(time*2+t));
   }
   pose('franja',-.045*drive*pulse);pose('crina_ponta',-.10*drive*Math.sin(2*u-.94));
-  for(const [i,n] of ['raiz','meio','ponta'].entries())pose('cauda_'+n,-drive*(.10+.042*Math.sin(2*u-i*.53)),.115*Math.sin(time*2.15-i*.58)+turn*.074);
+  tailMotion(time,u,drive,air);
   if(!tracks.length||air>0)feet.forEach((s,i)=>{
    const [sweep,lift]=hoofCycle(i,phase,trot,gallop);
    const bend=lift*(i<2?1:-1)*(.82+.35*trot+.08*gallop)*drive;
@@ -163,6 +179,11 @@ export function canelaMotion(model,sample,appearance,gear){
    tmp.copy(q).multiply(axis).multiply(qa).multiply(inv.copy(axis).invert());
    b.quaternion.slerp(tmp,mix);
   }
+  // The clips are sagittal only. Layer a centred, bounded look after gait
+  // blending so steering cannot pin the head or be overwritten by the clips.
+  const wanted=turn*.105+(1-drive)*(.085*Math.sin(time*.85)+.035*Math.sin(time*1.63));
+  lookYaw+=(wanted-lookYaw)*(1-Math.exp(-dt*5));
+  yaw('pescoco',lookYaw*.58);yaw('cabeca',lookYaw*.42);
   model.updateWorldMatrix(true,true);
   // Refresh attached-skin inverse before CPU sole samples, even on frames without a draw.
   body.updateMatrixWorld(true);
