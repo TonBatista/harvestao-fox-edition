@@ -968,7 +968,7 @@ pickup.cab?.lights(pickupPowered?lampLevel:0,pickupPowered&&lampNear(pickup.root
 if(!regions?.indoors)scene.fog.color.copy(scene.background);
 ruralNight.update(dt,{phase:ruralPhase,regionRoot:regions?.isFarm?farmStructures.root:regions?.active.root,id:regions?.active.id,player:state.player,indoors:!!regions?.indoors,weather:state.weather,season:state.season,bounds:regions?.active.bounds,heightAt:(x,z)=>terrainHeight(regions?.active.id,x,z)});
 ruralRain.update(dt,{area:regions?.active.id,center:look,bounds:regions?.active.bounds,heightAt:strideGround,indoors:!!regions?.indoors,weather:state.weather,season:state.season,viewSpan:Math.max(camera.right,camera.top)/camera.zoom});
-updateGrassField(dt);lens.render(scene,camera,inCoop);renderDirty=false}
+updateGrassField(dt,ruralPhase);lens.render(scene,camera,inCoop);renderDirty=false}
 let frameAverage=16.7,slowSeconds=0,fastSeconds=0,qualityCooldown=0;
 function observeFrame(milliseconds){
  if(!Number.isFinite(milliseconds)||milliseconds<1)return;const seconds=Math.min(.25,milliseconds/1000),sample=Math.min(100,milliseconds);
@@ -983,7 +983,7 @@ function observeFrame(milliseconds){
 
 let grassActorsRegion=null,grassResidents=[];
 const grassActorPosition=new T.Vector3();
-function updateGrassField(dt){
+function updateGrassField(dt,phase){
  const active=regions?.active,inside=!!regions?.indoors;
  if(!active||inside){updateGrassMotion({time:t,dt,area:active?.id,enabled:false});return}
  if(active!==grassActorsRegion){
@@ -1003,7 +1003,7 @@ function updateGrassField(dt){
  for(const o of grassResidents)add(o,.65,.85);
  for(const p of transportedHerd.photoSubjects||[])if(['cow','sheep','chicken'].includes(p.speciesId))add(p.object,p.speciesId==='cow'?.78:.43,.72);
  candidates.sort((a,b)=>a.d-b.d);
- updateGrassMotion({time:t,dt,area:active.id,wind:state.weather==='rain'?1.48:1,player,others:candidates.slice(0,3)});
+ updateGrassMotion({time:t,dt,area:active.id,wind:state.weather==='rain'?1.48:1,sun:(1-(phase?.night??0))*(state.weather==='rain'?.10:1),origin:active.mapOrigin??districts[active.id]??[0,0],player,others:candidates.slice(0,3)});
 }
 function movingGrassStrength(){return .60+.40*Math.min(1,Math.abs(speed)/1.7)}
 
