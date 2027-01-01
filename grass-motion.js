@@ -8,29 +8,44 @@ export const grassUniforms={
  foxGrassWind:{value:1},
  foxGrassActors:{value:Array.from({length:GRASS_ACTORS},()=>new T.Vector4(0,0,0,0))}
 };
-const prior=[];let lastArea=null;
-// Reuse the two newest footfall locations and let them spring back smoothly.
-// Teleport/region transitions cannot leave a wake in a different district.
+// Wind speed is intentionally slow: broad moving bands, not a per-leaf wobble.
+// Values in metres and radians/second. Shared with the numerical checks.
+export const MEADOW_BREEZE=Object.freeze({base:.036,gust:.019,slow:.007,lateral:.004,
+ primaryTime:.57,secondaryTime:.34,lateralTime:.41,
+ primarySpace:.31,secondarySpace:.17,lateralSpace:.21});
+export function sampleMeadowWind(x,z,time,strength=1){
+ const w=MEADOW_BREEZE,forward=.84*x+.55*z,cross=-.55*x+.84*z;
+ const main=w.base+w.gust*Math.sin(w.primaryTime*time-w.primarySpace*forward)+w.slow*Math.sin(w.secondaryTime*time+w.secondarySpace*cross+1.4);
+ const side=w.lateral*Math.sin(w.lateralTime*time-w.lateralSpace*cross);
+ return [(main*.84-side*.55)*strength,(main*.55+side*.84)*strength];
+}
+const wake=[new T.Vector2(),new T.Vector2()];let lastArea=null,lastPlayer=null,contactStrength=0,windStrength=1;
+// A continuously following wake replaces discretely stamped footprints.
+// It remains local, releases exponentially, and is reset on area transitions.
 export function updateGrassMotion({time=0,dt=0,area='',enabled=true,wind=1,player,others=[]}={}){
- const uniforms=grassUniforms,slots=uniforms.foxGrassActors.value;
- uniforms.foxGrassTime.value=time;uniforms.foxGrassWind.value=enabled?wind:0;
- if(area!==lastArea||!enabled){prior.length=0;lastArea=area}
+ const uniforms=grassUniforms,slots=uniforms.foxGrassActors.value,step=Math.max(0,Math.min(5,Number(dt)||0));
+ const changed=area!==lastArea;
+ uniforms.foxGrassTime.value=time;
+ if(changed||!enabled){lastPlayer=null;contactStrength=0;lastArea=area;windStrength=enabled?Math.min(1.32,Math.max(0,wind)):0}
+ if(enabled)windStrength+=(Math.min(1.32,Math.max(0,wind))-windStrength)*(1-Math.exp(-step*.65));
+ uniforms.foxGrassWind.value=enabled?windStrength:0;
  for(const v of slots)v.set(0,0,0,0);
  if(!enabled||!player)return;
  const {x,z}=player;
  if(!Number.isFinite(x)||!Number.isFinite(z))return;
- const newest=prior[0];
- if(newest&&Math.hypot(x-newest.x,z-newest.z)>3.5)prior.length=0;
- if(!prior.length||Math.hypot(x-prior[0].x,z-prior[0].z)>.23){
-  prior.unshift({x,z,age:0});if(prior.length>3)prior.pop();
+ const reset=!lastPlayer||Math.hypot(x-lastPlayer.x,z-lastPlayer.y)>3.5;
+ if(reset){for(const p of wake)p.set(x,z);lastPlayer=new T.Vector2(x,z);contactStrength=0}
+ const speed=step>0?Math.hypot(x-lastPlayer.x,z-lastPlayer.y)/step:0;
+ const movement=Math.min(1,speed/1.65);
+ contactStrength+=(movement-contactStrength)*(1-Math.exp(-step*(movement>contactStrength?8:3.1)));
+ for(let i=0;i<wake.length;i++){
+  const p=wake[i],follow=i===0?5.6:2.9,a=1-Math.exp(-step*follow);
+  p.x+=(x-p.x)*a;p.y+=(z-p.y)*a;
+  const lag=Math.hypot(p.x-x,p.y-z),fade=Math.min(1,lag/.46)*contactStrength;
+  slots[i+1].set(p.x,p.y,(player.radius??.71)*.82,(i===0?.49:.29)*fade);
  }
- for(const p of prior)p.age+=dt;
- if(prior[0])prior[0].age=0;
+ lastPlayer.set(x,z);
  slots[0].set(x,z,player.radius??.71,player.strength??1);
- for(let i=1;i<=2;i++){
-  const p=prior[i];if(!p||p.age>=1.2)continue;
-  slots[i].set(p.x,p.z,(player.radius??.71)*.84,.64*Math.exp(-p.age*3.1));
- }
  let j=3;
  for(const p of others){
   if(j>=slots.length)break;
@@ -43,7 +58,7 @@ export function grassMotion(material,{flower=false,baked=false}={}){
  if(!material||material[motionTag])return material;
  material[motionTag]=true;material.userData.grassMotion=true;material.userData.verge=true;
  const before=material.onBeforeCompile,key=material.customProgramCacheKey?.call(material)||'';
- material.customProgramCacheKey=()=>key+'|fox-meadow-motion-v1-'+(flower?'flower':baked?'baked':'ribbon');
+ material.customProgramCacheKey=()=>key+'|fox-meadow-motion-v2-'+(flower?'flower':baked?'baked':'ribbon');
  material.onBeforeCompile=function(shader,renderer){
   before?.call(this,shader,renderer);
   Object.assign(shader.uniforms,grassUniforms);
@@ -64,27 +79,40 @@ uniform vec4 foxGrassActors[${GRASS_ACTORS}];
  vec3 grassWorld = (grassTransform * vec4(position,1.)).xyz;
  mat3 grassBasis = mat3(grassTransform);
  float grassHeight = ${baked?'1.': 'clamp(length(grassBasis[1]),.04,1.45)'};
- // A coherent gust travels down the slope. Fine motion follows later.
- float grassPhase = grassWorld.x*.81+grassWorld.z*.59;
- float grassGust = .063*sin(foxGrassTime*1.87-grassPhase) +
-                    .031*sin(foxGrassTime*3.13+grassWorld.z*.91+grassWorld.x*.39);
- float grassRipple = .021*sin(foxGrassTime*4.24-grassWorld.z*2.2+grassWorld.x*1.6);
- vec2 grassPush = vec2(.84,.55) * (.042+grassGust) + vec2(-.55,.84)*grassRipple;
- grassPush *= foxGrassWind;
- float grassPress = 0.;
+ // One directional low-frequency gust field. All leaves inside an
+ // instance sample its root, so they respond as one flexible clump, not
+ // as independently flickering vertices. Baked distant blades use a
+ // similarly broad field (less than .1 rad of phase across each leaf).
+ #ifdef USE_INSTANCING
+ vec2 grassWindPosition = grassTransform[3].xz;
+ #else
+ vec2 grassWindPosition = grassWorld.xz;
+ #endif
+ float grassForward=dot(grassWindPosition,vec2(.84,.55));
+ float grassCross=dot(grassWindPosition,vec2(-.55,.84));
+ float grassGust = ${MEADOW_BREEZE.base}+
+   ${MEADOW_BREEZE.gust}*sin(foxGrassTime*${MEADOW_BREEZE.primaryTime}-grassForward*${MEADOW_BREEZE.primarySpace})+
+   ${MEADOW_BREEZE.slow}*sin(foxGrassTime*${MEADOW_BREEZE.secondaryTime}+grassCross*${MEADOW_BREEZE.secondarySpace}+1.4);
+ float grassRipple = ${MEADOW_BREEZE.lateral}*sin(foxGrassTime*${MEADOW_BREEZE.lateralTime}-grassCross*${MEADOW_BREEZE.lateralSpace});
+ vec2 grassPush = (vec2(.84,.55)*grassGust+vec2(-.55,.84)*grassRipple)*foxGrassWind;
+ vec2 grassContact=vec2(0.);
+ float grassPress=0.,grassWeight=0.;
  for(int i=0;i<${GRASS_ACTORS};i++){
   vec4 actor=foxGrassActors[i];
   vec2 delta=grassWorld.xz-actor.xy;
   float d2=dot(delta,delta),r=max(actor.z,.001);
   if(actor.w>.001&&d2<r*r){
-   float fall=1.-smoothstep(r*.16,r,sqrt(d2));
+   float fall=1.-smoothstep(r*.18,r,sqrt(d2));
    float force=fall*actor.w;
-   grassPush+=delta*inversesqrt(max(d2,.012))*force*.31;
+   grassContact+=delta*inversesqrt(max(d2,.024))*force*.18;
    grassPress=max(grassPress,force);
+   grassWeight+=force;
   }
  }
- float pushSize=length(grassPush);grassPush*=min(1.,.46/max(pushSize,.0001));
- vec3 grassDelta=vec3(grassPush.x,-.16*grassPress,grassPush.y)*grassFlex*grassHeight;
+ // Overlapping wake/foot contacts must not stack into a violent kick.
+ grassPush+=grassContact/max(1.,grassWeight);
+ float pushSize=length(grassPush);grassPush*=min(1.,.26/max(pushSize,.0001));
+ vec3 grassDelta=vec3(grassPush.x,-.095*grassPress,grassPush.y)*grassFlex*grassHeight;
  // Inverse of the rotation/non-uniform scale, so every instance bends in
  // the same world-space breeze even when it has a different yaw or is mowed.
  transformed+=vec3(
