@@ -1,3 +1,4 @@
+import {lushGrassGeometry,meadowPatches,meadowColor} from './lush-grass.js';
 import {lawnKey,mow} from './lawn.js';
 import {leafLight} from './botanical.js';
 import * as T from './three.module.js';
@@ -96,9 +97,9 @@ function bladeBouquet(){
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.setIndex(indices);g.computeVertexNormals();return g;
 }
 
-export function makeLivingVerges({smallDevice=false}={}){
+export function makeLivingVerges({smallDevice=false,denseField=false}={}){
  const root=new T.Group();root.name='woven-3d-grass-verges';
- const geo=bladeBouquet(),flowers=flowerSprig(),dummy=new T.Object3D(),color=new T.Color(),material=new T.MeshStandardMaterial({vertexColors:true,roughness:.94,side:T.DoubleSide});
+ const geo=lushGrassGeometry(),flowers=flowerSprig(),dummy=new T.Object3D(),color=new T.Color(),material=new T.MeshStandardMaterial({vertexColors:true,roughness:.94,side:T.DoubleSide});
  leafLight(material);
  const flowerMaterial=new T.MeshStandardMaterial({vertexColors:true,roughness:.88,side:T.DoubleSide});
  const seasonColors=['#ffffff','#edeab8','#eacb81'];
@@ -137,6 +138,15 @@ export function makeLivingVerges({smallDevice=false}={}){
   for(const m of [...root.children]){root.remove(m);m.dispose();}
   const mask={field,tile,occupied:keys,lanes,footprints:footprints.map(p=>({...p,c:cos(p.angle||0),s:sin(p.angle||0)}))};
   const all=vergePoints(house,mask);
+  if(denseField){
+   // The field remains fully farmable. As soon as a tile is worked,
+   // its grass and the overhang of its neighbours are removed.
+   const fieldBox={x:field.x+(field.cols-1)*tile/2,z:field.z+(field.rows-1)*tile/2,w:field.cols*tile,d:field.rows*tile};
+   const clear=(x,z)=>Math.abs(z-1.1-1.34*sin(x*.287))>1.82&&[[0,0],[.29,0],[-.29,0],[0,.29],[0,-.29]].every(([u,v])=>lawnPointAllowed(x+u,z+v,mask));
+   for(const patch of meadowPatches(fieldBox,{clear,coarse:smallDevice,spacing:smallDevice?.45:.38})){
+    all.push(patch.map(p=>({...p,a:p.angle,height:p.height*.65,spread:p.scale,tone:0,dense:true})));
+   }
+  }
   // Small grass pockets flanking the doors. Reuse the same exclusion mask.
   const extra=[];
   for(const building of mask.footprints){
@@ -149,19 +159,20 @@ export function makeLivingVerges({smallDevice=false}={}){
   }
   if(extra.length)all.push(extra);
   for(const points of all){
-   const group=smallDevice?points.filter((_,i)=>i%3!==2):points;
+   const group=smallDevice&&!points[0]?.dense?points.filter((_,i)=>i%3!==2):points;
    if(!group.length)continue;
    const m=new T.InstancedMesh(geo,material,group.length);
+   if(group[0]?.dense)m.name='mowable-dense-pasture';
    m.receiveShadow=true;
    group.forEach((p,i)=>{
     dummy.position.set(p.x,.065,p.z);dummy.rotation.set(0,p.a,0);
     dummy.scale.set(p.spread,p.height,p.spread);dummy.updateMatrix();
-    m.setMatrixAt(i,dummy.matrix);index(m,i,p);m.setColorAt(i,color.set(palette[p.tone]));
+    m.setMatrixAt(i,dummy.matrix);index(m,i,p);m.setColorAt(i,p.dense?meadowColor(p.x,p.z,p.s,color):color.set(palette[p.tone]));
    });
    m.computeBoundingSphere();root.add(m);
   }
   const blooms=all.flatMap((patch,k)=>patch.filter((p,i)=>
-   i%(smallDevice?23:15)===0&&seed(i,k+25)>.15&&sin(p.x*.6+p.z*.7)>.20
+   i%(p.dense?85:smallDevice?23:15)===0&&seed(i,k+25)>.15&&sin(p.x*.6+p.z*.7)>.20
   ));
   if(blooms.length){
    const m=new T.InstancedMesh(flowers,flowerMaterial,blooms.length);m.name='native-courtyard-wildflowers';m.receiveShadow=true;

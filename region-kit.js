@@ -1,5 +1,6 @@
+import {meadowPatches,paintMeadowPatch,paintMeadowFlowers} from './lush-grass.js';
 import {beachPaint} from './ground-brush.js';
-import {streetTree,foliage,plantLeaves,leafyCrown,wildGrass,wildflowers} from './botanical.js';
+import {streetTree,foliage,plantLeaves,leafyCrown} from './botanical.js';
 import {applyPastelTerrain} from './farm-lookdev.js?v=0.61.0';
 import {colliderContains,compactSceneColliders} from './scene-collisions.js?v=0.47';
 import {weatherStone,weatherSoil} from './ground-weathering.js?v=0.55.0';
@@ -7,7 +8,7 @@ import * as T from './three.module.js';import {artisanMaterial,cottage} from './
 // Reusable leaf silhouettes: detailed crowns without individual leaf draw calls.
 const groundCache=new Map();
 const noise=n=>{const f=Math.sin(n*127.1+311.7)*43758.5453;return f-Math.floor(f)};
-function groundMaterial(kind,color){const key=kind+color;if(groundCache.has(key))return groundCache.get(key);const canvas=document.createElement('canvas');canvas.width=canvas.height=512;const c=canvas.getContext('2d');c.fillStyle=kind==='path'?'#8f8270':kind==='sand'?'#e6d7ad':'#a7b87c';c.fillRect(0,0,512,512);
+function groundMaterial(kind,color){const key=kind+color;if(groundCache.has(key))return groundCache.get(key);const canvas=document.createElement('canvas');canvas.width=canvas.height=512;const c=canvas.getContext('2d');c.fillStyle=kind==='path'?'#8f8270':kind==='sand'?'#e6d7ad':'#799c50';c.fillRect(0,0,512,512);
  if(kind==='path'){for(let row=-1;row<10;row++)for(let col=-1;col<10;col++){const n=row*71+col*19,x=col*59+(row%2)*29+noise(n)*5,y=row*55+noise(n+3)*6;c.fillStyle=['#c1bda6','#d5ceb6','#aaa991','#c9c6b0'][Math.abs(row+col)%4];c.beginPath();c.roundRect(x+3,y+3,49+noise(n+1)*7,45+noise(n+2)*5,10);c.fill();c.strokeStyle='#f3e8ca55';c.lineWidth=2;c.stroke();weatherStone(c,x+1,y+1,55,51,n+417)}}
  for(let i=0;i<(kind==='moss'?14000:6500);i++){const x=noise(i+801)*512,y=noise(i+901)*512;c.fillStyle=kind==='moss'?(i%3?'#344c241d':'#f0e5a52b'):(i%2?'#69563e20':'#fff5d52e');if(kind==='moss'){c.beginPath();c.moveTo(x,y);c.lineTo(x+.5+noise(i)*1.6,y-2-noise(i+7)*4);c.lineWidth=.65;c.strokeStyle=c.fillStyle;c.stroke()}else c.fillRect(x,y,.5+noise(i+10)*1.8,.6)}
  if(kind!=='path')weatherSoil(c,512,kind);
@@ -19,8 +20,27 @@ function groundMaterial(kind,color){const key=kind+color;if(groundCache.has(key)
 }
 
 
-const grassBlade=wildGrass();
-function meadow(k,grounds,paths,exclude,budget=2600){for(const field of grounds){const clear=(x,z)=>!exclude?.(x,z)&&!paths.some(p=>Math.abs(x-p.x)<p.w/2+.13&&Math.abs(z-p.z)<p.d/2+.13)&&!k.colliders.some(c=>c.r?Math.hypot(x-c.x,z-c.z)<c.r+.20:Math.abs(x-c.x)<c.w/2+.12&&Math.abs(z-c.z)<c.d/2+.12),count=Math.min(budget,Math.ceil(field.w*field.d*2.7)),points=[];for(let i=0;i<count*4&&points.length<count;i++){const x=field.x+(noise(i+71)-.5)*(field.w-.4),z=field.z+(noise(i+1701)-.5)*(field.d-.4);if(clear(x,z))points.push([x,z])}const m=new T.InstancedMesh(grassBlade,foliage('grass'),points.length),matrix=new T.Matrix4(),q=new T.Quaternion(),up=new T.Vector3(0,1,0),color=new T.Color();points.forEach(([x,z],i)=>{const size=(.75+noise(i+42)*.72)*(.88+.2*Math.sin(x*2.6+z));q.setFromAxisAngle(up,noise(i+97)*6.28);matrix.compose(new T.Vector3(x,field.y,z),q,new T.Vector3(size,size,size));m.setMatrixAt(i,matrix);color.setHSL(.216+noise(i)*.062,.36,.386+noise(i+9)*.16);m.setColorAt(i,color)});m.receiveShadow=true;m.castShadow=false;k.dynamic.add(m);wildflowers(k.dynamic,points,field.y)}}
+function meadow(k,grounds,paths,exclude,budget=2600,groundHeight){
+ const coarse=typeof matchMedia==='function'&&matchMedia('(pointer: coarse)').matches;
+ // Pre-index footprints so thick vegetation does not create a costly
+ // all-lawn × all-colliders search or touch the raised public paving.
+ const obstacles=new Map(),cell=4;
+ for(const c of k.colliders){
+  if(!Number.isFinite(c.x)||!Number.isFinite(c.z))continue;
+  const r=Math.max(c.r||0,c.rx||0,c.rz||0,Math.hypot(c.w||0,c.d||0)*.5)+.25;
+  for(let i=Math.floor((c.x-r)/cell);i<=Math.floor((c.x+r)/cell);i++)for(let j=Math.floor((c.z-r)/cell);j<=Math.floor((c.z+r)/cell);j++){
+   const key=i+':'+j;if(!obstacles.has(key))obstacles.set(key,[]);obstacles.get(key).push(c);
+  }
+ }
+ for(const field of grounds){
+  const clear=(x,z)=>!exclude?.(x,z)&&!paths.some(p=>Math.abs(x-p.x)<p.w/2+.24&&Math.abs(z-p.z)<p.d/2+.24)&&!(obstacles.get(Math.floor(x/cell)+':'+Math.floor(z/cell))||[]).some(c=>colliderContains(c,x,z,.22));
+  const y=groundHeight?(x,z)=>groundHeight(x,z,field.y):field.y;
+  for(const points of meadowPatches(field,{clear,coarse})){
+   k.dynamic.add(paintMeadowPatch(points,y,foliage('grass')));
+   const flowers=paintMeadowFlowers(points,y);if(flowers)k.dynamic.add(flowers);
+  }
+ }
+}
 
 export function createKit(){ const disposers=[];const root=new T.Group(),fixed=new T.Group(),dynamic=new T.Group(),colliders=[],portals=[],interactions=[],signs=[],updates=[],grounds=[],paths=[],treePositions=[];root.add(fixed,dynamic);root.userData.treePositions=treePositions; function mesh(p,g,c,x=0,y=0,z=0,sx=1,sy=sx,sz=sx,kind='plain'){const o=new T.Mesh(g,material(c,kind));o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=Math.max(sx,sy,sz)>.13&&!o.material.transparent;o.receiveShadow=true;(p||fixed).add(o);return o} const box=(p,c,x,y,z,w,h,d,kind='plain')=>mesh(p,G.box,c,x,y,z,w,h,d,kind),ball=(p,c,x,y,z,sx,sy=sx,sz=sx,kind='plain')=>mesh(p,G.ball,c,x,y,z,sx,sy,sz,kind),cyl=(p,c,x,y,z,r,h,kind='plain')=>mesh(p,G.cylinder,c,x,y,z,r,h,r,kind); function beam(p,c,a,b,r,kind='wood'){const from=new T.Vector3(...a),to=new T.Vector3(...b),delta=to.clone().sub(from),mid=from.clone().add(to).multiplyScalar(.5),o=cyl(p,c,mid.x,mid.y,mid.z,r,delta.length(),kind);o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),delta.normalize());return o} function ground(kind,color,w,d,x,z,y,h){const g=G.box.clone(),a=g.attributes.position,u=g.attributes.uv,repeat=kind==='sand'?5.74:1.7;for(let i=0;i<a.count;i++)u.setXY(i,(a.getX(i)*w+x)/repeat,(a.getZ(i)*d+z)/repeat);g.userData.shared=false;return mesh(fixed,g,groundMaterial(kind,color),x,y,z,w,h,d)}function floor(color,w,d,x=0,z=0,y=0,kind='earth'){if(kind==='moss'&&w*d>200)grounds.push({x,z,w,d,y:y-.005});return kind==='moss'||kind==='sand'?ground(kind,color,w,d,x,z,y-.13,.24):box(fixed,color,x,y-.13,z,w,.24,d,kind)}function path(x,z,w,d,color='#baa889'){paths.push({x,z,w,d});return ground('path',color,w,d,x,z,.011,.018)} function solid(x,z,w,d,options={}){const c={...options,x,z,w,d};colliders.push(c);return c}function roundSolid(x,z,r,options={}){const c={...options,x,z,r};colliders.push(c);return c} function tree(x,z,scale=1,species=null){const p=new T.Group(),seed=x*17+z*31,pine=species===null&&noise(seed)>.74;p.userData.seasonTree=true;p.userData.seasonEvergreen=pine;treePositions.push({x,z,scale,evergreen:pine});p.position.set(x,0,z);p.rotation.y=noise(seed+2)*6.28;p.scale.setScalar(scale);fixed.add(p);if(!pine){
  const {limbs,geometry}=streetTree(species??Math.floor(noise(seed+14)*5),true);
@@ -56,4 +76,4 @@ export function createKit(){ const disposers=[];const root=new T.Group(),fixed=n
    if(best){object.position.x=point.x=point.sign.x=stand.x=best[0];object.position.z=point.z=point.sign.z=stand.z=best[1]}
   }
  }
-function finish(options){settleSigns(options.bounds);compactSceneColliders(colliders);if(!options.indoors)meadow({colliders,dynamic},grounds,paths,options.groundExclusion,options.meadowBudget);root.name='region-'+options.id;return {...options,root,fixed,dynamic,colliders,portals,interactions,signs,treePositions,update(dt,time){for(const f of updates)f(dt,time)},dispose(){for(const fn of disposers.splice(0))fn();const geometry=new Set(),mats=new Set();root.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(!o.isMesh&&!o.isPoints&&!o.isLine)return;if(o.geometry&&!o.geometry.userData.shared)geometry.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])if(m?.userData.regionOwned)mats.add(m)});geometry.forEach(g=>g.dispose());const textures=new Set();mats.forEach(m=>{for(const key of['map','normalMap','bumpMap','alphaMap'])if(m[key])textures.add(m[key]);m.dispose()});textures.forEach(t=>t.dispose());root.clear()}}} return {T,root,fixed,dynamic,colliders,portals,interactions,signs,treePositions,mesh,box,ball,cyl,beam,floor,path,tree,rock,plant,sign,settleSigns,house,solid,roundSolid,onDispose:fn=>disposers.push(fn),animate:fn=>updates.push(fn),portal:p=>portals.push({...p,type:'portal',radius:p.radius??1.4,autoRadius:p.autoRadius??Math.min(.85,p.radius??1.4)}),interact:p=>interactions.push({...p,radius:p.radius??1.6}),finish};}
+function finish(options){settleSigns(options.bounds);compactSceneColliders(colliders);if(!options.indoors)meadow({colliders,dynamic},grounds,paths,options.groundExclusion,options.meadowBudget,options.groundHeight);root.name='region-'+options.id;return {...options,root,fixed,dynamic,colliders,portals,interactions,signs,treePositions,update(dt,time){for(const f of updates)f(dt,time)},dispose(){for(const fn of disposers.splice(0))fn();const geometry=new Set(),mats=new Set();root.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(!o.isMesh&&!o.isPoints&&!o.isLine)return;if(o.geometry&&!o.geometry.userData.shared)geometry.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])if(m?.userData.regionOwned)mats.add(m)});geometry.forEach(g=>g.dispose());const textures=new Set();mats.forEach(m=>{for(const key of['map','normalMap','bumpMap','alphaMap'])if(m[key])textures.add(m[key]);m.dispose()});textures.forEach(t=>t.dispose());root.clear()}}} return {T,root,fixed,dynamic,colliders,portals,interactions,signs,treePositions,mesh,box,ball,cyl,beam,floor,path,tree,rock,plant,sign,settleSigns,house,solid,roundSolid,onDispose:fn=>disposers.push(fn),animate:fn=>updates.push(fn),portal:p=>portals.push({...p,type:'portal',radius:p.radius??1.4,autoRadius:p.autoRadius??Math.min(.85,p.radius??1.4)}),interact:p=>interactions.push({...p,radius:p.radius??1.6}),finish};}

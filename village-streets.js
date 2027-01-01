@@ -45,9 +45,9 @@ export function pavingTexture(kind){
  const mosaic=kind==='walk'||kind==='plaza';
  ctx.fillStyle=mosaic?'#81735c':'#666760';ctx.fillRect(0,0,canvas.width,canvas.height);
  if(kind==='grass'){
-  ctx.fillStyle='#92aa57';ctx.fillRect(0,0,256,256);
+  ctx.fillStyle='#719247';ctx.fillRect(0,0,256,256);
   for(let i=0;i<4500;i++){
-   ctx.fillStyle=i%2?'#cbd88147':'#4c652c32';
+   ctx.fillStyle=i%2?'#b1c76c55':'#436d3455';
    ctx.fillRect(noise(i)*256,noise(i+24)*256,2,noise(i+143)*6);
   }
  }else if(mosaic){

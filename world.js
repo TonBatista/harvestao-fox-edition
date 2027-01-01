@@ -1,3 +1,4 @@
+import {lushGrassGeometry,meadowColor} from './lush-grass.js';
 import {socialMotion} from './social-motion.js';
 import {gesture as fieldGesture} from './tool-gesture.js';
 import {groundPatches} from './visibility-budget.js';
@@ -177,9 +178,9 @@ function fence(x,z,rot=0){let g=new T.Group();g.position.set(x,0,z);g.rotation.y
 for(let i=0;i<24;i++)if(Math.abs(-21+i*2-12)>2)fence(-21+i*2,26.2);for(let i=0;i<26;i++)if(Math.abs(-25+i*2-8)>2)fence(-22.2,-25+i*2,Math.PI/2);
 const farmStructures=createFarmStructures(state,bake);scene.add(farmStructures.root);colliders.push(...farmStructures.refresh());
 for(const [building,x,z] of [['house',-2.9,2.1],['house',2.9,2.1],['barn',2.03,1.84],['toolroom',1.52,1.91]]){const art=farmStructures.objects.get(building);if(art)createScenicLantern(art,{x,z});}
-const farmEntrance=createFarmEntrance();scene.add(farmEntrance.root);const entranceGarden=makeEntranceGarden({x:24.9,z:-15});scene.add(entranceGarden);const livingVerges=makeLivingVerges({smallDevice:matchMedia('(pointer: coarse)').matches});scene.add(livingVerges.root);colliders.push(...farmEntrance.colliders);
+const farmEntrance=createFarmEntrance();scene.add(farmEntrance.root);const entranceGarden=makeEntranceGarden({x:24.9,z:-15});scene.add(entranceGarden);const livingVerges=makeLivingVerges({smallDevice:matchMedia('(pointer: coarse)').matches,denseField:true});scene.add(livingVerges.root);colliders.push(...farmEntrance.colliders);
 // Long blades, clover and small meadow flowers rendered in one instanced draw call.
-const blade=meadowGeometry(),grassMaterial=new T.MeshStandardMaterial({color:'#bac6a1',roughness:1,side:T.DoubleSide});
+const blade=lushGrassGeometry(),grassMaterial=new T.MeshStandardMaterial({color:'#fffef8',vertexColors:true,roughness:1,side:T.DoubleSide});
 grassMaterial.userData.seasonSurface='grass';const grassCells=new Map(),dummy=new T.Object3D(),grassColor=new T.Color();let k=0;
 for(let i=0;k<15800&&i<280000;i++){
  const x=rand(i*3)*48-22,z=rand(i*3+1)*52-26;
@@ -192,7 +193,7 @@ for(let i=0;k<15800&&i<280000;i++){
 const meadow=new T.Group();meadow.name='meadow-regions';
 for(const cell of grassCells.values()){
  const grass=new T.InstancedMesh(blade,grassMaterial,cell.length);
- for(let j=0;j<cell.length;j++){const {i,x,z}=cell[j];dummy.position.set(x,-.015,z);dummy.rotation.set((rand(i+18)-.5)*.4,rand(i+30)*6,(rand(i+20)-.5)*.4);dummy.scale.set(.72+rand(i+28)*.55,.72+rand(i+29)*.68,.72+rand(i+31)*.55);dummy.updateMatrix();grass.setMatrixAt(j,dummy.matrix);grass.setColorAt(j,grassColor.setHSL(.232+rand(i)*.046,.52,.34+rand(i+2)*.17))}
+ for(let j=0;j<cell.length;j++){const {i,x,z}=cell[j];dummy.position.set(x,-.015,z);dummy.rotation.set((rand(i+18)-.5)*.4,rand(i+30)*6,(rand(i+20)-.5)*.4);dummy.scale.set(.72+rand(i+28)*.55,.72+rand(i+29)*.68,.72+rand(i+31)*.55);dummy.updateMatrix();grass.setMatrixAt(j,dummy.matrix);grass.setColorAt(j,meadowColor(x,z,i,grassColor))}
  grass.computeBoundingSphere();grass.receiveShadow=true;grass.matrixAutoUpdate=false;meadow.add(grass);
 }
 scene.add(meadow);

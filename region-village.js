@@ -1,3 +1,4 @@
+import {meadowOnCityPavement,cityGrassBase} from './street-surface.js';
 import {matriz} from './architecture7.js';
 import {gardens} from './plan7-town.js';
 import {planned,shift,site,homeSites} from './plan7.js';
@@ -5,7 +6,7 @@ import {square} from './santa-cruz.js?v=0.61.2';
 import {bindPilot} from './revisao/resident-pilot.js?v=0.60.25';
 import {pilotIdByName} from './personagens/interaction-pilot.mjs?v=0.60.25';
 import {pavement,pavingLift,onVillagePavement} from './village-streets.js?v=0.61.11';
-import {VILLAGE_BOUNDS,VILLAGE_BEACH,VILLAGE_MOUNTAIN} from './village-layout.js?v=0.50';
+import {VILLAGE_BOUNDS,VILLAGE_BEACH,VILLAGE_MOUNTAIN,distanceToStream} from './village-layout.js?v=0.50';
 import {buildGazebo,buildLaneHomes} from './rural-village.js?v=0.61.15';
 import {addNewResidents} from './new-residents.js?v=0.60.25';
 import {addInteriorEntrances} from './interior-catalog.js?v=0.61.11';
@@ -112,4 +113,4 @@ if(planned)for(const p of k.portals){
   const [u,v]=shift(p.to);p.x+=u;p.z+=v;
  }
 }
-addNewResidents(k,'village',state);const photoSubjects=addMapFauna(k,'village');return k.finish({photoSubjects,id:'village',label:'Vila Santa Cruz',bounds:VILLAGE_BOUNDS,spawn:[0,-2.2],viewHeight:15,meadowBudget:planned?1150:undefined,groundExclusion:onVillagePavement})}
+addNewResidents(k,'village',state);const photoSubjects=addMapFauna(k,'village');return k.finish({photoSubjects,id:'village',label:'Vila Santa Cruz',bounds:VILLAGE_BOUNDS,spawn:[0,-2.2],viewHeight:15,meadowBudget:planned?1150:undefined,groundHeight:planned?cityGrassBase:undefined,groundExclusion:(x,z)=>planned?(meadowOnCityPavement(x,z)||distanceToStream(x,z)<1.5):onVillagePavement(x,z)})}

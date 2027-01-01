@@ -94,6 +94,15 @@ const sidewalkFor=Object.fromEntries([['city',cityStreets],['west',westernStreet
  // lazily cache heights on each triangle only when it is queried
  return [zone,cells]
 }));
+const cityGardens=indexed(cityStreets,['garden','grass']);
+export function cityGrassBase(x,z,base){return cityGardens.cell(x,z).some(t=>bary(t,x,z))?.044:base}
+const grassObstacles=[cityStreets,eastJunction].map(data=>indexed(data,['road','walk','curb','corner','ochre','yard']));
+export function meadowOnCityPavement(x,z){
+ for(const cells of grassObstacles){
+  for(const [u,v] of [[0,0],[.22,0],[-.22,0],[0,.22],[0,-.22]])for(const t of cells.cell(x+u,z+v))if(bary(t,x+u,z+v))return true;
+ }
+ return false;
+}
 function rawLift(area,x,z){
  const zones=area==='village'?['city','junction']:area==='valleyTrail'?['west','district','junction']:[];
  let lift=0;

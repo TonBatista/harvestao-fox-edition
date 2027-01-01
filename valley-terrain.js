@@ -37,7 +37,7 @@ export function applyRelief(region){
    const a=g.attributes.position,uv=g.attributes.uv,cx=(bounds.min.x+bounds.max.x)/2,cz=(bounds.min.z+bounds.max.z)/2,y=bounds.max.y;
    for(let i=0;i<a.count;i++){const x=a.getX(i)+cx,z=a.getZ(i)+cz;pos.set(x,y+landHeight(region.id,x,z),z).applyMatrix4(inv);a.setXYZ(i,pos.x,pos.y,pos.z);uv.setXY(i,x/1.7,z/1.7)}
    if(lawn){
-    const tones=[],tint=new T.Color(),lo=new T.Color('#658649'),hi=new T.Color('#e7ca80');
+    const tones=[],tint=new T.Color(),lo=new T.Color('#50783a'),hi=new T.Color('#8da75e');
     for(let i=0;i<a.count;i++){
      const x=uv.getX(i)*1.7,z=uv.getY(i)*1.7;
      const patch=Math.sin(x*.61+Math.sin(z*.51))*.24+.18*Math.cos(z*.83-x*.36)+.15*Math.sin(x*1.87-z*.73);

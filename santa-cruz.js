@@ -1,3 +1,4 @@
+import {lushGrassGeometry,meadowColor,meadowNoise} from './lush-grass.js';
 import {cut} from './costao.js';
 import {coastCave} from './grotto.js';
 import {spill} from './spill-art.js';
@@ -90,13 +91,14 @@ function geometry(p,ix,uv,col){
  for(const [name,a,size] of [['position',p,3],['uv',uv,2],['color',col,3]])geo.setAttribute(name,new T.Float32BufferAttribute(a,size));
  geo.setIndex(ix);geo.computeVertexNormals();return geo
 }
+const tileGrass=lushGrassGeometry(),tileGrassColor=new T.Color();
 function tile(k,ox,oz,roads,materials){
  const p=[],uv=[],col=[],idx=[],c=new T.Color(),plant=[],shade=[],tri=[],tex=[];
  const list=roads.filter(r=>Math.min(r.x,r.u)<ox+32&&Math.max(r.x,r.u)>ox-8&&Math.min(r.z,r.v)<oz+32&&Math.max(r.z,r.v)>oz-8);
  const stone=[],pending=[],cuts=[],avenues=list.filter(r=>r.avenue||r.bend).map(r=>r.bend?{...r,width:r.approach?3.12:2.31}:r);
  const dense=ox>=24&&oz<=-96||list.length||ravine(ox+12,oz+12)<20||Math.abs(ox-70)<31&&Math.abs(oz+41)<31||ox>=96||oz>=96;
  const n=dense?48:24,step=24/n;
- const meadow=new T.Color('#9bb65b'),deep=new T.Color('#628f55'),sand=new T.Color('#f5d892'),trailSoil=new T.Color('#b67b46'),clay=new T.Color('#c9a77d'),cliff=new T.Color('#897464');
+ const meadow=new T.Color('#88a953'),deep=new T.Color('#507a46'),sand=new T.Color('#f5d892'),trailSoil=new T.Color('#b67b46'),clay=new T.Color('#c9a77d'),cliff=new T.Color('#897464');
  for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){
   const x=ox+i*step,z=oz+j*step,y=valleyHeight(x,z,true),q=noise(x*42.69+z*17),r=roadDist(list,x,z);
   const l=locate(x,z);
@@ -151,19 +153,30 @@ function tile(k,ox,oz,roads,materials){
    else{split(b-n-2,b-1,b);split(b-n-2,b,b-n-1)}
   }
   if(planned&&(inBlock(x,z)||bySpill(x,z)||cut(x,z)?.d<3.6))continue;
-  if(outletDist(x,z)<3||foot<1||bank<4||l!=='valleyTrail'||r<.05||q<(r<.9?.36:.86)||margin<6||ravine(x,z)<6.5)continue;
-  // Flores esparsas no mesmo lote de triângulos do capim.
-  if(r<1.28&&q>.967){
-   const n=plant.length/3;
-   plant.push(x-.066,y+.128,z,x,y+.16,z+.084,x+.07,y+.126,z,x,y+.165,z-.084);
-   tex.push(0,0,0,1,1,1,1,0);
-   for(let j=0;j<4;j++)shade.push(1,q>.984?.84:.54,q>.984?.23:.71);
-   tri.push(n,n+1,n+2,n,n+2,n+3);
-  }
-  for(let w=0;w<4;w++){
-   const m=plant.length/3,a=w*2.48+q,H=.075+.166*noise(w+z+x*14),h=.024+.014*q,px=x+.077*Math.cos(a),pz=z+.077*Math.sin(a);
-   plant.push(px-h,y-.072,pz-h,px+.083*Math.cos(a),y+H,pz+.081*Math.sin(a),px+h,y-.072,pz+h);
-   tex.push(0,0,.5,1,1,0);shade.push(.16,.246,.045,.6,.734,.16,.16,.246,.045);tri.push(m,m+1,m+2)
+  if(outletDist(x,z)<3.3||foot<1.28||bank<4||l!=='valleyTrail'||r<.43||q<(r<3.3?.18:.87)||margin<6||ravine(x,z)<6.5)continue;
+  // Thick, layered verges beside the dirt track; trees and remote
+  // meadows stay low-cost. Every root samples its own actual terrain.
+  const grass=tileGrass,seed=x*887+z*527,blades=r<3.3?4:3;
+  for(let t=0;t<(r<3.3&&step<.75?2:1);t++){
+   const px=x+(meadowNoise(seed,t+8)-.5)*.36,pz=z+(meadowNoise(seed,t+11)-.5)*.36;
+   if(roadDist(list,px,pz)<.39||locate(px,pz)!=='valleyTrail')continue;
+   const yy=valleyHeight(px,pz,true)-.058,angle=6.28*meadowNoise(seed,t+23),ca=Math.cos(angle),sa=Math.sin(angle),size=.74+.33*meadowNoise(seed,t+2),m=plant.length/3;
+   const pigment=meadowColor(px,pz,seed+t,tileGrassColor);
+   for(let v=0;v<blades*5;v++){
+    const a=grass.attributes.position.getX(v),b=grass.attributes.position.getZ(v),h=grass.attributes.position.getY(v);
+    plant.push(px+(a*ca-b*sa)*size,yy+h*size,pz+(a*sa+b*ca)*size);
+    tex.push(grass.attributes.uv.getX(v),grass.attributes.uv.getY(v));
+    shade.push(grass.attributes.color.getX(v)*pigment.r,grass.attributes.color.getY(v)*pigment.g,grass.attributes.color.getZ(v)*pigment.b);
+   }
+   for(let i=0;i<blades*9;i++)tri.push(m+grass.index.array[i]);
+   // Cream and honey blossoms in a few natural pockets.
+   if(t===0&&r<2.0&&q>.967){
+    const n=plant.length/3,hy=yy+.19;
+    plant.push(px-.047,hy,pz,px,hy+.03,pz+.054,px+.048,hy,pz,px,hy+.03,pz-.054);
+    tex.push(0,0,0,1,1,1,1,0);
+    for(let j=0;j<4;j++)shade.push(1,q>.984?.84:.96,q>.984?.23:.73);
+    tri.push(n,n+1,n+2,n,n+2,n+3);
+   }
   }
  }
  // Subdivide crossing triangles only after the regular terrain grid is
