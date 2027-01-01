@@ -1,3 +1,4 @@
+import {grassMotion,updateGrassMotion} from './grass-motion.js';
 import {lushGrassGeometry,meadowColor} from './lush-grass.js';
 import {socialMotion} from './social-motion.js';
 import {gesture as fieldGesture} from './tool-gesture.js';
@@ -181,7 +182,7 @@ for(const [building,x,z] of [['house',-2.9,2.1],['house',2.9,2.1],['barn',2.03,1
 const farmEntrance=createFarmEntrance();scene.add(farmEntrance.root);const entranceGarden=makeEntranceGarden({x:24.9,z:-15});scene.add(entranceGarden);const livingVerges=makeLivingVerges({smallDevice:matchMedia('(pointer: coarse)').matches,denseField:true});scene.add(livingVerges.root);colliders.push(...farmEntrance.colliders);
 // Long blades, clover and small meadow flowers rendered in one instanced draw call.
 const blade=lushGrassGeometry(),grassMaterial=new T.MeshStandardMaterial({color:'#fffef8',vertexColors:true,roughness:1,side:T.DoubleSide});
-grassMaterial.userData.seasonSurface='grass';const grassCells=new Map(),dummy=new T.Object3D(),grassColor=new T.Color();let k=0;
+grassMaterial.userData.seasonSurface='grass';grassMotion(grassMaterial);const grassCells=new Map(),dummy=new T.Object3D(),grassColor=new T.Color();let k=0;
 for(let i=0;k<15800&&i<280000;i++){
  const x=rand(i*3)*48-22,z=rand(i*3+1)*52-26;
  const edgeGap=Math.min(x-soilLeft,soilRight-x,z-soilTop,soilBottom-z);if(edgeGap>.34||(edgeGap>-.12&&rand(i+121)<.70))continue;
@@ -967,7 +968,7 @@ pickup.cab?.lights(pickupPowered?lampLevel:0,pickupPowered&&lampNear(pickup.root
 if(!regions?.indoors)scene.fog.color.copy(scene.background);
 ruralNight.update(dt,{phase:ruralPhase,regionRoot:regions?.isFarm?farmStructures.root:regions?.active.root,id:regions?.active.id,player:state.player,indoors:!!regions?.indoors,weather:state.weather,season:state.season,bounds:regions?.active.bounds,heightAt:(x,z)=>terrainHeight(regions?.active.id,x,z)});
 ruralRain.update(dt,{area:regions?.active.id,center:look,bounds:regions?.active.bounds,heightAt:strideGround,indoors:!!regions?.indoors,weather:state.weather,season:state.season,viewSpan:Math.max(camera.right,camera.top)/camera.zoom});
-lens.render(scene,camera,inCoop);renderDirty=false}
+updateGrassField(dt);lens.render(scene,camera,inCoop);renderDirty=false}
 let frameAverage=16.7,slowSeconds=0,fastSeconds=0,qualityCooldown=0;
 function observeFrame(milliseconds){
  if(!Number.isFinite(milliseconds)||milliseconds<1)return;const seconds=Math.min(.25,milliseconds/1000),sample=Math.min(100,milliseconds);
@@ -979,6 +980,33 @@ function observeFrame(milliseconds){
  else if(!qualityCooldown&&fastSeconds>18&&lens.economy&&renderer.extensions.has('EXT_color_buffer_float')){lens.setEconomy(false);slowSeconds=fastSeconds=0;qualityCooldown=20;renderDirty=true}
  else if(!qualityCooldown&&fastSeconds>10&&ratio<maximumPixelRatio-.01){renderer.setPixelRatio(Math.min(maximumPixelRatio,Math.round((ratio+.1)*100)/100));slowSeconds=fastSeconds=0;qualityCooldown=10;renderDirty=true}
 }
+
+let grassActorsRegion=null,grassResidents=[];
+const grassActorPosition=new T.Vector3();
+function updateGrassField(dt){
+ const active=regions?.active,inside=!!regions?.indoors;
+ if(!active||inside){updateGrassMotion({time:t,dt,area:active?.id,enabled:false});return}
+ if(active!==grassActorsRegion){
+  grassActorsRegion=active;grassResidents=[];
+  active.root.traverse(o=>{if(o.userData?.residentModelBound)grassResidents.push(o)});
+ }
+ const player={x:state.player.x,z:state.player.z,radius:driving?1.45:horseRiding?1.02:.78,strength:driving?.95:horseRiding?.92:movingGrassStrength()};
+ const candidates=[];
+ function add(o,radius,strength){
+  if(!o?.visible)return;
+  o.getWorldPosition(grassActorPosition);const {x,z}=grassActorPosition;
+  const d=Math.hypot(x-player.x,z-player.z);if(d<13)candidates.push({x,z,radius,strength,d});
+ }
+ add(companion.root,.47,.78);add(remoteFarmer.groundContact,.74,.9);
+ if(!horseRiding)add(horseCart.root,.91,.84);
+ for(const p of farmPets.soundTargets||[]){const d=Math.hypot(p.x-player.x,p.z-player.z);if(d<13)candidates.push({x:p.x,z:p.z,radius:.42,strength:.70,d});}
+ for(const o of grassResidents)add(o,.65,.85);
+ for(const p of transportedHerd.photoSubjects||[])if(['cow','sheep','chicken'].includes(p.speciesId))add(p.object,p.speciesId==='cow'?.78:.43,.72);
+ candidates.sort((a,b)=>a.d-b.d);
+ updateGrassMotion({time:t,dt,area:active.id,wind:state.weather==='rain'?1.48:1,player,others:candidates.slice(0,3)});
+}
+function movingGrassStrength(){return .60+.40*Math.min(1,Math.abs(speed)/1.7)}
+
 regions=createRegionManager({scene,state,bake,farmRoot:farmArt,farmColliders:colliders,canTravel:canEnterArea,
  vehicleSpawn(region,x,z,angle){
   if(!driving)return !parkedHere(region.id)||!colliderContains(parkedBox(),x,z,.23);

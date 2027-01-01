@@ -1,6 +1,7 @@
 // Painterly meadow: broad tapered ribbons, warm tips and cool, dark roots.
 // All cover is decorative; one instanced draw per visible 8 m patch.
 import * as T from './three.module.js';
+import {grassMotion} from './grass-motion.js';
 
 const {sin,cos,PI}=Math;
 export const meadowNoise=(i,j=0)=>{const n=sin(i*127.1+j*311.7+19.43)*43758.5453123;return n-Math.floor(n)};
@@ -14,14 +15,14 @@ let prototype;
 export function lushGrassGeometry(){
  if(prototype)return prototype;
  const p=[],c=[],ix=[],uv=[];
- for(let i=0;i<7;i++){
-  const a=i*2.399963,i0=p.length/3,h=.18+.19*meadowNoise(i,1),bow=.13+.12*meadowNoise(i,2),w=.025+.018*meadowNoise(i,3),r=.025+.05*meadowNoise(i,4);
+ for(let i=0;i<9;i++){
+  const a=i*2.399963,i0=p.length/3,h=(i<6?.24:.14)+.21*meadowNoise(i,1),bow=.18+.15*meadowNoise(i,2),w=.021+.025*meadowNoise(i,3),r=.036+.093*meadowNoise(i,4);
   const dx=cos(a),dz=sin(a),sx=-dz,sz=dx;
   const localTint=.86+.16*meadowNoise(i,6);
   for(const [t,side] of [[0,-1],[0,1],[.58,-1],[.58,1],[1,0]]){
    const u=r+bow*t*t,v=side*w*(1-.48*t);
-   p.push(dx*u+sx*v+.085*t*t,h*t,dz*u+sz*v+.032*t*t);
-   const value=(.62+.68*t)*localTint;
+   p.push(dx*u+sx*v+.11*t*t,h*t,dz*u+sz*v+.055*t*t);
+   const value=(.53+.75*t)*localTint;
    c.push(value*(.84+.28*t),value*(1.03+.05*t),value*(.80-.08*t));
    uv.push(.5+.5*side,t);
   }
@@ -33,7 +34,7 @@ export function lushGrassGeometry(){
 }
 // A jittered lattice produces full cover, without the big bare holes of
 // independent random points. Coherent growth pockets keep it from reading as tiles.
-export function meadowPatches(field,{clear=()=>true,coarse=false,cell=8,spacing=coarse?.34:.30}={}){
+export function meadowPatches(field,{clear=()=>true,coarse=false,cell=8,spacing=coarse?.30:.255}={}){
  const groups=new Map();
  const left=field.x-field.w/2,right=field.x+field.w/2,top=field.z-field.d/2,bottom=field.z+field.d/2;
  for(let a=Math.ceil((left+.22)/spacing);a*spacing<right-.22;a++)
@@ -41,8 +42,8 @@ export function meadowPatches(field,{clear=()=>true,coarse=false,cell=8,spacing=
   const s=a*757+b*2137,rand=meadowNoise(a,b),x=(a+(rand-.5)*.61)*spacing,z=(b+(meadowNoise(b,a)-.5)*.61)*spacing;
   if(x<left+.14||x>right-.14||z<top+.14||z>bottom-.14||!clear(x,z))continue;
   const patch=.5+.25*sin(x*.85+sin(z*.88))+.23*cos(z*.92-x*.18);
-  if(meadowNoise(s,7)<.07+.14*(1-patch))continue;
-  const scale=.83+.25*meadowNoise(s,2),height=.54+.66*patch+.30*meadowNoise(s,9),angle=1.2+.55*sin(.32*x+.23*z)+PI*2*meadowNoise(s,3);
+  if(meadowNoise(s,7)<.025+.07*(1-patch))continue;
+  const scale=.83+.25*meadowNoise(s,2),height=.73+.49*patch+.31*meadowNoise(s,9),angle=1.2+.55*sin(.32*x+.23*z)+PI*2*meadowNoise(s,3);
   const k=Math.floor(x/cell)+':'+Math.floor(z/cell);
   if(!groups.has(k))groups.set(k,[]);
   groups.get(k).push({x,z,s,scale,height,angle,flower:meadowNoise(s,11)>.973&&patch>.30});
@@ -51,13 +52,13 @@ export function meadowPatches(field,{clear=()=>true,coarse=false,cell=8,spacing=
 }
 
 export function paintMeadowPatch(points,y,material){
- const g=lushGrassGeometry(),mesh=new T.InstancedMesh(g,material,points.length),dummy=new T.Object3D(),color=new T.Color();
+ const g=lushGrassGeometry(),mesh=new T.InstancedMesh(g,grassMotion(material),points.length),dummy=new T.Object3D(),color=new T.Color();
  mesh.name='lush-meadow-patch';
  points.forEach((p,i)=>{
   dummy.position.set(p.x,typeof y==='function'?y(p.x,p.z):y,p.z);dummy.rotation.set(0,p.angle,0);dummy.scale.set(p.scale,p.height,p.scale);dummy.updateMatrix();
   mesh.setMatrixAt(i,dummy.matrix);mesh.setColorAt(i,meadowColor(p.x,p.z,p.s,color));
  });
- mesh.castShadow=false;mesh.receiveShadow=true;mesh.matrixAutoUpdate=false;mesh.computeBoundingSphere();
+ mesh.castShadow=false;mesh.receiveShadow=true;mesh.matrixAutoUpdate=false;mesh.computeBoundingSphere();mesh.boundingSphere.radius+=.42;
  return mesh;
 }
 let bloomGeometry,bloomMat;
@@ -82,7 +83,7 @@ function daisies(){
 }
 export function paintMeadowFlowers(points,y){
  const flowers=points.filter(p=>p.flower);if(!flowers.length)return null;
- if(!bloomMat){bloomMat=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.89});bloomMat.userData.seasonSurface='grass';}
+ if(!bloomMat){bloomMat=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.89});bloomMat.userData.seasonSurface='grass';grassMotion(bloomMat,{flower:true});}
  const mesh=new T.InstancedMesh(daisies(),bloomMat,flowers.length),d=new T.Object3D();
  mesh.name='meadow-wildflowers';
  for(let i=0;i<flowers.length;i++){const p=flowers[i];d.position.set(p.x,(typeof y==='function'?y(p.x,p.z):y)+.01,p.z);d.rotation.y=p.angle;d.scale.setScalar(.80+.50*meadowNoise(p.s,12));d.updateMatrix();mesh.setMatrixAt(i,d.matrix);}

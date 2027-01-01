@@ -1,3 +1,4 @@
+import {grassMotion} from './grass-motion.js';
 import {lushGrassGeometry,meadowColor,meadowNoise} from './lush-grass.js';
 import {cut} from './costao.js';
 import {coastCave} from './grotto.js';
@@ -153,10 +154,10 @@ function tile(k,ox,oz,roads,materials){
    else{split(b-n-2,b-1,b);split(b-n-2,b,b-n-1)}
   }
   if(planned&&(inBlock(x,z)||bySpill(x,z)||cut(x,z)?.d<3.6))continue;
-  if(outletDist(x,z)<3.3||foot<1.28||bank<4||l!=='valleyTrail'||r<.43||q<(r<3.3?.18:.87)||margin<6||ravine(x,z)<6.5)continue;
+  if(outletDist(x,z)<3.3||foot<1.28||bank<4||l!=='valleyTrail'||r<.43||q<(r<3.3?.10:.70)||margin<6||ravine(x,z)<6.5)continue;
   // Thick, layered verges beside the dirt track; trees and remote
   // meadows stay low-cost. Every root samples its own actual terrain.
-  const grass=tileGrass,seed=x*887+z*527,blades=r<3.3?4:3;
+  const grass=tileGrass,seed=x*887+z*527,blades=r<3.3?5:3;
   for(let t=0;t<(r<3.3&&step<.75?2:1);t++){
    const px=x+(meadowNoise(seed,t+8)-.5)*.36,pz=z+(meadowNoise(seed,t+11)-.5)*.36;
    if(roadDist(list,px,pz)<.39||locate(px,pz)!=='valleyTrail')continue;
@@ -465,7 +466,7 @@ export function square(k,state,lift=()=>0){
 }
 export function buildCrossroads(state,bake){
  const k=createKit(),F=k.fixed,D=k.dynamic;
- const map=surfaceMap(),materials={soil:new T.MeshStandardMaterial({vertexColors:true,map,roughness:1}),grass:new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide})};
+ const map=surfaceMap(),materials={soil:new T.MeshStandardMaterial({vertexColors:true,map,roughness:1}),grass:grassMotion(new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide}),{baked:true})};
  for(const m of Object.values(materials))m.userData.seasonSurface='grass';
  if(planned)materials.road=new T.MeshStandardMaterial({map:pavingTexture("road"),vertexColors:true,roughness:.96});
  if(planned){

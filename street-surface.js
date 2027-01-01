@@ -99,7 +99,7 @@ export function cityGrassBase(x,z,base){return cityGardens.cell(x,z).some(t=>bar
 const grassObstacles=[cityStreets,eastJunction].map(data=>indexed(data,['road','walk','curb','corner','ochre','yard']));
 export function meadowOnCityPavement(x,z){
  for(const cells of grassObstacles){
-  for(const [u,v] of [[0,0],[.22,0],[-.22,0],[0,.22],[0,-.22]])for(const t of cells.cell(x+u,z+v))if(bary(t,x+u,z+v))return true;
+  for(const [u,v] of [[0,0],[.29,0],[-.29,0],[0,.29],[0,-.29]])for(const t of cells.cell(x+u,z+v))if(bary(t,x+u,z+v))return true;
  }
  return false;
 }
